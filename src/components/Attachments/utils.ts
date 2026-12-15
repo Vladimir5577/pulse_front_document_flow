@@ -1,3 +1,4 @@
+import type { FilePreviewKind } from '@/components/DialogFilesPreviewer';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
 /** Лимит размера одного вложения (50 МБ), как на бэкенде SPA API. */
@@ -38,13 +39,15 @@ export function getAttachmentSourcePath(file: File): string {
   return 'С устройства';
 }
 
-export function isImageAttachment(att: BoardCardAttachment): boolean {
+type AttachmentMeta = Pick<BoardCardAttachment, 'filename' | 'contentType'>;
+
+export function isImageAttachment(att: AttachmentMeta): boolean {
   if (att.contentType?.startsWith('image/')) return true;
   const ext = att.filename.split('.').pop()?.toLowerCase() ?? '';
   return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
 }
 
-export function isDocxAttachment(att: BoardCardAttachment): boolean {
+export function isDocxAttachment(att: AttachmentMeta): boolean {
   if (
     att.contentType ===
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
@@ -56,7 +59,7 @@ export function isDocxAttachment(att: BoardCardAttachment): boolean {
   return ext === 'doc' || ext === 'docx';
 }
 
-export function isXlsxAttachment(att: BoardCardAttachment): boolean {
+export function isXlsxAttachment(att: AttachmentMeta): boolean {
   if (
     att.contentType ===
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
@@ -68,14 +71,34 @@ export function isXlsxAttachment(att: BoardCardAttachment): boolean {
   return ext === 'xls' || ext === 'xlsx';
 }
 
-export function isPdfAttachment(att: BoardCardAttachment): boolean {
+export function isPdfAttachment(att: AttachmentMeta): boolean {
   if (att.contentType === 'application/pdf') return true;
   return att.filename.split('.').pop()?.toLowerCase() === 'pdf';
 }
 
-export function isMp3Attachment(att: BoardCardAttachment): boolean {
+export function isPptxAttachment(att: AttachmentMeta): boolean {
+  if (
+    att.contentType ===
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ) {
+    return true;
+  }
+  return att.filename.split('.').pop()?.toLowerCase() === 'pptx';
+}
+
+export function isMp3Attachment(att: AttachmentMeta): boolean {
   if (att.contentType === 'audio/mpeg' || att.contentType === 'audio/mp3') return true;
   return att.filename.split('.').pop()?.toLowerCase() === 'mp3';
+}
+
+export function getAttachmentPreviewKind(att: AttachmentMeta): FilePreviewKind {
+  if (isImageAttachment(att)) return 'image';
+  if (isDocxAttachment(att)) return 'docx';
+  if (isXlsxAttachment(att)) return 'xlsx';
+  if (isPdfAttachment(att)) return 'pdf';
+  if (isPptxAttachment(att)) return 'pptx';
+  if (isMp3Attachment(att)) return 'audio';
+  return 'unsupported';
 }
 
 export function sortAttachmentsNewestFirst(

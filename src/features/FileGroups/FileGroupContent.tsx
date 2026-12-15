@@ -2,9 +2,7 @@
 
 import {
   ArrowDownToLine,
-  ArrowUpRightFromSquare,
   ChevronRight,
-  Copy,
   EllipsisVertical,
   Eye,
   FileLetterP,
@@ -13,54 +11,49 @@ import {
   FileText,
   FileZipper,
   Folder,
-  FolderArrowRight,
-  FolderOpen,
-  Link,
-  Lock,
+  MusicNote,
   Pencil,
-  Persons,
   Picture,
-  Text,
-  TrashBin,
+  Play,
 } from '@gravity-ui/icons';
-import { Checkbox, Dropdown, Label, Separator } from '@heroui/react';
+import { Checkbox } from '@heroui/react';
 import { ItemCard } from '@heroui-pro/react';
 import { useEffect, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import type { ContextMenuAnchorRect } from '@/components/ContextMenu';
 import { DiagramIcon } from '@/components/Icons/DiagramIcon';
-import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
+import type { FileGroupFileItem, FileGroupFolderItem } from '@/types/features/fileGroups';
 
-import type { FileGroupFileItem, FileGroupFolderItem } from './api';
-import { fileGroupFileLinkUrl, fileGroupFolderUrl } from './buildFileGroupContextMenu';
+import { readAnchorRect } from './buildFileGroupContextMenu';
 import {
   FILE_CARD_DRAG,
-  fileKey,
-  folderKey,
   fileAccessLabel,
-  fileActionLabel,
+  fileKey,
   fileKind,
   fileMetaLine,
   fileTypeLabel,
   filesLabel,
+  folderKey,
   foldersLabel,
   formatFileSize,
+  isAudioFile,
   isEditableFile,
   isImageFile,
-  isPreviewableOfficeFile,
   type FileGroupContentView,
   type FileGroupSort,
   type FileGroupSortKey,
 } from './fileGroupUtils';
 
-const FILE_ICONS = {
+export const FILE_ICONS = {
   diagram: { Icon: DiagramIcon, className: 'text-violet-600' },
   word: { Icon: FileLetterW, className: 'text-blue-600' },
   excel: { Icon: FileLetterX, className: 'text-emerald-600' },
   slides: { Icon: FileLetterP, className: 'text-orange-500' },
   pdf: { Icon: FileText, className: 'text-danger' },
   image: { Icon: Picture, className: 'text-accent' },
+  audio: { Icon: MusicNote, className: 'text-accent' },
   archive: { Icon: FileZipper, className: 'text-warning' },
   other: { Icon: FileText, className: 'text-muted' },
 } as const;
@@ -68,7 +61,6 @@ const FILE_ICONS = {
 type FolderStats = { folders: number; files: number };
 
 type FileGroupContentProps = {
-  groupId: number;
   view: FileGroupContentView;
   sort: FileGroupSort;
   folders: FileGroupFolderItem[];
@@ -78,9 +70,7 @@ type FileGroupContentProps = {
   folderPaths?: Map<number, string>;
   owner: boolean;
   personal?: boolean;
-  personalGroupAvailable?: boolean;
-  canCopyFiles?: boolean;
-  canCopyFolders?: boolean;
+  canCopy?: boolean;
   highlightedFileId: number | null;
   contextTargetKey?: string | null;
   multiSelect?: boolean;
@@ -93,21 +83,12 @@ type FileGroupContentProps = {
   onSortKey: (key: FileGroupSortKey) => void;
   onOpenFolder: (folderId: number) => void;
   onFolderContextMenu?: (folder: FileGroupFolderItem, event: MouseEvent<HTMLElement>) => void;
-  onToPersonalFolder?: (folder: FileGroupFolderItem) => void;
-  onCopyFolder?: (folder: FileGroupFolderItem) => void;
-  onMoveFolder?: (folder: FileGroupFolderItem) => void;
-  onRenameFolder: (folderId: number, name: string) => void;
-  onDeleteFolder: (folderId: number, name: string) => void;
+  onFolderMenuPress?: (folder: FileGroupFolderItem, anchorRect: ContextMenuAnchorRect) => void;
   onOpenFile: (file: FileGroupFileItem) => void;
   onFileContextMenu?: (file: FileGroupFileItem, event: MouseEvent<HTMLElement>) => void;
+  onFileMenuPress?: (file: FileGroupFileItem, anchorRect: ContextMenuAnchorRect) => void;
   onPreviewFile?: (file: FileGroupFileItem) => void;
   onDownloadFile: (file: FileGroupFileItem) => void;
-  onToPersonalFile?: (file: FileGroupFileItem) => void;
-  onCopyFile?: (file: FileGroupFileItem) => void;
-  onMoveFile?: (file: FileGroupFileItem) => void;
-  onRenameFile: (file: FileGroupFileItem) => void;
-  onDeleteFile: (file: FileGroupFileItem) => void;
-  onWriters: (file: FileGroupFileItem) => void;
   onFileDragStart: (file: FileGroupFileItem, event: DragEvent<HTMLElement>) => void;
   onFolderDragStart?: (folder: FileGroupFolderItem, event: DragEvent<HTMLElement>) => void;
   onFileDragEnd: () => void;
@@ -158,200 +139,52 @@ function FileGlyph({ name, className }: { name: string; className?: string }) {
   return <Icon aria-hidden className={cn('shrink-0', colorClass, className)} />;
 }
 
-function FolderMenu({
-  groupId,
-  folderId,
+function FolderMenuTrigger({
   name,
-  owner,
-  personal = false,
-  personalGroupAvailable = false,
-  canCopy = false,
-  onOpen,
-  onToPersonal,
-  onCopy,
-  onMove,
-  onRename,
-  onDelete,
+  onPress,
 }: {
-  groupId: number;
-  folderId: number;
   name: string;
-  owner: boolean;
-  personal?: boolean;
-  personalGroupAvailable?: boolean;
-  canCopy?: boolean;
-  onOpen: () => void;
-  onToPersonal?: () => void;
-  onCopy?: () => void;
-  onMove?: () => void;
-  onRename: () => void;
-  onDelete: () => void;
+  onPress: (anchorRect: ContextMenuAnchorRect) => void;
 }) {
-  const showToPersonal = !personal && personalGroupAvailable && onToPersonal != null;
-  const showCopy = canCopy && onCopy != null;
-  const showMove = owner && onMove != null;
-  const showCopyLink = !personal;
-  const hasDomainSection = showToPersonal || showCopy || showMove || owner;
-  const folderUrl = fileGroupFolderUrl({ id: groupId, personal }, folderId);
-
   return (
     <div
       className="inline-flex shrink-0"
       onClick={(event) => event.stopPropagation()}
       onDragStart={(event) => event.stopPropagation()}
     >
-      <Dropdown>
-        <ButtonIcon label={`Действия с папкой «${name}»`} size="sm" variant="ghost">
-          <EllipsisVertical className="size-4" />
-        </ButtonIcon>
-        <Dropdown.Popover placement="bottom end" className="min-w-[220px]">
-          <Dropdown.Menu
-            aria-label={`Действия с папкой «${name}»`}
-            onAction={(key) => {
-              if (key === 'open') onOpen();
-              if (key === 'open-new-tab') {
-                window.open(folderUrl, '_blank', 'noopener,noreferrer');
-              }
-              if (key === 'to-personal') onToPersonal?.();
-              if (key === 'copy-to') onCopy?.();
-              if (key === 'move-to') onMove?.();
-              if (key === 'rename') onRename();
-              if (key === 'copy-link') {
-                void copyTextToClipboard(
-                  `${window.location.origin}${folderUrl}`,
-                  'Ссылка на папку скопирована',
-                );
-              }
-              if (key === 'delete') onDelete();
-            }}
-          >
-            <Dropdown.Item id="open" textValue="Открыть">
-              <FolderOpen className="text-muted size-4 shrink-0" />
-              <Label>Открыть</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="open-new-tab" textValue="Открыть в новой вкладке">
-              <ArrowUpRightFromSquare className="text-muted size-4 shrink-0" />
-              <Label>Открыть в новой вкладке</Label>
-            </Dropdown.Item>
-            {hasDomainSection ? <Separator /> : null}
-            {showToPersonal ? (
-              <Dropdown.Item id="to-personal" textValue="В «Мои файлы»">
-                <Lock className="text-muted size-4 shrink-0" />
-                <Label>В «Мои файлы»</Label>
-              </Dropdown.Item>
-            ) : null}
-            {showCopy ? (
-              <Dropdown.Item id="copy-to" textValue="Копировать в…">
-                <Copy className="text-muted size-4 shrink-0" />
-                <Label>Копировать в…</Label>
-              </Dropdown.Item>
-            ) : null}
-            {showMove ? (
-              <Dropdown.Item id="move-to" textValue="Переместить в…">
-                <FolderArrowRight className="text-muted size-4 shrink-0" />
-                <Label>Переместить в…</Label>
-              </Dropdown.Item>
-            ) : null}
-            {owner ? (
-              <Dropdown.Item id="rename" textValue="Переименовать">
-                <Pencil className="text-muted size-4 shrink-0" />
-                <Label>Переименовать</Label>
-              </Dropdown.Item>
-            ) : null}
-            {showCopyLink ? <Separator /> : null}
-            {showCopyLink ? (
-              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                <Link className="text-muted size-4 shrink-0" />
-                <Label>Копировать ссылку</Label>
-              </Dropdown.Item>
-            ) : null}
-            {owner ? <Separator /> : null}
-            {owner ? (
-              <Dropdown.Item id="delete" textValue="Удалить папку" variant="danger">
-                <TrashBin className="text-danger size-4 shrink-0" />
-                <Label>Удалить папку</Label>
-              </Dropdown.Item>
-            ) : null}
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+      <ButtonIcon
+        data-context-menu-trigger="true"
+        label={`Действия с папкой «${name}»`}
+        size="sm"
+        variant="ghost"
+        onPress={(event) => onPress(readAnchorRect(event.target))}
+      >
+        <EllipsisVertical className="size-4" />
+      </ButtonIcon>
     </div>
   );
 }
 
-function FileMenu({
-  groupId,
+function FileActions({
   file,
-  owner,
-  personal = false,
-  personalGroupAvailable = false,
-  canCopy = false,
   compact = false,
   onOpen,
   onPreview,
   onDownload,
-  onToPersonal,
-  onCopy,
-  onMove,
-  onRename,
-  onWriters,
-  onDelete,
+  onMenuPress,
 }: {
-  groupId: number;
   file: FileGroupFileItem;
-  owner: boolean;
-  personal?: boolean;
-  personalGroupAvailable?: boolean;
-  canCopy?: boolean;
-  /** В сетке плиток все действия в одном выпадающем меню, чтобы не перекрывать карточку рядом кнопок. */
   compact?: boolean;
   onOpen: () => void;
   onPreview?: () => void;
   onDownload: () => void;
-  onToPersonal?: () => void;
-  onCopy?: () => void;
-  onMove?: () => void;
-  onRename: () => void;
-  onWriters: () => void;
-  onDelete: () => void;
+  onMenuPress?: (anchorRect: ContextMenuAnchorRect) => void;
 }) {
   const editable = isEditableFile(file.name);
   const image = isImageFile(file.name);
-  const canPreviewOffice = onPreview != null && isPreviewableOfficeFile(file.name);
-  const canRename = owner || file.canRename === true;
-
-  // Основное действие: просмотр (для офисных/PDF без редактирования или отдельно глазком), правка, скачивание.
+  const audio = isAudioFile(file.name);
   const primaryIsEdit = editable && file.canWrite;
-  const primaryIsPreview = !primaryIsEdit && canPreviewOffice;
-  const showSeparatePreviewButton = primaryIsEdit && canPreviewOffice;
-  const handlePrimary = primaryIsPreview ? onPreview : onOpen;
-  const primaryLabel = primaryIsPreview
-    ? `Просмотреть: ${file.name}`
-    : `${fileActionLabel(file)}: ${file.name}`;
-  const hasSeparateDownload = editable || image || canPreviewOffice;
-
-  const showPreviewInMenu = canPreviewOffice && compact;
-  const showOpenInMenu = compact && (primaryIsEdit || (!canPreviewOffice && (editable || image)));
-  const showOpenNewTabInMenu = editable;
-  const showDownloadInMenu = compact;
-  const showToPersonalInMenu = !personal && personalGroupAvailable && onToPersonal != null;
-  const showCopyInMenu = canCopy && onCopy != null;
-  const showMoveInMenu = owner && onMove != null;
-  const showWritersInMenu = owner && !personal && editable;
-  const showCopyLinkInMenu = !personal;
-
-  const hasPrimarySection =
-    showPreviewInMenu || showOpenInMenu || showOpenNewTabInMenu || showDownloadInMenu;
-  const hasDomainSection =
-    showToPersonalInMenu || showCopyInMenu || showMoveInMenu || canRename || showWritersInMenu;
-  const hasAboveCopyLink = hasPrimarySection || hasDomainSection;
-  const hasAboveDelete = hasAboveCopyLink || showCopyLinkInMenu;
-
-  const hasMenu = hasAboveDelete || owner;
-
-  const folderQuery = file.folderId != null ? `?folder=${file.folderId}` : '';
-  const editorUrl = `/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`;
-  const fileUrl = fileGroupFileLinkUrl({ id: groupId, personal }, file);
+  const previewLabel = audio ? `Слушать: ${file.name}` : `Просмотреть: ${file.name}`;
 
   return (
     <div
@@ -361,151 +194,52 @@ function FileMenu({
     >
       {!compact ? (
         <>
-          {showSeparatePreviewButton ? (
+          {onPreview ? (
             <ButtonIcon
-              label={`Просмотреть: ${file.name}`}
+              label={previewLabel}
               size="sm"
               variant="ghost"
               onPress={onPreview}
             >
-              <Eye className="size-3.5" />
+              {image ? (
+                <Picture className="size-3.5" />
+              ) : audio ? (
+                <Play className="size-3.5" />
+              ) : (
+                <Eye className="size-3.5" />
+              )}
+            </ButtonIcon>
+          ) : null}
+          {primaryIsEdit ? (
+            <ButtonIcon
+              label={`Редактировать: ${file.name}`}
+              size="sm"
+              variant="ghost"
+              onPress={onOpen}
+            >
+              <Pencil className="size-3.5" />
             </ButtonIcon>
           ) : null}
           <ButtonIcon
-            label={primaryLabel}
+            label={`Скачать: ${file.name}`}
             size="sm"
             variant="ghost"
-            onPress={handlePrimary}
+            onPress={onDownload}
           >
-            {primaryIsEdit ? (
-              <Pencil className="size-3.5" />
-            ) : primaryIsPreview || editable ? (
-              <Eye className="size-3.5" />
-            ) : image ? (
-              <Picture className="size-3.5" />
-            ) : (
-              <ArrowDownToLine className="size-3.5" />
-            )}
+            <ArrowDownToLine className="size-3.5" />
           </ButtonIcon>
-          {hasSeparateDownload ? (
-            <ButtonIcon
-              label={`Скачать: ${file.name}`}
-              size="sm"
-              variant="ghost"
-              onPress={onDownload}
-            >
-              <ArrowDownToLine className="size-3.5" />
-            </ButtonIcon>
-          ) : null}
         </>
       ) : null}
-      {hasMenu ? (
-        <Dropdown>
-          <ButtonIcon label={`Действия с файлом «${file.name}»`} size="sm" variant="ghost">
-            <EllipsisVertical className="size-4" />
-          </ButtonIcon>
-          <Dropdown.Popover placement="bottom end" className="min-w-[220px]">
-            <Dropdown.Menu
-              aria-label={`Действия с файлом «${file.name}»`}
-              onAction={(key) => {
-                if (key === 'preview') onPreview?.();
-                if (key === 'open') onOpen();
-                if (key === 'open-new-tab') {
-                  window.open(editorUrl, '_blank', 'noopener,noreferrer');
-                }
-                if (key === 'download') onDownload();
-                if (key === 'to-personal') onToPersonal?.();
-                if (key === 'copy-to') onCopy?.();
-                if (key === 'move-to') onMove?.();
-                if (key === 'rename') onRename();
-                if (key === 'writers') onWriters();
-                if (key === 'copy-link') {
-                  void copyTextToClipboard(
-                    `${window.location.origin}${fileUrl}`,
-                    'Ссылка на файл скопирована',
-                  );
-                }
-                if (key === 'delete') onDelete();
-              }}
-            >
-              {showPreviewInMenu ? (
-                <Dropdown.Item id="preview" textValue="Просмотреть">
-                  <Eye className="text-muted size-4 shrink-0" />
-                  <Label>Просмотреть</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showOpenInMenu ? (
-                <Dropdown.Item id="open" textValue={fileActionLabel(file)}>
-                  {primaryIsEdit ? (
-                    <Pencil className="text-muted size-4 shrink-0" />
-                  ) : image ? (
-                    <Picture className="text-muted size-4 shrink-0" />
-                  ) : (
-                    <Eye className="text-muted size-4 shrink-0" />
-                  )}
-                  <Label>{fileActionLabel(file)}</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showOpenNewTabInMenu ? (
-                <Dropdown.Item id="open-new-tab" textValue="Открыть в новой вкладке">
-                  <ArrowUpRightFromSquare className="text-muted size-4 shrink-0" />
-                  <Label>Открыть в новой вкладке</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showDownloadInMenu ? (
-                <Dropdown.Item id="download" textValue="Скачать">
-                  <ArrowDownToLine className="text-muted size-4 shrink-0" />
-                  <Label>Скачать</Label>
-                </Dropdown.Item>
-              ) : null}
-              {hasPrimarySection && hasDomainSection ? <Separator /> : null}
-              {showToPersonalInMenu ? (
-                <Dropdown.Item id="to-personal" textValue="В «Мои файлы»">
-                  <Lock className="text-muted size-4 shrink-0" />
-                  <Label>В «Мои файлы»</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showCopyInMenu ? (
-                <Dropdown.Item id="copy-to" textValue="Копировать в…">
-                  <Copy className="text-muted size-4 shrink-0" />
-                  <Label>Копировать в…</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showMoveInMenu ? (
-                <Dropdown.Item id="move-to" textValue="Переместить в…">
-                  <FolderArrowRight className="text-muted size-4 shrink-0" />
-                  <Label>Переместить в…</Label>
-                </Dropdown.Item>
-              ) : null}
-              {canRename ? (
-                <Dropdown.Item id="rename" textValue="Переименовать">
-                  <Text className="text-muted size-4 shrink-0" />
-                  <Label>Переименовать</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showWritersInMenu ? (
-                <Dropdown.Item id="writers" textValue="Права записи">
-                  <Persons className="text-muted size-4 shrink-0" />
-                  <Label>Права записи</Label>
-                </Dropdown.Item>
-              ) : null}
-              {showCopyLinkInMenu && hasAboveCopyLink ? <Separator /> : null}
-              {showCopyLinkInMenu ? (
-                <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                  <Link className="text-muted size-4 shrink-0" />
-                  <Label>Копировать ссылку</Label>
-                </Dropdown.Item>
-              ) : null}
-              {owner && hasAboveDelete ? <Separator /> : null}
-              {owner ? (
-                <Dropdown.Item id="delete" textValue="Удалить файл" variant="danger">
-                  <TrashBin className="text-danger size-4 shrink-0" />
-                  <Label>Удалить файл</Label>
-                </Dropdown.Item>
-              ) : null}
-            </Dropdown.Menu>
-          </Dropdown.Popover>
-        </Dropdown>
+      {onMenuPress ? (
+        <ButtonIcon
+          data-context-menu-trigger="true"
+          label={`Действия с файлом «${file.name}»`}
+          size="sm"
+          variant="ghost"
+          onPress={(event) => onMenuPress(readAnchorRect(event.target))}
+        >
+          <EllipsisVertical className="size-4" />
+        </ButtonIcon>
       ) : null}
     </div>
   );
@@ -534,7 +268,6 @@ function FilePreview({ file, tile }: { file: FileGroupFileItem; tile?: 'md' | 'l
 }
 
 export function FileGroupContent({
-  groupId,
   view,
   sort,
   folders,
@@ -543,9 +276,7 @@ export function FileGroupContent({
   folderPaths,
   owner,
   personal = false,
-  personalGroupAvailable = false,
-  canCopyFiles = false,
-  canCopyFolders = false,
+  canCopy = false,
   highlightedFileId,
   contextTargetKey = null,
   multiSelect = false,
@@ -558,21 +289,12 @@ export function FileGroupContent({
   onSortKey,
   onOpenFolder,
   onFolderContextMenu,
-  onToPersonalFolder,
-  onCopyFolder,
-  onMoveFolder,
-  onRenameFolder,
-  onDeleteFolder,
+  onFolderMenuPress,
   onOpenFile,
   onFileContextMenu,
+  onFileMenuPress,
   onPreviewFile,
   onDownloadFile,
-  onToPersonalFile,
-  onCopyFile,
-  onMoveFile,
-  onRenameFile,
-  onDeleteFile,
-  onWriters,
   onFileDragStart,
   onFolderDragStart,
   onFileDragEnd,
@@ -581,9 +303,7 @@ export function FileGroupContent({
   const [dropFolderId, setDropFolderId] = useState<number | null>(null);
 
   useEffect(() => {
-    const clearDrop = () => {
-      setDropFolderId(null);
-    };
+    const clearDrop = () => setDropFolderId(null);
     window.addEventListener('dragend', clearDrop);
     return () => {
       window.removeEventListener('dragend', clearDrop);
@@ -591,9 +311,8 @@ export function FileGroupContent({
   }, []);
 
   const picked = new Set(pickedKeys);
-  const folderDraggable = owner || canCopyFolders;
-  const fileDraggable = owner || canCopyFiles;
-  const showFolderMenu = owner || !personal || canCopyFolders;
+  const draggable = owner || canCopy;
+  const showFolderMenu = Boolean(onFolderMenuPress && (owner || !personal || canCopy));
 
   const openFolder = (folderId: number) => {
     if (multiSelect) {
@@ -608,20 +327,40 @@ export function FileGroupContent({
       onPick?.(fileKey(file.id));
       return;
     }
-    if (onPreviewFile && isPreviewableOfficeFile(file.name)) {
+    if (onPreviewFile) {
       onPreviewFile(file);
       return;
     }
     onOpenFile(file);
   };
 
-  const pickedClass = (key: string) =>
-    multiSelect && picked.has(key) && 'bg-accent/10';
+  const pickedClass = (key: string) => multiSelect && picked.has(key) && 'bg-accent/10';
 
   const pickBox = (key: string, label: string) =>
     multiSelect ? (
       <PickBox checked={picked.has(key)} label={label} onToggle={() => onPick?.(key)} />
     ) : null;
+
+  const renderFolderAction = (folder: FileGroupFolderItem, fallback: ReactNode = null) =>
+    showFolderMenu && onFolderMenuPress ? (
+      <FolderMenuTrigger
+        name={folder.name}
+        onPress={(rect) => onFolderMenuPress(folder, rect)}
+      />
+    ) : (
+      fallback
+    );
+
+  const renderFileActions = (file: FileGroupFileItem, compact = false) => (
+    <FileActions
+      compact={compact}
+      file={file}
+      onDownload={() => onDownloadFile(file)}
+      onMenuPress={onFileMenuPress ? (rect) => onFileMenuPress(file, rect) : undefined}
+      onOpen={() => onOpenFile(file)}
+      onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
+    />
+  );
 
   const folderDrag = (folderId: number) => ({
     onDragEnter: (event: DragEvent<HTMLElement>) => {
@@ -699,22 +438,22 @@ export function FileGroupContent({
                   key={`f-${folder.id}`}
                   className={cn(
                     'hover:bg-surface-secondary/50 group cursor-pointer',
-                    folderDraggable && 'active:cursor-grabbing',
+                    draggable && 'active:cursor-grabbing',
                     dropFolderId === folder.id && 'bg-accent/15 ring-accent ring-2 ring-inset',
                     pickedClass(folderKey(folder.id)),
                     contextTargetKey === folderKey(folder.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                     movingFolderIds.includes(folder.id) && 'pointer-events-none opacity-40',
                   )}
-                  draggable={folderDraggable}
+                  draggable={draggable}
                   onClick={() => openFolder(folder.id)}
                   onContextMenu={
                     onFolderContextMenu
                       ? (event) => onFolderContextMenu(folder, event)
                       : undefined
                   }
-                  onDragEnd={folderDraggable ? onFileDragEnd : undefined}
+                  onDragEnd={draggable ? onFileDragEnd : undefined}
                   onDragStart={
-                    folderDraggable && onFolderDragStart
+                    draggable && onFolderDragStart
                       ? (event) => onFolderDragStart(folder, event)
                       : undefined
                   }
@@ -747,27 +486,7 @@ export function FileGroupContent({
                     className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    {showFolderMenu ? (
-                      <FolderMenu
-                        canCopy={canCopyFolders}
-                        folderId={folder.id}
-                        groupId={groupId}
-                        name={folder.name}
-                        owner={owner}
-                        personal={personal}
-                        personalGroupAvailable={personalGroupAvailable}
-                        onCopy={onCopyFolder ? () => onCopyFolder(folder) : undefined}
-                        onDelete={() => onDeleteFolder(folder.id, folder.name)}
-                        onMove={onMoveFolder ? () => onMoveFolder(folder) : undefined}
-                        onOpen={() => onOpenFolder(folder.id)}
-                        onRename={() => onRenameFolder(folder.id, folder.name)}
-                        onToPersonal={
-                          onToPersonalFolder ? () => onToPersonalFolder(folder) : undefined
-                        }
-                      />
-                    ) : (
-                      <ChevronRight className="text-muted ms-auto size-4" />
-                    )}
+                    {renderFolderAction(folder, <ChevronRight className="text-muted ms-auto size-4" />)}
                   </td>
                 </tr>
               );
@@ -779,21 +498,21 @@ export function FileGroupContent({
                   key={`d-${file.id}`}
                   className={cn(
                     'hover:bg-surface-secondary/40 group cursor-pointer',
-                    fileDraggable && 'active:cursor-grabbing',
+                    draggable && 'active:cursor-grabbing',
                     highlightedFileId === file.id && 'bg-accent/10',
                     pickedClass(fileKey(file.id)),
                     contextTargetKey === fileKey(file.id) && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
                     movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
                   )}
-                  draggable={fileDraggable}
+                  draggable={draggable}
                   onClick={() => clickFileTitle(file)}
                   onContextMenu={
                     onFileContextMenu
                       ? (event) => onFileContextMenu(file, event)
                       : undefined
                   }
-                  onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
-                  onDragEnd={fileDraggable ? onFileDragEnd : undefined}
+                  onDragStart={draggable ? (event) => onFileDragStart(file, event) : undefined}
+                  onDragEnd={draggable ? onFileDragEnd : undefined}
                 >
                   {multiSelect ? (
                     <td className="border-separator/40 border-t px-2 py-1.5" onClick={(event) => event.stopPropagation()}>
@@ -831,25 +550,7 @@ export function FileGroupContent({
                     className="border-separator/40 border-t px-2 py-1 text-end whitespace-nowrap"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    <span className="inline-flex justify-end">
-                      <FileMenu
-                        canCopy={canCopyFiles}
-                        file={file}
-                        groupId={groupId}
-                        owner={owner}
-                        personal={personal}
-                        personalGroupAvailable={personalGroupAvailable}
-                        onCopy={onCopyFile ? () => onCopyFile(file) : undefined}
-                        onDelete={() => onDeleteFile(file)}
-                        onDownload={() => onDownloadFile(file)}
-                        onMove={onMoveFile ? () => onMoveFile(file) : undefined}
-                        onOpen={() => onOpenFile(file)}
-                        onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
-                        onRename={() => onRenameFile(file)}
-                        onToPersonal={onToPersonalFile ? () => onToPersonalFile(file) : undefined}
-                        onWriters={() => onWriters(file)}
-                      />
-                    </span>
+                    <span className="inline-flex justify-end">{renderFileActions(file)}</span>
                   </td>
                 </tr>
               );
@@ -889,43 +590,23 @@ export function FileGroupContent({
                 subtitle={parentPath ? `${parentPath} · ${baseSubtitle}` : baseSubtitle}
                 large={large}
                 contextActive={contextTargetKey === folderKey(folder.id)}
-                draggable={folderDraggable}
+                draggable={draggable}
                 dropTarget={dropFolderId === folder.id}
                 onContextMenu={
                   onFolderContextMenu
                     ? (event) => onFolderContextMenu(folder, event)
                     : undefined
                 }
-                onDragEnd={folderDraggable ? onFileDragEnd : undefined}
+                onDragEnd={draggable ? onFileDragEnd : undefined}
                 onDragStart={
-                  folderDraggable && onFolderDragStart
+                  draggable && onFolderDragStart
                     ? (event) => onFolderDragStart(folder, event)
                     : undefined
                 }
                 onOpen={() => openFolder(folder.id)}
                 mark={pickBox(folderKey(folder.id), `Выбрать папку «${folder.name}»`)}
                 icon={<Folder className={cn('text-accent', large ? 'size-10' : 'size-7')} />}
-                menu={
-                  showFolderMenu ? (
-                    <FolderMenu
-                      canCopy={canCopyFolders}
-                      folderId={folder.id}
-                      groupId={groupId}
-                      name={folder.name}
-                      owner={owner}
-                      personal={personal}
-                      personalGroupAvailable={personalGroupAvailable}
-                      onCopy={onCopyFolder ? () => onCopyFolder(folder) : undefined}
-                      onDelete={() => onDeleteFolder(folder.id, folder.name)}
-                      onMove={onMoveFolder ? () => onMoveFolder(folder) : undefined}
-                      onOpen={() => onOpenFolder(folder.id)}
-                      onRename={() => onRenameFolder(folder.id, folder.name)}
-                      onToPersonal={
-                        onToPersonalFolder ? () => onToPersonalFolder(folder) : undefined
-                      }
-                    />
-                  ) : null
-                }
+                menu={renderFolderAction(folder)}
               />
             </li>
           );
@@ -948,7 +629,7 @@ export function FileGroupContent({
                 large={large}
                 highlighted={highlightedFileId === file.id}
                 contextActive={contextTargetKey === fileKey(file.id)}
-                draggable={fileDraggable}
+                draggable={draggable}
                 onContextMenu={
                   onFileContextMenu
                     ? (event) => onFileContextMenu(file, event)
@@ -956,29 +637,10 @@ export function FileGroupContent({
                 }
                 onOpen={() => clickFileTitle(file)}
                 mark={pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
-                onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
-                onDragEnd={fileDraggable ? onFileDragEnd : undefined}
+                onDragStart={draggable ? (event) => onFileDragStart(file, event) : undefined}
+                onDragEnd={draggable ? onFileDragEnd : undefined}
                 icon={<FilePreview file={file} tile={large ? 'lg' : 'md'} />}
-                menu={
-                  <FileMenu
-                    compact
-                    canCopy={canCopyFiles}
-                    file={file}
-                    groupId={groupId}
-                    owner={owner}
-                    personal={personal}
-                    personalGroupAvailable={personalGroupAvailable}
-                    onCopy={onCopyFile ? () => onCopyFile(file) : undefined}
-                    onDelete={() => onDeleteFile(file)}
-                    onDownload={() => onDownloadFile(file)}
-                    onMove={onMoveFile ? () => onMoveFile(file) : undefined}
-                    onOpen={() => onOpenFile(file)}
-                    onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
-                    onRename={() => onRenameFile(file)}
-                    onToPersonal={onToPersonalFile ? () => onToPersonalFile(file) : undefined}
-                    onWriters={() => onWriters(file)}
-                  />
-                }
+                menu={renderFileActions(file, true)}
               />
             </li>
           );
@@ -1012,14 +674,14 @@ export function FileGroupContent({
             <ItemCard
               className={cn(
                 'border-border/70 hover:border-accent/40 hover:bg-surface-secondary/50 group relative w-full min-w-0 cursor-pointer overflow-hidden border transition-colors',
-                folderDraggable && 'active:cursor-grabbing',
+                draggable && 'active:cursor-grabbing',
                 contextTargetKey === folderKey(folder.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
               )}
-              draggable={folderDraggable}
+              draggable={draggable}
               variant="transparent"
-              onDragEnd={folderDraggable ? onFileDragEnd : undefined}
+              onDragEnd={draggable ? onFileDragEnd : undefined}
               onDragStart={
-                folderDraggable && onFolderDragStart
+                draggable && onFolderDragStart
                   ? (event) => onFolderDragStart(folder, event)
                   : undefined
               }
@@ -1044,27 +706,7 @@ export function FileGroupContent({
                 className="relative z-10"
                 onClick={(event) => event.stopPropagation()}
               >
-                {showFolderMenu ? (
-                  <FolderMenu
-                    canCopy={canCopyFolders}
-                    folderId={folder.id}
-                    groupId={groupId}
-                    name={folder.name}
-                    owner={owner}
-                    personal={personal}
-                    personalGroupAvailable={personalGroupAvailable}
-                    onCopy={onCopyFolder ? () => onCopyFolder(folder) : undefined}
-                    onDelete={() => onDeleteFolder(folder.id, folder.name)}
-                    onMove={onMoveFolder ? () => onMoveFolder(folder) : undefined}
-                    onOpen={() => onOpenFolder(folder.id)}
-                    onRename={() => onRenameFolder(folder.id, folder.name)}
-                    onToPersonal={
-                      onToPersonalFolder ? () => onToPersonalFolder(folder) : undefined
-                    }
-                  />
-                ) : (
-                  <ChevronRight className="text-muted size-4" />
-                )}
+                {renderFolderAction(folder, <ChevronRight className="text-muted size-4" />)}
               </ItemCard.Action>
             </ItemCard>
           </li>
@@ -1086,17 +728,17 @@ export function FileGroupContent({
             <ItemCard
               className={cn(
                 'border-border/70 hover:border-accent/30 hover:bg-surface-secondary/40 group w-full min-w-0 cursor-pointer overflow-hidden border transition-colors',
-                fileDraggable && 'active:cursor-grabbing',
+                draggable && 'active:cursor-grabbing',
                 highlightedFileId === file.id && 'ring-accent ring-2',
                 pickedClass(fileKey(file.id)),
                 contextTargetKey === fileKey(file.id) && 'border-accent/60 bg-accent/8 ring-accent/40 ring-1',
                 movingFileIds.includes(file.id) && 'pointer-events-none opacity-40',
               )}
-              draggable={fileDraggable}
+              draggable={draggable}
               variant="transparent"
               onClick={() => clickFileTitle(file)}
-              onDragEnd={fileDraggable ? onFileDragEnd : undefined}
-              onDragStart={fileDraggable ? (event) => onFileDragStart(file, event) : undefined}
+              onDragEnd={draggable ? onFileDragEnd : undefined}
+              onDragStart={draggable ? (event) => onFileDragStart(file, event) : undefined}
             >
               {pickBox(fileKey(file.id), `Выбрать файл «${file.name}»`)}
               <ItemCard.Icon className="bg-surface-secondary overflow-hidden">
@@ -1121,23 +763,7 @@ export function FileGroupContent({
                 className="flex shrink-0 items-center gap-0.5"
                 onClick={(event) => event.stopPropagation()}
               >
-                <FileMenu
-                  canCopy={canCopyFiles}
-                  file={file}
-                  groupId={groupId}
-                  owner={owner}
-                  personal={personal}
-                  personalGroupAvailable={personalGroupAvailable}
-                  onCopy={onCopyFile ? () => onCopyFile(file) : undefined}
-                  onDelete={() => onDeleteFile(file)}
-                  onDownload={() => onDownloadFile(file)}
-                  onMove={onMoveFile ? () => onMoveFile(file) : undefined}
-                  onOpen={() => onOpenFile(file)}
-                  onPreview={onPreviewFile ? () => onPreviewFile(file) : undefined}
-                  onRename={() => onRenameFile(file)}
-                  onToPersonal={onToPersonalFile ? () => onToPersonalFile(file) : undefined}
-                  onWriters={() => onWriters(file)}
-                />
+                {renderFileActions(file)}
               </ItemCard.Action>
             </ItemCard>
           </li>

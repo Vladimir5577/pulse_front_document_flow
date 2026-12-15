@@ -11,6 +11,7 @@ import { useConfirm, usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import {
   createFileGroupFolderThunk,
+  createFileGroupThunk,
   deleteFileGroupFolderThunk,
   deleteFileGroupThunk,
   fetchFileGroupDetail,
@@ -25,17 +26,16 @@ import { store } from '@/redux/store';
 import type { FileGroupSummary } from '@/types/features/fileGroups';
 
 import { FileGroupBrowser } from './FileGroupBrowser';
-import { FileGroupCreateDialog } from './FileGroupCreateDialog';
-import { FileGroupDropDialog } from './FileGroupDropDialog';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
+import { FileGroupMoveDialog } from './FileGroupMoveDialog';
 import { FileGroupSidebar } from './FileGroupSidebar';
 import {
   buildNewFolderPromptOptions,
   canDropKeysOnGroup,
   fileIdFromKey,
-  filesLabel,
   folderIdFromKey,
-  foldersLabel,
+  formatItemsSubject,
+  hasSiblingFolderDuplicate,
 } from './fileGroupUtils';
 import { useFileGroupCatalog } from './useFileGroupCatalog';
 
@@ -59,7 +59,6 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   const { groups, groupsLoaded, groupsLoading, groupsError, detailsById, foldersByGroup } =
     useAppSelector((state) => state.fileGroups);
 
-  const [createOpen, setCreateOpen] = useState(false);
   const [sidebarMembersGroupId, setSidebarMembersGroupId] = useState<number | null>(null);
   const [mobileShowContent, setMobileShowContent] = useState(true);
   const [dropChoice, setDropChoice] = useState<{
@@ -144,12 +143,24 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
     [activeGroupId, catalog, router],
   );
 
-  const handleCreatedGroup = useCallback(
-    (created: FileGroupSummary) => {
+  const handleCreateGroup = useCallback(async () => {
+    const value = await promptDialog({
+      title: 'Новый общий каталог',
+      label: 'Название каталога',
+      placeholder: 'Например, «Договоры 2026»',
+      required: true,
+      confirmLabel: 'Создать',
+    });
+    const title = value?.trim();
+    if (!title) return;
+    try {
+      const created = await dispatch(createFileGroupThunk(title));
+      toast.success('Каталог создан');
       router.push(`/file-groups/${created.id}`);
-    },
-    [router],
-  );
+    } catch {
+      // apiFetch показывает причину
+    }
+  }, [dispatch, promptDialog, router]);
 
   const handleSidebarRename = useCallback(
     async (group: FileGroupSummary) => {
@@ -254,12 +265,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       const value = await promptDialog(buildNewFolderPromptOptions(knownFolders, parentId));
       const name = value?.trim();
       if (!name) return;
-      const duplicate = knownFolders?.some(
-        (folder) =>
-          (folder.parentId ?? null) === (parentId ?? null) &&
-          folder.name.trim().toLowerCase() === name.toLowerCase(),
-      );
-      if (duplicate) {
+      if (knownFolders && hasSiblingFolderDuplicate(knownFolders, parentId ?? null, name)) {
         toast.error('Папка с таким названием уже есть');
         return;
       }
@@ -318,13 +324,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         fgState.foldersByGroup[group.id] ?? fgState.detailsById[group.id]?.folders;
       const targetFolder = cachedFolders?.find((folder) => folder.id === folderId);
       const parentId = targetFolder?.parentId ?? null;
-      const duplicate = cachedFolders?.some(
-        (folder) =>
-          folder.id !== folderId &&
-          (folder.parentId ?? null) === parentId &&
-          folder.name.trim().toLowerCase() === name.toLowerCase(),
-      );
-      if (duplicate) {
+      if (cachedFolders && hasSiblingFolderDuplicate(cachedFolders, parentId, name, folderId)) {
         toast.error('Папка с таким названием уже есть');
         return;
       }
@@ -364,7 +364,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   const handleDropOnSidebarGroup = useCallback(
     (keys: string[], targetGroup: FileGroupSummary, targetFolderId: number | null) => {
       const activeIsOwner = catalog.detail?.group.isOwner ?? false;
-      if (!canDropKeysOnGroup(targetGroup, keys, activeGroupId, activeIsOwner)) {
+      if (!canDropKeysOnGroup(targetGroup, activeGroupId, activeIsOwner)) {
         return;
       }
       if (!activeIsOwner && targetFolderId !== null) {
@@ -379,7 +379,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       }
       const folderCount = keys.filter((key) => folderIdFromKey(key) != null).length;
       const fileCount = keys.filter((key) => fileIdFromKey(key) != null).length;
-      let subjectLabel = 'выбранными элементами';
+      let subjectLabel: string;
       if (folderCount + fileCount === 1) {
         if (folderCount === 1) {
           const fid = folderIdFromKey(keys[0]);
@@ -391,10 +391,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
           subjectLabel = fileName ? `файлом «${fileName}»` : 'файлом';
         }
       } else {
-        const parts: string[] = [];
-        if (folderCount > 0) parts.push(foldersLabel(folderCount));
-        if (fileCount > 0) parts.push(filesLabel(fileCount));
-        if (parts.length > 0) subjectLabel = parts.join(' и ');
+        subjectLabel = formatItemsSubject(folderCount, fileCount, 'выбранными элементами');
       }
       setDropChoice({
         keys,
@@ -471,19 +468,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
               </EmptyState.Description>
             </EmptyState.Header>
             <EmptyState.Content>
-              <Button size="sm" variant="primary" onPress={() => setCreateOpen(true)}>
+              <Button size="sm" variant="primary" onPress={() => void handleCreateGroup()}>
                 <Plus className="size-4" />
                 Создать каталог
               </Button>
             </EmptyState.Content>
           </EmptyState>
         </div>
-
-        <FileGroupCreateDialog
-          isOpen={createOpen}
-          onCreated={handleCreatedGroup}
-          onOpenChange={setCreateOpen}
-        />
       </div>
     );
   }
@@ -498,13 +489,13 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
       groupsError={!groupsLoaded && Boolean(groupsError)}
       groupsLoading={isInitialGroupsLoading}
       isLg={isLg}
-      isModalOpen={createOpen || sidebarMembersDetail !== null || dropChoice !== null}
+      isModalOpen={sidebarMembersDetail !== null || dropChoice !== null}
       isMoving={catalog.transferring !== null}
       movingFolderIds={
         catalog.transferring?.mode === 'move' ? catalog.transferring.folderIds : []
       }
       panelFolderId={catalog.panelFolderId}
-      onCreateGroup={() => setCreateOpen(true)}
+      onCreateGroup={() => void handleCreateGroup()}
       onRetryGroups={() => void loadGroups()}
       onCreateGroupFolder={(group, parentId) => void handleSidebarCreateFolder(group, parentId)}
       onCreatePersonalFolder={(group) => void handleCreatePersonalFolder(group)}
@@ -578,12 +569,6 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         )}
       </div>
 
-      <FileGroupCreateDialog
-        isOpen={createOpen}
-        onCreated={handleCreatedGroup}
-        onOpenChange={setCreateOpen}
-      />
-
       {sidebarMembersDetail ? (
         <FileGroupMembersDialog
           detail={sidebarMembersDetail}
@@ -595,22 +580,23 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
         />
       ) : null}
 
-      <FileGroupDropDialog
+      <FileGroupMoveDialog
         canMove={dropChoice?.canMove ?? false}
         initialFolderId={dropChoice?.targetFolderId ?? null}
         isOpen={dropChoice !== null}
+        lockedTargetGroup={dropChoice?.targetGroup ?? null}
+        mode="choose"
         subjectLabel={dropChoice?.subjectLabel ?? 'выбранными элементами'}
-        targetGroup={dropChoice?.targetGroup ?? null}
-        onConfirm={(mode, targetFolderId) => {
+        onConfirm={(targetGroupId, targetFolderId, targetGroupName, chosenMode) => {
           if (!dropChoice) return;
-          const { keys, targetGroup } = dropChoice;
+          const { keys } = dropChoice;
           setDropChoice(null);
           void catalog.handleTransfer(
-            mode,
+            chosenMode,
             keys,
-            targetGroup.id,
+            targetGroupId,
             targetFolderId,
-            targetGroup.name,
+            targetGroupName,
           );
         }}
         onOpenChange={(open) => {

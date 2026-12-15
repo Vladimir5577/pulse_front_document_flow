@@ -4,20 +4,12 @@ import { ArrowDownToLine, Eye } from '@gravity-ui/icons';
 import { Button, Spinner } from '@heroui/react';
 import { useCallback, useState } from 'react';
 
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import {
   canPreviewDocumentFile,
+  getDocumentFilePreviewKind,
   getExtensionBadgeClass,
   getFileExtension,
-  isDocumentDocxFile,
-  isDocumentImageFile,
-  isDocumentPdfFile,
-  isDocumentPptxFile,
-  isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import type { ContractApplicationFile } from '@/types/features/contractApplications';
@@ -134,59 +126,12 @@ export function ContractApplicationFiles({ files }: ContractApplicationFilesProp
         })}
       </ul>
 
-      {previewFile && previewKind && isDocumentImageFile(previewKind) ? (
-        <DialogImagePreview
+      {previewFile && previewKind ? (
+        <DialogFilesPreviewer
           downloadUrl={previewDownloadUrl}
           filename={previewFile.originalName}
           isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-        />
-      ) : null}
-
-      {previewFile && previewKind && isDocumentDocxFile(previewKind) ? (
-        <DialogDocxPreview
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.originalName}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-        />
-      ) : null}
-
-      {previewFile && previewKind && isDocumentPdfFile(previewKind) ? (
-        <DialogPdfPreview
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.originalName}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-        />
-      ) : null}
-
-      {previewFile && previewKind && isDocumentXlsxFile(previewKind) ? (
-        <DialogXlsxPreview
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.originalName}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-        />
-      ) : null}
-
-      {previewFile && previewKind && isDocumentPptxFile(previewKind) ? (
-        <DialogPptxPreview
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.originalName}
-          isOpen={previewOpen}
+          kind={getDocumentFilePreviewKind(previewKind)}
           url={previewViewUrl}
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);

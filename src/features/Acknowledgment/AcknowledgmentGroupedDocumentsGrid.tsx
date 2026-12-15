@@ -94,7 +94,6 @@ type AcknowledgmentGroupedDocumentsGridProps = {
   columns: DataGridColumn<AckDocument>[];
   documents: AckDocument[];
   selectedDocumentId: number | null;
-  isRowInteractive?: (document: AckDocument) => boolean;
   onRowContextMenu?: (document: AckDocument, event: MouseEvent<HTMLElement>) => void;
   onRowPointerEnter?: (
     document: AckDocument,
@@ -110,7 +109,6 @@ export function AcknowledgmentGroupedDocumentsGrid({
   columns,
   documents,
   selectedDocumentId,
-  isRowInteractive,
   onRowContextMenu,
   onRowPointerEnter,
   onRowPointerLeave,
@@ -177,11 +175,8 @@ export function AcknowledgmentGroupedDocumentsGrid({
   }, [selectedDocumentId]);
 
   const handleIsRowInteractive = useCallback(
-    (row: AckGroupedGridRow) => {
-      if (isAckGroupHeader(row)) return false;
-      return isRowInteractive ? isRowInteractive(row) : true;
-    },
-    [isRowInteractive],
+    (row: AckGroupedGridRow) => !isAckGroupHeader(row),
+    [],
   );
 
   const handleRowContextMenu = useMemo(

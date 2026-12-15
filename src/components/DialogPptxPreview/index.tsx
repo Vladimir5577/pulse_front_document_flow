@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Modal, Spinner } from '@heroui/react';
+import { Button, Spinner } from '@heroui/react';
 import {
   useEffect,
   useLayoutEffect,
@@ -10,7 +10,11 @@ import {
   type ReactNode,
 } from 'react';
 
-import { PreviewHeaderActions } from '@/components/PreviewHeaderActions';
+import {
+  PreviewModalShell,
+  usePreviewPrint,
+  type PreviewBodyProps,
+} from '@/components/DialogFilesPreviewer/PreviewModalShell';
 import { fetchAuthedBlob } from '@/lib/download';
 import {
   MAX_PPTX_PREVIEW_SLIDES,
@@ -307,17 +311,13 @@ function waitForImages(doc: Document, timeoutMs = 2000): Promise<void> {
   ]);
 }
 
-export function DialogPptxPreview({
+export function PptxPreviewBody({
   filename,
   url,
   blob,
-  downloadUrl = url,
   isOpen,
-  onOpenChange,
-  heading,
-  actions,
-  onSaveToPersonal,
-}: DialogPptxPreviewProps) {
+  onPrintReady,
+}: PreviewBodyProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const effectiveToken = blob ? null : accessToken;
   const filenameRef = useRef(filename);
@@ -392,118 +392,144 @@ export function DialogPptxPreview({
     slideRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handlePrint = () => {
-    const deck = deckRef.current;
-    if (!deck) return;
-
-    const win = window.open('', '_blank');
-    if (!win) return;
-
-    win.document.head.innerHTML = `<style>${PRINT_STYLES}</style>`;
-    win.document.title = filename;
-    win.document.body.innerHTML = deck.outerHTML;
-    void waitForImages(win.document).then(() => {
-      if (win.closed) return;
-      win.focus();
-      win.print();
-    });
-  };
-
   const slides = presentation?.slides ?? [];
+  const hasSlides = slides.length > 0;
   const truncated = presentation != null && presentation.totalSlides > MAX_PPTX_PREVIEW_SLIDES;
 
+  useEffect(() => {
+    if (!hasSlides) {
+      onPrintReady(null);
+      return;
+    }
+    onPrintReady(() => {
+      const deck = deckRef.current;
+      if (!deck) return;
+
+      const win = window.open('', '_blank');
+      if (!win) return;
+
+      win.document.head.innerHTML = `<style>${PRINT_STYLES}</style>`;
+      win.document.title = filename;
+      win.document.body.innerHTML = deck.outerHTML;
+      void waitForImages(win.document).then(() => {
+        if (win.closed) return;
+        win.focus();
+        win.print();
+      });
+    });
+    return () => onPrintReady(null);
+  }, [filename, hasSlides, onPrintReady]);
+
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
-        <Modal.Dialog className="flex h-[85dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
-          <Modal.CloseTrigger />
-          <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>
-              {heading ?? filename}
-            </Modal.Heading>
-            <PreviewHeaderActions
-              actions={actions}
-              blob={blob}
-              downloadUrl={downloadUrl}
-              filename={filename}
-              isPrintDisabled={slides.length === 0}
-              onPrint={handlePrint}
-              onSaveToPersonal={onSaveToPersonal}
-            />
-          </Modal.Header>
-          <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch gap-2 !overflow-hidden">
-            {loading ? (
-              <div className="absolute inset-0 z-10 flex items-center justify-center">
-                <Spinner color="accent" size="lg" />
-              </div>
-            ) : null}
+    <>
+      {loading ? (
+        <div className="absolute inset-0 z-10 flex items-center justify-center">
+          <Spinner color="accent" size="lg" />
+        </div>
+      ) : null}
 
-            {errorMessage ? (
-              <div className="flex flex-1 items-center justify-center p-4">
-                <p className="text-muted text-sm">{errorMessage}</p>
-              </div>
-            ) : null}
+      {errorMessage ? (
+        <div className="flex flex-1 items-center justify-center p-4">
+          <p className="text-muted text-sm">{errorMessage}</p>
+        </div>
+      ) : null}
 
-            {slides.length > 1 ? (
-              <div className="flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto pb-1">
-                {slides.map((slide, index) => (
-                  <Button
-                    key={slide.index}
-                    className="shrink-0"
-                    size="sm"
-                    variant={index === activeSlide ? 'primary' : 'ghost'}
-                    onPress={() => jumpToSlide(index)}
-                  >
-                    {slide.index}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
+      {slides.length > 1 ? (
+        <div className="flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto pb-1">
+          {slides.map((slide, index) => (
+            <Button
+              key={slide.index}
+              className="shrink-0"
+              size="sm"
+              variant={index === activeSlide ? 'primary' : 'ghost'}
+              onPress={() => jumpToSlide(index)}
+            >
+              {slide.index}
+            </Button>
+          ))}
+        </div>
+      ) : null}
 
-            {truncated ? (
-              <p className="text-muted shrink-0 text-xs">
-                Показаны первые {MAX_PPTX_PREVIEW_SLIDES} слайдов из {presentation.totalSlides}
-              </p>
-            ) : null}
+      {truncated ? (
+        <p className="text-muted shrink-0 text-xs">
+          Показаны первые {MAX_PPTX_PREVIEW_SLIDES} слайдов из {presentation.totalSlides}
+        </p>
+      ) : null}
 
-            {presentation && slides.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center p-4">
-                <p className="text-muted text-sm">В презентации нет слайдов</p>
-              </div>
-            ) : null}
+      {presentation && slides.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center p-4">
+          <p className="text-muted text-sm">В презентации нет слайдов</p>
+        </div>
+      ) : null}
 
-            {presentation && slides.length > 0 ? (
-              <div className="bg-surface-secondary/40 min-h-0 flex-1 overflow-y-auto rounded-xl p-3 sm:p-5">
-                <div
-                  ref={deckRef}
-                  data-pptx-deck=""
-                  className="mx-auto flex max-w-[960px] flex-col gap-5"
-                >
-                  {slides.map((slide, index) => (
-                    <section
-                      key={slide.index}
-                      ref={(node) => {
-                        slideRefs.current[index] = node;
-                      }}
-                      data-pptx-slide={slide.index}
-                      className="flex flex-col gap-1.5"
-                    >
-                      <span data-pptx-label="" className="text-muted text-xs font-medium">
-                        Слайд {slide.index} из {presentation.totalSlides}
-                      </span>
-                      <SlideCanvas
-                        heightPt={presentation.heightPt}
-                        slide={slide}
-                        widthPt={presentation.widthPt}
-                      />
-                    </section>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
+      {presentation && slides.length > 0 ? (
+        <div className="bg-surface-secondary/40 min-h-0 flex-1 overflow-y-auto rounded-xl p-3 sm:p-5">
+          <div
+            ref={deckRef}
+            data-pptx-deck=""
+            className="mx-auto flex max-w-[960px] flex-col gap-5"
+          >
+            {slides.map((slide, index) => (
+              <section
+                key={slide.index}
+                ref={(node) => {
+                  slideRefs.current[index] = node;
+                }}
+                data-pptx-slide={slide.index}
+                className="flex flex-col gap-1.5"
+              >
+                <span data-pptx-label="" className="text-muted text-xs font-medium">
+                  Слайд {slide.index} из {presentation.totalSlides}
+                </span>
+                <SlideCanvas
+                  heightPt={presentation.heightPt}
+                  slide={slide}
+                  widthPt={presentation.widthPt}
+                />
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function DialogPptxPreview({
+  filename,
+  url,
+  blob,
+  downloadUrl = url,
+  isOpen,
+  onOpenChange,
+  heading,
+  actions,
+  onSaveToPersonal,
+}: DialogPptxPreviewProps) {
+  const { canPrint, onPrint, onPrintReady } = usePreviewPrint();
+
+  return (
+    <PreviewModalShell
+      actions={actions}
+      blob={blob}
+      bodyClassName="relative items-stretch gap-2 !overflow-hidden"
+      dialogHeightClass="h-[85dvh]"
+      downloadUrl={downloadUrl}
+      filename={filename}
+      heading={heading}
+      isOpen={isOpen}
+      isPrintDisabled={!canPrint}
+      onOpenChange={onOpenChange}
+      onPrint={onPrint}
+      onSaveToPersonal={onSaveToPersonal}
+    >
+      <PptxPreviewBody
+        blob={blob}
+        filename={filename}
+        isOpen={isOpen}
+        url={url}
+        onPrintReady={onPrintReady}
+      />
+    </PreviewModalShell>
   );
 }

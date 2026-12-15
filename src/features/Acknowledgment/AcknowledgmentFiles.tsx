@@ -7,11 +7,7 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'reac
 import { AttachmentAddZone } from '@/components/Attachments/AttachmentAddZone';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DialogFilesPreviewer, type FilePreviewKind } from '@/components/DialogFilesPreviewer';
 import {
   ContextMenu,
   type ContextMenuAnchorRect,
@@ -22,14 +18,10 @@ import {
 } from '@/features/DocumentsFlow/DocumentDetail/buildDocumentFileContextMenu';
 import {
   canPreviewDocumentFile,
+  getDocumentFilePreviewKind,
   getExtensionBadgeClass,
   getFileExtension,
   groupDocumentFilesByMonth,
-  isDocumentDocxFile,
-  isDocumentImageFile,
-  isDocumentPdfFile,
-  isDocumentPptxFile,
-  isDocumentXlsxFile,
 } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { downloadAuthedFile } from '@/lib/download';
@@ -39,7 +31,7 @@ import type { AckFile } from '@/types/features/acknowledgment';
 import { ACK_FILES_HINT } from './constants';
 import { ackFileDownloadPath } from './utils';
 
-type PreviewKind = 'pdf' | 'image' | 'docx' | 'xlsx' | 'pptx';
+type PreviewKind = FilePreviewKind;
 
 type AcknowledgmentFilesProps = {
   documentId: number;
@@ -51,13 +43,7 @@ type AcknowledgmentFilesProps = {
 };
 
 function previewKind(file: Pick<AckFile, 'name'>): PreviewKind | null {
-  const input = { filename: file.name };
-  if (isDocumentPdfFile(input)) return 'pdf';
-  if (isDocumentImageFile(input)) return 'image';
-  if (isDocumentDocxFile(input)) return 'docx';
-  if (isDocumentXlsxFile(input)) return 'xlsx';
-  if (isDocumentPptxFile(input)) return 'pptx';
-  return null;
+  return getDocumentFilePreviewKind({ filename: file.name });
 }
 
 function formatAckFileMeta(file: AckFile): string {
@@ -343,60 +329,13 @@ export function AcknowledgmentFiles({
         </div>
       ) : null}
 
-      {preview?.kind === 'pdf' ? (
-        <DialogPdfPreview
+      {preview ? (
+        <DialogFilesPreviewer
+          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
           filename={preview.file.name}
           isOpen={previewOpen}
+          kind={preview.kind}
           url={ackFileDownloadPath(documentId, preview.file.id, true)}
-          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
-          onOpenChange={(open) => {
-            if (!open) setPreview(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(preview.file)}
-        />
-      ) : null}
-      {preview?.kind === 'image' ? (
-        <DialogImagePreview
-          filename={preview.file.name}
-          isOpen={previewOpen}
-          url={ackFileDownloadPath(documentId, preview.file.id, true)}
-          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
-          onOpenChange={(open) => {
-            if (!open) setPreview(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(preview.file)}
-        />
-      ) : null}
-      {preview?.kind === 'docx' ? (
-        <DialogDocxPreview
-          filename={preview.file.name}
-          isOpen={previewOpen}
-          url={ackFileDownloadPath(documentId, preview.file.id, true)}
-          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
-          onOpenChange={(open) => {
-            if (!open) setPreview(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(preview.file)}
-        />
-      ) : null}
-      {preview?.kind === 'xlsx' ? (
-        <DialogXlsxPreview
-          filename={preview.file.name}
-          isOpen={previewOpen}
-          url={ackFileDownloadPath(documentId, preview.file.id, true)}
-          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
-          onOpenChange={(open) => {
-            if (!open) setPreview(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(preview.file)}
-        />
-      ) : null}
-      {preview?.kind === 'pptx' ? (
-        <DialogPptxPreview
-          filename={preview.file.name}
-          isOpen={previewOpen}
-          url={ackFileDownloadPath(documentId, preview.file.id, true)}
-          downloadUrl={ackFileDownloadPath(documentId, preview.file.id)}
           onOpenChange={(open) => {
             if (!open) setPreview(null);
           }}

@@ -9,26 +9,6 @@ import type { FileGroupFileItem } from '@/types/features/fileGroups';
 
 import { MAX_FILE_BYTES } from './fileGroupUtils';
 
-export type {
-  FileGroupCreatableFormat,
-  FileGroupCreateFileOptions,
-  FileGroupCreateFileResponse,
-  FileGroupDetail,
-  FileGroupEditorOpen,
-  FileGroupExcalidrawFile,
-  FileGroupExcalidrawScene,
-  FileGroupFileItem,
-  FileGroupFolderItem,
-  FileGroupMember,
-  FileGroupRenameFileResponse,
-  FileGroupSummary,
-  FileGroupTransferMode,
-  FileGroupTransferPayload,
-  FileGroupTransferResponse,
-  FileGroupUploadFileResponse,
-  FileGroupUser,
-} from '@/types/features/fileGroups';
-
 const API = '/spa/api/file-groups';
 
 export function fileGroupFileContentUrl(groupId: number, fileId: number): string {

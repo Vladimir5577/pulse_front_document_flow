@@ -275,11 +275,10 @@ export function AcknowledgmentAdminList({
         icon: Link,
         section: 'secondary',
         onSelect: () => {
-          const url =
-            typeof window !== 'undefined'
-              ? `${window.location.origin}/acknowledgment/admin/${doc.id}`
-              : `/acknowledgment/admin/${doc.id}`;
-          void copyTextToClipboard(url, 'Ссылка на документ скопирована');
+          void copyTextToClipboard(
+            `${window.location.origin}/acknowledgment/admin/${doc.id}`,
+            'Ссылка на документ скопирована',
+          );
         },
       },
       {

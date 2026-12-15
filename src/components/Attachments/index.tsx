@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import {
+  DialogFilesPreviewer,
+  type PreviewFileItem,
+} from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
 import type { BoardCardAttachment } from '@/types/features/projects';
 import { AttachmentAddZone } from './AttachmentAddZone';
@@ -11,15 +15,21 @@ import { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
 export { useAttachmentDropzone } from './hooks/useAttachmentDropzone';
 export { AttachmentAddZone } from './AttachmentAddZone';
 export { AttachmentDropzoneOverlay } from './AttachmentDropzoneOverlay';
-import { getOversizedAttachmentFiles, sortAttachmentsNewestFirst } from './utils';
+import {
+  getAttachmentPreviewKind,
+  getOversizedAttachmentFiles,
+  sortAttachmentsNewestFirst,
+} from './utils';
 
 export {
+  getAttachmentPreviewKind,
   getAttachmentSourcePath,
   getOversizedAttachmentFiles,
   isDocxAttachment,
   isImageAttachment,
   isMp3Attachment,
   isPdfAttachment,
+  isPptxAttachment,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
   setAttachmentSourcePath,
   sortAttachmentsNewestFirst,
@@ -52,6 +62,7 @@ export function Attachments({
   actionsDisabled,
 }: AttachmentsProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [previewAttachmentId, setPreviewAttachmentId] = useState<number | null>(null);
 
   const handleAttachmentAdd = useCallback(
     async (files: File[]) => {
@@ -89,6 +100,26 @@ export function Attachments({
 
   const items = useMemo(() => sortAttachmentsNewestFirst(attachments), [attachments]);
 
+  const previewEntries = useMemo(
+    () =>
+      items.map((attachment) => ({
+        id: attachment.id,
+        item: {
+          id: attachment.id,
+          kind: getAttachmentPreviewKind(attachment),
+          filename: attachment.filename,
+          url: fileUrl(attachment, true),
+          downloadUrl: fileUrl(attachment),
+        } satisfies PreviewFileItem,
+      })),
+    [fileUrl, items],
+  );
+
+  const activePreviewIndex =
+    previewAttachmentId != null
+      ? previewEntries.findIndex((entry) => entry.id === previewAttachmentId)
+      : -1;
+
   const showEmptyLabel = items.length === 0 && !onAttachmentAdd;
 
   return (
@@ -109,6 +140,7 @@ export function Attachments({
                   downloadUrl={fileUrl(attachment)}
                   inlineUrl={fileUrl(attachment, true)}
                   onAttachmentDelete={onAttachmentDelete}
+                  onPreview={() => setPreviewAttachmentId(attachment.id)}
                 />
               ))}
             </div>
@@ -123,6 +155,21 @@ export function Attachments({
           ) : null}
         </div>
       </div>
+
+      {activePreviewIndex >= 0 ? (
+        <DialogFilesPreviewer
+          activeIndex={activePreviewIndex}
+          files={previewEntries.map((entry) => entry.item)}
+          isOpen
+          onActiveIndexChange={(nextIndex) => {
+            const next = previewEntries[nextIndex];
+            if (next) setPreviewAttachmentId(next.id);
+          }}
+          onOpenChange={(open) => {
+            if (!open) setPreviewAttachmentId(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

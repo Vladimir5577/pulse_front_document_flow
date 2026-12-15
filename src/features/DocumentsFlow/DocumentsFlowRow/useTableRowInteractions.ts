@@ -13,18 +13,17 @@ export type ContextMenuRowState<T> = {
   position: { x: number; y: number };
 };
 
+const HOVER_OPEN_DELAY_MS = 320;
+const HOVER_CLOSE_GRACE_MS = 140;
+
 type UseTableRowInteractionsOptions<T> = {
   data?: readonly T[];
-  hoverOpenDelayMs?: number;
-  hoverCloseGraceMs?: number;
   isInteractive?: (item: T) => boolean;
   isModalOpen?: boolean;
 };
 
 export function useTableRowInteractions<T>({
   data,
-  hoverOpenDelayMs = 320,
-  hoverCloseGraceMs = 140,
   isInteractive,
   isModalOpen = false,
 }: UseTableRowInteractionsOptions<T> = {}) {
@@ -107,9 +106,9 @@ export function useTableRowInteractions<T>({
           anchorRect: liveRect,
           pointer,
         });
-      }, hoverOpenDelayMs);
+      }, HOVER_OPEN_DELAY_MS);
     },
-    [clearTimers, contextMenuRow, dismissHoverPreview, hoverOpenDelayMs, isInteractive, isModalOpen],
+    [clearTimers, contextMenuRow, dismissHoverPreview, isInteractive, isModalOpen],
   );
 
   const scheduleHoverClose = useCallback(() => {
@@ -123,8 +122,8 @@ export function useTableRowInteractions<T>({
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
       setHoveredRow(null);
-    }, hoverCloseGraceMs);
-  }, [hoverCloseGraceMs]);
+    }, HOVER_CLOSE_GRACE_MS);
+  }, []);
 
   const handleRowPointerLeave = useCallback(() => {
     scheduleHoverClose();

@@ -2,7 +2,7 @@
 
 import { Check } from '@gravity-ui/icons';
 import { Chip, Label, Menu, Separator, Surface } from '@heroui/react';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { cn } from '@/lib/utils';
@@ -17,20 +17,12 @@ import type {
 export type {
   ContextMenuAction,
   ContextMenuAnchorRect,
-  ContextMenuChip,
-  ContextMenuChipColor,
   ContextMenuChipGroup,
-  ContextMenuSection,
 } from './types';
 
 const VIEWPORT_PADDING = 12;
 const ANCHOR_GAP = 6;
-const SECTION_ORDER: readonly ContextMenuSection[] = [
-  'primary',
-  'domain',
-  'secondary',
-  'danger',
-];
+const SECTION_ORDER: readonly ContextMenuSection[] = ['primary', 'domain', 'secondary', 'danger'];
 
 /** Гарантирует, что одновременно на экране открыто не более одного ContextMenu. */
 let activeContextMenu: { id: symbol; close: () => void } | null = null;
@@ -40,7 +32,7 @@ type GroupedMenuSection = {
   items: ContextMenuAction[];
 };
 
-export type ContextMenuProps = {
+type ContextMenuProps = {
   isOpen: boolean;
   position?: { x: number; y: number } | null;
   anchorRect?: ContextMenuAnchorRect | null;
@@ -50,6 +42,16 @@ export type ContextMenuProps = {
   chipGroup?: ContextMenuChipGroup | null;
   onClose: () => void;
 };
+
+function clampCoord(preferred: number, fallback: number, size: number, limit: number): number {
+  if (preferred >= VIEWPORT_PADDING && preferred + size <= limit - VIEWPORT_PADDING) {
+    return Math.round(preferred);
+  }
+  if (fallback >= VIEWPORT_PADDING && fallback + size <= limit - VIEWPORT_PADDING) {
+    return Math.round(fallback);
+  }
+  return Math.round(Math.max(VIEWPORT_PADDING, Math.min(preferred, limit - size - VIEWPORT_PADDING)));
+}
 
 export function ContextMenu({
   isOpen,
@@ -64,47 +66,15 @@ export function ContextMenu({
   const [mounted, setMounted] = useState(false);
   const menuWrapperRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const [coords, setCoords] = useState({ left: 0, top: 0, ready: false });
 
   useLayoutEffect(() => {
     onCloseRef.current = onClose;
   });
 
-  const [coords, setCoords] = useState<{ left: number; top: number; ready: boolean }>({
-    left: 0,
-    top: 0,
-    ready: false,
-  });
-
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const sections = useMemo<GroupedMenuSection[]>(() => {
-    const grouped = new Map<ContextMenuSection, ContextMenuAction[]>();
-    for (const action of actions) {
-      const section = action.section ?? 'primary';
-      const list = grouped.get(section) ?? [];
-      list.push(action);
-      grouped.set(section, list);
-    }
-    return SECTION_ORDER.map((key) => ({
-      key,
-      items: grouped.get(key) ?? [],
-    })).filter((group) => group.items.length > 0);
-  }, [actions]);
-
-  const actionById = useMemo(() => {
-    const map = new Map<string, ContextMenuAction>();
-    for (const action of actions) {
-      map.set(action.id, action);
-    }
-    return map;
-  }, [actions]);
-
-  const disabledKeys = useMemo(
-    () => new Set(actions.filter((action) => action.disabled).map((action) => action.id)),
-    [actions],
-  );
 
   const chipItemsCount = chipGroup?.items.length ?? 0;
   const canRender =
@@ -120,84 +90,22 @@ export function ContextMenu({
       return;
     }
 
-    const updatePosition = () => {
-      const rect = el.getBoundingClientRect();
-      const vw = Math.min(
-        window.innerWidth,
-        document.documentElement.clientWidth || window.innerWidth,
-      );
-      const vh = Math.min(
-        window.innerHeight,
-        document.documentElement.clientHeight || window.innerHeight,
-      );
+    const rect = el.getBoundingClientRect();
+    const vw = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
+    const vh = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
 
-      let rawLeft: number;
-      let rawTop: number;
+    const nextLeft = anchorRect
+      ? clampCoord(anchorRect.right - rect.width, anchorRect.left, rect.width, vw)
+      : clampCoord(position!.x, position!.x - rect.width, rect.width, vw);
+    const nextTop = anchorRect
+      ? clampCoord(anchorRect.bottom + ANCHOR_GAP, anchorRect.top - ANCHOR_GAP - rect.height, rect.height, vh)
+      : clampCoord(position!.y, position!.y - rect.height, rect.height, vh);
 
-      if (anchorRect) {
-        const alignedEnd = anchorRect.right - rect.width;
-        const alignedStart = anchorRect.left;
-        if (alignedEnd >= VIEWPORT_PADDING && alignedEnd + rect.width <= vw - VIEWPORT_PADDING) {
-          rawLeft = alignedEnd;
-        } else if (
-          alignedStart >= VIEWPORT_PADDING &&
-          alignedStart + rect.width <= vw - VIEWPORT_PADDING
-        ) {
-          rawLeft = alignedStart;
-        } else {
-          rawLeft = Math.max(VIEWPORT_PADDING, Math.min(alignedEnd, vw - rect.width - VIEWPORT_PADDING));
-        }
-
-        const belowTop = anchorRect.bottom + ANCHOR_GAP;
-        const aboveTop = anchorRect.top - ANCHOR_GAP - rect.height;
-        if (belowTop + rect.height <= vh - VIEWPORT_PADDING) {
-          rawTop = Math.max(VIEWPORT_PADDING, belowTop);
-        } else if (aboveTop >= VIEWPORT_PADDING) {
-          rawTop = aboveTop;
-        } else {
-          rawTop = Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
-        }
-      } else if (position) {
-        const fitsRight = position.x + rect.width <= vw - VIEWPORT_PADDING;
-        const fitsLeft = position.x - rect.width >= VIEWPORT_PADDING;
-        rawLeft = fitsRight
-          ? Math.max(VIEWPORT_PADDING, position.x)
-          : fitsLeft
-            ? position.x - rect.width
-            : Math.max(VIEWPORT_PADDING, vw - rect.width - VIEWPORT_PADDING);
-
-        const fitsBelow = position.y + rect.height <= vh - VIEWPORT_PADDING;
-        const fitsAbove = position.y - rect.height >= VIEWPORT_PADDING;
-        rawTop = fitsBelow
-          ? Math.max(VIEWPORT_PADDING, position.y)
-          : fitsAbove
-            ? position.y - rect.height
-            : Math.max(VIEWPORT_PADDING, vh - rect.height - VIEWPORT_PADDING);
-      } else {
-        return;
-      }
-
-      const nextLeft = Math.round(rawLeft);
-      const nextTop = Math.round(rawTop);
-
-      setCoords((prev) =>
-        prev.ready && prev.left === nextLeft && prev.top === nextTop
-          ? prev
-          : { left: nextLeft, top: nextTop, ready: true },
-      );
-    };
-
-    updatePosition();
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePosition) : null;
-    resizeObserver?.observe(el);
-    window.addEventListener('resize', updatePosition);
-
-    return () => {
-      resizeObserver?.disconnect();
-      window.removeEventListener('resize', updatePosition);
-    };
+    setCoords((prev) =>
+      prev.ready && prev.left === nextLeft && prev.top === nextTop
+        ? prev
+        : { left: nextLeft, top: nextTop, ready: true },
+    );
   }, [actions.length, anchorRect, canRender, chipItemsCount, position]);
 
   useEffect(() => {
@@ -221,9 +129,7 @@ export function ContextMenu({
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Node && menuWrapperRef.current?.contains(target)) {
-        return;
-      }
+      if (target instanceof Node && menuWrapperRef.current?.contains(target)) return;
       if (
         event.button === 0 &&
         target instanceof Element &&
@@ -235,36 +141,33 @@ export function ContextMenu({
     };
 
     const handleScroll = (event: Event) => {
-      const target = event.target;
-      if (target instanceof Node && menuWrapperRef.current?.contains(target)) {
-        return;
-      }
-      closeSelf();
-    };
-
-    const handleBlur = () => {
+      if (event.target instanceof Node && menuWrapperRef.current?.contains(event.target)) return;
       closeSelf();
     };
 
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('pointerdown', handlePointerDown, true);
     window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('blur', handleBlur);
+    window.addEventListener('blur', closeSelf);
 
     return () => {
-      if (activeContextMenu?.id === myId) {
-        activeContextMenu = null;
-      }
+      if (activeContextMenu?.id === myId) activeContextMenu = null;
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('pointerdown', handlePointerDown, true);
       window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('blur', closeSelf);
     };
   }, [canRender]);
 
   if (!canRender) {
     return null;
   }
+
+  const sections: GroupedMenuSection[] = SECTION_ORDER.map((key) => ({
+    key,
+    items: actions.filter((action) => (action.section ?? 'primary') === key),
+  })).filter((group) => group.items.length > 0);
+  const disabledKeys = new Set(actions.filter((action) => action.disabled).map((action) => action.id));
 
   const hasChips = chipItemsCount > 0;
   const topSections = hasChips ? sections.filter((section) => section.key === 'primary') : sections;
@@ -277,11 +180,9 @@ export function ContextMenu({
       disabledKeys={disabledKeys}
       onClose={onClose}
       onAction={(key) => {
-        const action = actionById.get(String(key));
+        const action = actions.find((item) => item.id === String(key));
         onClose();
-        if (action && !action.disabled) {
-          void action.onSelect();
-        }
+        if (action && !action.disabled) void action.onSelect();
       }}
     >
       {menuSections.map((section, sectionIndex) => (
@@ -302,9 +203,7 @@ export function ContextMenu({
                   <div className="flex min-w-0 flex-1 flex-col">
                     <Label className="truncate">{action.label}</Label>
                     {action.description ? (
-                      <span className="text-muted truncate text-[11px]">
-                        {action.description}
-                      </span>
+                      <span className="text-muted truncate text-[11px]">{action.description}</span>
                     ) : null}
                   </div>
                 </Menu.Item>
@@ -324,10 +223,7 @@ export function ContextMenu({
         'fixed z-40 w-max min-w-[15rem] max-w-[min(21rem,calc(100vw-24px))] transition-opacity duration-100',
         coords.ready ? 'opacity-100' : 'opacity-0',
       )}
-      style={{
-        left: `${coords.left}px`,
-        top: `${coords.top}px`,
-      }}
+      style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <Surface
@@ -337,9 +233,7 @@ export function ContextMenu({
         {title ? (
           <div className="border-border border-b px-3 py-2">
             <p className="text-foreground truncate text-xs font-medium">{title}</p>
-            {subtitle ? (
-              <p className="text-muted mt-0.5 truncate text-[11px]">{subtitle}</p>
-            ) : null}
+            {subtitle ? <p className="text-muted mt-0.5 truncate text-[11px]">{subtitle}</p> : null}
           </div>
         ) : null}
 
@@ -370,9 +264,7 @@ export function ContextMenu({
                         )}
                         onClick={() => {
                           onClose();
-                          if (!chip.isActive && !chip.disabled) {
-                            void chip.onSelect();
-                          }
+                          if (!chip.isActive && !chip.disabled) void chip.onSelect();
                         }}
                       >
                         <Chip

@@ -40,14 +40,16 @@ import {
   type FileGroupAccessEvent,
 } from './fileGroupAccessNotice';
 import {
+  GROUP_ROOT_KEY,
   MAX_FILE_BYTES,
-  buildGroupTree,
+  buildFolderTrail,
   buildNewFolderPromptOptions,
-  filesLabel,
-  findTreePath,
   folderIdFromKey,
-  foldersLabel,
+  folderKey,
+  formatItemsSubject,
+  hasSiblingFolderDuplicate,
   prepareTransferIds,
+  type FileGroupTreeNode,
 } from './fileGroupUtils';
 
 const FOLDER_HISTORY_LIMIT = 50;
@@ -197,37 +199,48 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     );
   }, [announceAccess]);
 
-  const load = useCallback(async () => {
-    if (groupId == null) return;
-    const previous = store.getState().fileGroups.detailsById[groupId] ?? null;
-    if (!previous) setLoading(true);
-    setFailedGroupId(null);
-    try {
-      const next = await dispatch(fetchFileGroupDetail(groupId, undefined, { silent: true }));
-      if (groupIdRef.current !== groupId) return;
-      setFailedGroupId(null);
-      void announceAccess(diffFileGroupAccess(previous, next), {
-        groupName: next.group.name,
-        ownerName: next.group.owner.fullName,
-      });
-    } catch (error) {
-      if (groupIdRef.current !== groupId) return;
-      if (isFileGroupAccessError(error) && previous) {
-        reportAccessLost();
+  const fetchDetail = useCallback(
+    async (mode: 'load' | 'refresh') => {
+      if (groupId == null) return;
+      const previous = store.getState().fileGroups.detailsById[groupId] ?? null;
+      if (mode === 'load') {
+        if (!previous) setLoading(true);
+        setFailedGroupId(null);
       } else {
-        setFailedGroupId(groupId);
-        if (!isFileGroupAccessError(error)) {
-          toast.error('Каталог не загрузился', {
-            description: 'Проверьте соединение и попробуйте ещё раз.',
-          });
+        setRefreshing(true);
+      }
+      try {
+        const next = await dispatch(fetchFileGroupDetail(groupId, undefined, { silent: true }));
+        if (groupIdRef.current !== groupId) return;
+        if (mode === 'load') setFailedGroupId(null);
+        void announceAccess(diffFileGroupAccess(previous, next), {
+          groupName: next.group.name,
+          ownerName: next.group.owner.fullName,
+        });
+      } catch (error) {
+        if (groupIdRef.current !== groupId) return;
+        if (isFileGroupAccessError(error) && (mode === 'refresh' || previous)) {
+          reportAccessLost();
+        } else {
+          if (mode === 'load') setFailedGroupId(groupId);
+          if (!isFileGroupAccessError(error)) {
+            toast.error(mode === 'load' ? 'Каталог не загрузился' : 'Каталог не обновился', {
+              description: 'Проверьте соединение и попробуйте ещё раз.',
+            });
+          }
+        }
+      } finally {
+        if (groupIdRef.current === groupId) {
+          if (mode === 'load') setLoading(false);
+          else setRefreshing(false);
         }
       }
-    } finally {
-      if (groupIdRef.current === groupId) {
-        setLoading(false);
-      }
-    }
-  }, [announceAccess, dispatch, groupId, reportAccessLost]);
+    },
+    [announceAccess, dispatch, groupId, reportAccessLost],
+  );
+
+  const load = useCallback(() => fetchDetail('load'), [fetchDetail]);
+  const refresh = useCallback(() => fetchDetail('refresh'), [fetchDetail]);
 
   useEffect(() => {
     if (groupId == null) {
@@ -247,33 +260,6 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- перезагружаем только при смене groupId
   }, [groupId]);
-
-  const refresh = useCallback(async () => {
-    if (groupId == null) return;
-    setRefreshing(true);
-    const previous = store.getState().fileGroups.detailsById[groupId] ?? null;
-    try {
-      const next = await dispatch(fetchFileGroupDetail(groupId, undefined, { silent: true }));
-      if (groupIdRef.current !== groupId) return;
-      void announceAccess(diffFileGroupAccess(previous, next), {
-        groupName: next.group.name,
-        ownerName: next.group.owner.fullName,
-      });
-    } catch (error) {
-      if (groupIdRef.current !== groupId) return;
-      if (isFileGroupAccessError(error)) {
-        reportAccessLost();
-      } else {
-        toast.error('Каталог не обновился', {
-          description: 'Проверьте соединение и попробуйте ещё раз.',
-        });
-      }
-    } finally {
-      if (groupIdRef.current === groupId) {
-        setRefreshing(false);
-      }
-    }
-  }, [announceAccess, dispatch, groupId, reportAccessLost]);
 
   useEffect(() => {
     if (groupId == null) return;
@@ -314,11 +300,6 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
     });
   }, [announceAccess, currentUserId, dispatch, groupId, refresh, router]);
 
-  const tree = useMemo(
-    () => buildGroupTree(detail?.group.name ?? '', detail?.folders ?? [], detail?.files ?? []),
-    [detail],
-  );
-
   const folderIds = useMemo(
     () => new Set((detail?.folders ?? []).map((folder) => folder.id)),
     [detail],
@@ -326,7 +307,18 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
 
   const panelFolderId = requestedFolderId && folderIds.has(requestedFolderId) ? requestedFolderId : null;
 
-  const path = useMemo(() => findTreePath(tree, panelFolderId), [panelFolderId, tree]);
+  const path = useMemo<FileGroupTreeNode[]>(() => {
+    if (!detail) return [];
+    return [
+      { id: GROUP_ROOT_KEY, name: detail.group.name, kind: 'root', parentId: null },
+      ...buildFolderTrail(detail.folders, panelFolderId).map((folder) => ({
+        id: folderKey(folder.id),
+        name: folder.name,
+        kind: 'folder' as const,
+        parentId: folder.parentId,
+      })),
+    ];
+  }, [detail, panelFolderId]);
 
   const folderUrl = useCallback(
     (id: number | null) => (id === null ? basePath : `${basePath}?folder=${id}`),
@@ -609,12 +601,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       );
       const name = value?.trim();
       if (!name) return;
-      const duplicate = detail?.folders.some(
-        (folder) =>
-          (folder.parentId ?? null) === (parentId ?? null) &&
-          folder.name.trim().toLowerCase() === name.toLowerCase(),
-      );
-      if (duplicate) {
+      if (detail?.folders && hasSiblingFolderDuplicate(detail.folders, parentId ?? null, name)) {
         toast.error('Папка с таким названием уже есть');
         return;
       }
@@ -628,7 +615,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
         setCreating(false);
       }
     },
-    [detail?.folders, dispatch, groupId, panelFolderId, promptDialog],
+    [detail, dispatch, groupId, panelFolderId, promptDialog],
   );
 
   const handleCreateFile = useCallback(
@@ -782,13 +769,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       if (!name || name === currentName) return;
       const targetFolder = detail?.folders.find((folder) => folder.id === id);
       const parentId = targetFolder ? targetFolder.parentId : (panelFolderId ?? null);
-      const duplicate = detail?.folders.some(
-        (folder) =>
-          folder.id !== id &&
-          (folder.parentId ?? null) === parentId &&
-          folder.name.trim().toLowerCase() === name.toLowerCase(),
-      );
-      if (duplicate) {
+      if (detail?.folders && hasSiblingFolderDuplicate(detail.folders, parentId, name, id)) {
         toast.error('Папка с таким названием уже есть');
         return;
       }
@@ -799,7 +780,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
         // apiFetch показывает причину
       }
     },
-    [detail?.folders, dispatch, groupId, panelFolderId, promptDialog],
+    [detail, dispatch, groupId, panelFolderId, promptDialog],
   );
 
   const handleDeleteFolder = useCallback(
@@ -895,10 +876,7 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
       const count = folderIdsToDelete.length + fileIdsToDelete.length;
       if (count === 0) return false;
 
-      const parts: string[] = [];
-      if (folderIdsToDelete.length > 0) parts.push(foldersLabel(folderIdsToDelete.length));
-      if (fileIdsToDelete.length > 0) parts.push(filesLabel(fileIdsToDelete.length));
-      const subject = parts.join(' и ');
+      const subject = formatItemsSubject(folderIdsToDelete.length, fileIdsToDelete.length);
 
       const ok = await confirmDialog({
         title: `Удалить ${subject}?`,

@@ -4,14 +4,19 @@ import { ArrowUpRightFromSquare, Copy } from '@gravity-ui/icons';
 import { Button, Chip, Modal, Spinner } from '@heroui/react';
 
 import {
-  getDocumentStatusChipClassName,
   resolveDocumentStatusChipColor,
   toHeroUiChipColor,
 } from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
 import { DocumentTypeIcon } from '@/features/DocumentsFlow/DocumentTypeIcon';
-import { cn, formatDateTimeHumanized, formatFileSize } from '@/lib/utils';
+import { formatFileSize } from '@/lib/utils';
 
-import type { DocumentPreviewData, DocumentPreviewFieldTone } from './types';
+import {
+  DocumentPreviewBadges,
+  DocumentPreviewComment,
+  DocumentPreviewCoverageCard,
+  DocumentPreviewFields,
+} from './DocumentPreviewParts';
+import type { DocumentPreviewData } from './types';
 
 type DocumentQuickPreviewModalProps = {
   isOpen: boolean;
@@ -20,21 +25,6 @@ type DocumentQuickPreviewModalProps = {
   onOpenPanel?: () => void;
   onCopyTitle?: () => void;
 };
-
-function fieldToneClass(tone?: DocumentPreviewFieldTone): string {
-  switch (tone) {
-    case 'danger':
-      return 'text-danger font-medium';
-    case 'warning':
-      return 'text-warning font-medium';
-    case 'success':
-      return 'text-success font-medium';
-    case 'muted':
-      return 'text-muted';
-    default:
-      return 'text-foreground';
-  }
-}
 
 export function DocumentQuickPreviewModal({
   isOpen,
@@ -68,40 +58,11 @@ export function DocumentQuickPreviewModal({
                   </div>
                 </div>
 
-                {data.badges.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {data.badges.map((badge) => {
-                      const color =
-                        badge.color ?? resolveDocumentStatusChipColor(badge.status, badge.label);
-                      return (
-                        <Chip
-                          key={badge.id}
-                          className={getDocumentStatusChipClassName(color)}
-                          color={toHeroUiChipColor(color)}
-                          size="sm"
-                          variant="soft"
-                        >
-                          {badge.label}
-                        </Chip>
-                      );
-                    })}
-                  </div>
-                ) : null}
+                <DocumentPreviewBadges badges={data.badges} />
               </Modal.Header>
 
               <Modal.Body className="flex flex-col gap-4">
-                {data.fields.length > 0 ? (
-                  <dl className="bg-default/35 grid grid-cols-1 gap-x-4 gap-y-2.5 rounded-xl p-3.5 text-sm sm:grid-cols-2">
-                    {data.fields.map((field) => (
-                      <div key={field.label} className="min-w-0">
-                        <dt className="text-muted text-xs">{field.label}</dt>
-                        <dd className={cn('break-words', fieldToneClass(field.tone))}>
-                          {field.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
+                <DocumentPreviewFields fields={data.fields} />
 
                 <div className="flex flex-col gap-1">
                   <span className="text-muted text-xs font-medium">Описание</span>
@@ -110,49 +71,13 @@ export function DocumentQuickPreviewModal({
                   </p>
                 </div>
 
-                {data.comment ? (
-                  <div className="border-border bg-default/30 flex flex-col gap-1 rounded-xl border p-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted text-xs font-medium">{data.comment.label}</span>
-                      {data.comment.actedAt ? (
-                        <span className="text-muted text-xs">
-                          {formatDateTimeHumanized(data.comment.actedAt)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="text-foreground whitespace-pre-wrap break-words">
-                      {data.comment.text}
-                    </p>
-                  </div>
-                ) : null}
-
-                {data.coverage ? (
-                  <div className="border-border bg-default/30 flex flex-col gap-2 rounded-xl border p-3.5 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted text-xs font-medium">Охват ознакомления</span>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {data.coverage.done} из {data.coverage.total} ({data.coverage.percent}%)
-                      </span>
-                    </div>
-                    <div className="bg-default h-2 overflow-hidden rounded-full">
-                      <div
-                        className="bg-accent h-full rounded-full transition-all"
-                        style={{ width: `${data.coverage.percent}%` }}
-                      />
-                    </div>
-                    <div className="text-muted flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums">
-                      <span>Ознакомлены: {data.coverage.acknowledged}</span>
-                      <span>Не согласны: {data.coverage.disagreed}</span>
-                      <span>Позже: {data.coverage.later}</span>
-                      <span>Не отмечены: {data.coverage.pending}</span>
-                    </div>
-                  </div>
-                ) : null}
+                {data.comment ? <DocumentPreviewComment comment={data.comment} /> : null}
+                {data.coverage ? <DocumentPreviewCoverageCard coverage={data.coverage} /> : null}
 
                 {data.isLoadingDetails ? (
                   <div className="text-muted flex items-center gap-2 text-sm">
                     <Spinner size="sm" color="accent" />
-                    <span>Загружаем детали участников и вложений…</span>
+                    <span>Загружаем детали документа…</span>
                   </div>
                 ) : null}
 

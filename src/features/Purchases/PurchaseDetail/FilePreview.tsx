@@ -5,19 +5,9 @@ import { Button, Input, TextField } from '@heroui/react';
 import { useRef, useState } from 'react';
 
 import { useConfirm } from '@/components/Dialog';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
-import {
-  isDocumentDocxFile,
-  isDocumentImageFile,
-  isDocumentPdfFile,
-  isDocumentPptxFile,
-  isDocumentXlsxFile,
-} from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
+import { getDocumentFilePreviewKind } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { useAppDispatch } from '@/redux/hooks';
 import { deletePurchaseFile, renamePurchaseFile } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseFile } from '@/types/features/purchases';
@@ -145,10 +135,5 @@ export function FilePreview({
       </Button>
     ) : undefined,
   };
-  if (isDocumentImageFile(kind)) return <DialogImagePreview {...props} />;
-  if (isDocumentDocxFile(kind)) return <DialogDocxPreview {...props} />;
-  if (isDocumentPdfFile(kind)) return <DialogPdfPreview {...props} />;
-  if (isDocumentXlsxFile(kind)) return <DialogXlsxPreview {...props} />;
-  if (isDocumentPptxFile(kind)) return <DialogPptxPreview {...props} />;
-  return null;
+  return <DialogFilesPreviewer {...props} kind={getDocumentFilePreviewKind(kind)} />;
 }

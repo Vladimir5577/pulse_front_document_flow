@@ -1,4 +1,4 @@
-import type { FileGroupDetail } from './api';
+import type { FileGroupDetail } from '@/types/features/fileGroups';
 
 /**
  * Что именно отобрали у текущего пользователя между двумя ответами detail.

@@ -46,24 +46,58 @@ function groupUrl(groupId: number, path = '', query?: URLSearchParams): string {
   return search ? `${base}?${search}` : base;
 }
 
+function folderQuery(folderId?: number): URLSearchParams | undefined {
+  return folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
+}
+
 function isSameSession(getState: () => RootState, startedUserId: number | null): boolean {
   return (getState().auth.user?.id ?? null) === startedUserId;
+}
+
+type FgRequestOptions = {
+  method?: string;
+  jsonBody?: unknown;
+  formBody?: FormData;
+  silent?: boolean;
+};
+
+function fgFetch<T>(
+  getState: () => RootState,
+  url: string,
+  options: FgRequestOptions = {},
+): Promise<T> {
+  const hasJson = options.jsonBody !== undefined;
+  return apiFetch<T>(url, {
+    ...(options.method ? { method: options.method } : {}),
+    cache: 'no-store',
+    credentials: 'include',
+    headers: authHeaders(getState().auth.accessToken, hasJson),
+    ...(hasJson ? { body: JSON.stringify(options.jsonBody) } : {}),
+    ...(options.formBody ? { body: options.formBody } : {}),
+    ...(options.silent ? { isCustomErrorHandler: true } : {}),
+  });
+}
+
+function fgDetailMutation<T extends FileGroupDetail>(url: string, options: FgRequestOptions = {}) {
+  return async (dispatch: AppDispatch, getState: () => RootState): Promise<T> => {
+    const startedUserId = getState().auth.user?.id ?? null;
+    const detail = await fgFetch<T>(getState, url, options);
+    if (isSameSession(getState, startedUserId)) {
+      dispatch(fileGroupDetailUpdated(detail));
+    }
+    return detail;
+  };
 }
 
 /** Дедупликация параллельных `GET /{id}/folders` в рамках одной активной сессии. */
 const inFlightFolders = new Map<string, Promise<FileGroupFolderItem[]>>();
 
-export const fetchFileGroupsList = (options?: { silent?: boolean }) =>
+export const fetchFileGroupsList = () =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupSummary[]> => {
     const startedUserId = getState().auth.user?.id ?? null;
     dispatch(fileGroupsFetch());
     try {
-      const data = await apiFetch<{ groups: FileGroupSummary[] }>(API, {
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken),
-        ...(options?.silent ? { isCustomErrorHandler: true } : {}),
-      });
+      const data = await fgFetch<{ groups: FileGroupSummary[] }>(getState, API);
       if (isSameSession(getState, startedUserId)) {
         dispatch(fileGroupsFetched(data.groups));
       }
@@ -80,12 +114,9 @@ export const fetchFileGroupsList = (options?: { silent?: boolean }) =>
 export const createFileGroupThunk = (name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupSummary> => {
     const startedUserId = getState().auth.user?.id ?? null;
-    const data = await apiFetch<{ group: FileGroupSummary }>(API, {
+    const data = await fgFetch<{ group: FileGroupSummary }>(getState, API, {
       method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ name }),
+      jsonBody: { name },
     });
     if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupCreated(data.group));
@@ -98,20 +129,9 @@ export const fetchFileGroupDetail = (
   folderId?: number,
   options?: { silent?: boolean },
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, '', query), {
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-      ...(options?.silent ? { isCustomErrorHandler: true } : {}),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, '', folderQuery(folderId)), {
+    silent: options?.silent,
+  });
 
 export const fetchFileGroupFoldersThunk = (
   groupId: number,
@@ -121,26 +141,21 @@ export const fetchFileGroupFoldersThunk = (
     const state = getState().fileGroups;
     if (!options?.force) {
       const existing = state.foldersByGroup[groupId] ?? state.detailsById[groupId]?.folders;
-      if (existing) {
-        return existing;
-      }
+      if (existing) return existing;
     }
 
     const startedUserId = getState().auth.user?.id ?? null;
     const key = `${startedUserId ?? 'anon'}:${groupId}`;
     const pending = inFlightFolders.get(key);
-    if (!options?.force && pending) {
-      return pending;
-    }
+    if (!options?.force && pending) return pending;
 
     dispatch(fileGroupFoldersFetch(groupId));
 
-    const promise = apiFetch<{ folders: FileGroupFolderItem[] }>(groupUrl(groupId, '/folders'), {
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-      ...(options?.silent !== false ? { isCustomErrorHandler: true } : {}),
-    })
+    const promise = fgFetch<{ folders: FileGroupFolderItem[] }>(
+      getState,
+      groupUrl(groupId, '/folders'),
+      { silent: options?.silent !== false },
+    )
       .then((data) => {
         if (inFlightFolders.get(key) === promise && isSameSession(getState, startedUserId)) {
           dispatch(fileGroupFoldersFetched({ groupId, folders: data.folders }));
@@ -154,9 +169,7 @@ export const fetchFileGroupFoldersThunk = (
         throw error;
       })
       .finally(() => {
-        if (inFlightFolders.get(key) === promise) {
-          inFlightFolders.delete(key);
-        }
+        if (inFlightFolders.get(key) === promise) inFlightFolders.delete(key);
       });
 
     inFlightFolders.set(key, promise);
@@ -166,13 +179,7 @@ export const fetchFileGroupFoldersThunk = (
 export const renameFileGroupThunk = (groupId: number, name: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const startedUserId = getState().auth.user?.id ?? null;
-    await apiFetch(groupUrl(groupId), {
-      method: 'PATCH',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ name }),
-    });
+    await fgFetch(getState, groupUrl(groupId), { method: 'PATCH', jsonBody: { name } });
     if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupRenamed({ groupId, name }));
     }
@@ -181,12 +188,7 @@ export const renameFileGroupThunk = (groupId: number, name: string) =>
 export const deleteFileGroupThunk = (groupId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const startedUserId = getState().auth.user?.id ?? null;
-    await apiFetch(groupUrl(groupId), {
-      method: 'DELETE',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-    });
+    await fgFetch(getState, groupUrl(groupId), { method: 'DELETE' });
     if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupRemoved(groupId));
     }
@@ -196,35 +198,18 @@ export const deleteFileGroupThunk = (groupId: number) =>
 export const leaveFileGroupThunk = (groupId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const startedUserId = getState().auth.user?.id ?? null;
-    if (startedUserId == null) {
-      throw new Error('not authenticated');
-    }
-    await apiFetch(groupUrl(groupId, `/members/${startedUserId}`), {
-      method: 'DELETE',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-    });
+    if (startedUserId == null) throw new Error('not authenticated');
+    await fgFetch(getState, groupUrl(groupId, `/members/${startedUserId}`), { method: 'DELETE' });
     if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupRemoved(groupId));
     }
   };
 
 export const addFileGroupMemberThunk = (groupId: number, userId: number, folderId?: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, '/members'), {
-      method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ userId, folderId: folderId ?? 0 }),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, '/members'), {
+    method: 'POST',
+    jsonBody: { userId, folderId: folderId ?? 0 },
+  });
 
 export const setFileGroupMemberUploadThunk = (
   groupId: number,
@@ -232,103 +217,39 @@ export const setFileGroupMemberUploadThunk = (
   canUpload: boolean,
   folderId?: number,
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`), {
-      method: 'PATCH',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ canUpload, folderId: folderId ?? 0 }),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`), {
+    method: 'PATCH',
+    jsonBody: { canUpload, folderId: folderId ?? 0 },
+  });
 
 export const removeFileGroupMemberThunk = (groupId: number, userId: number, folderId?: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
-    const detail = await apiFetch<FileGroupDetail>(
-      groupUrl(groupId, `/members/${userId}`, query),
-      {
-        method: 'DELETE',
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken),
-      },
-    );
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, `/members/${userId}`, folderQuery(folderId)), {
+    method: 'DELETE',
+  });
 
-export const createFileGroupFolderThunk = (
-  groupId: number,
-  name: string,
-  parentId?: number,
-) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, '/folders'), {
-      method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ name, parentId: parentId ?? 0 }),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+export const createFileGroupFolderThunk = (groupId: number, name: string, parentId?: number) =>
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, '/folders'), {
+    method: 'POST',
+    jsonBody: { name, parentId: parentId ?? 0 },
+  });
 
 export const renameFileGroupFolderThunk = (groupId: number, folderId: number, name: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
-      method: 'PATCH',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({ name }),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
+    method: 'PATCH',
+    jsonBody: { name },
+  });
 
 export const deleteFileGroupFolderThunk = (groupId: number, folderId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
-      method: 'DELETE',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, `/folders/${folderId}`), {
+    method: 'DELETE',
+  });
 
-export const transferFileGroupItemsThunk = (
-  groupId: number,
-  payload: FileGroupTransferPayload,
-) =>
+export const transferFileGroupItemsThunk = (groupId: number, payload: FileGroupTransferPayload) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupTransferResponse> => {
     const startedUserId = getState().auth.user?.id ?? null;
-    const res = await apiFetch<FileGroupTransferResponse>(groupUrl(groupId, '/transfer'), {
+    const res = await fgFetch<FileGroupTransferResponse>(getState, groupUrl(groupId, '/transfer'), {
       method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify(payload),
+      jsonBody: payload,
     });
     if (isSameSession(getState, startedUserId)) {
       dispatch(fileGroupDetailUpdated(res));
@@ -355,49 +276,20 @@ export const renameFileGroupFileThunk = (
   name: string,
   folderId?: number,
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupRenameFileResponse> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
-    const res = await apiFetch<FileGroupRenameFileResponse>(
-      groupUrl(groupId, `/files/${fileId}`, query),
-      {
-        method: 'PATCH',
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken, true),
-        body: JSON.stringify({ name }),
-      },
-    );
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(res));
-    }
-    return res;
-  };
+  fgDetailMutation<FileGroupRenameFileResponse>(
+    groupUrl(groupId, `/files/${fileId}`, folderQuery(folderId)),
+    { method: 'PATCH', jsonBody: { name } },
+  );
 
-export const uploadFileGroupFileThunk = (
-  groupId: number,
-  file: File,
-  folderId?: number,
-) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupUploadFileResponse> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const body = new FormData();
-    body.append('file', file);
-    if (folderId) {
-      body.append('folderId', String(folderId));
-    }
-    const res = await apiFetch<FileGroupUploadFileResponse>(groupUrl(groupId, '/files'), {
-      method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-      body,
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(res));
-    }
-    return res;
-  };
+export const uploadFileGroupFileThunk = (groupId: number, file: File, folderId?: number) => {
+  const formBody = new FormData();
+  formBody.append('file', file);
+  if (folderId) formBody.append('folderId', String(folderId));
+  return fgDetailMutation<FileGroupUploadFileResponse>(groupUrl(groupId, '/files'), {
+    method: 'POST',
+    formBody,
+  });
+};
 
 export const createFileGroupFileThunk = (
   groupId: number,
@@ -406,47 +298,22 @@ export const createFileGroupFileThunk = (
   folderId?: number,
   options?: FileGroupCreateFileOptions,
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupCreateFileResponse> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const res = await apiFetch<FileGroupCreateFileResponse>(groupUrl(groupId, '/files/create'), {
-      method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({
-        format,
-        name,
-        folderId: folderId ?? 0,
-        ...(options?.template
-          ? { template: options.template, autofill: options.autofill ?? true }
-          : {}),
-      }),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(res));
-    }
-    return res;
-  };
+  fgDetailMutation<FileGroupCreateFileResponse>(groupUrl(groupId, '/files/create'), {
+    method: 'POST',
+    jsonBody: {
+      format,
+      name,
+      folderId: folderId ?? 0,
+      ...(options?.template
+        ? { template: options.template, autofill: options.autofill ?? true }
+        : {}),
+    },
+  });
 
-export const deleteFileGroupFileThunk = (
-  groupId: number,
-  fileId: number,
-  folderId?: number,
-) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
-    const detail = await apiFetch<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}`, query), {
-      method: 'DELETE',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-    });
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+export const deleteFileGroupFileThunk = (groupId: number, fileId: number) =>
+  fgDetailMutation<FileGroupDetail>(groupUrl(groupId, `/files/${fileId}`), {
+    method: 'DELETE',
+  });
 
 export const saveFileGroupWritersThunk = (
   groupId: number,
@@ -454,47 +321,26 @@ export const saveFileGroupWritersThunk = (
   userIds: number[],
   folderId?: number,
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupDetail> => {
-    const startedUserId = getState().auth.user?.id ?? null;
-    const query = folderId ? new URLSearchParams({ folderId: String(folderId) }) : undefined;
-    const detail = await apiFetch<FileGroupDetail>(
-      groupUrl(groupId, `/files/${fileId}/writers`, query),
-      {
-        method: 'PUT',
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken, true),
-        body: JSON.stringify({ userIds }),
-      },
-    );
-    if (isSameSession(getState, startedUserId)) {
-      dispatch(fileGroupDetailUpdated(detail));
-    }
-    return detail;
-  };
+  fgDetailMutation<FileGroupDetail>(
+    groupUrl(groupId, `/files/${fileId}/writers`, folderQuery(folderId)),
+    { method: 'PUT', jsonBody: { userIds } },
+  );
 
 export const searchFileGroupUsersThunk = (query: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupUser[]> => {
     const params = new URLSearchParams({ query });
-    const data = await apiFetch<{ users: FileGroupUser[] }>(
+    const data = await fgFetch<{ users: FileGroupUser[] }>(
+      getState,
       `/spa/api/documents-flow/users/search?${params.toString()}`,
-      {
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken),
-      },
     );
     return data.users;
   };
 
 export const openFileGroupEditorThunk = (groupId: number, fileId: number, refresh = false) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupEditorOpen> =>
-    apiFetch<FileGroupEditorOpen>(groupUrl(groupId, `/files/${fileId}/editor`), {
+    fgFetch<FileGroupEditorOpen>(getState, groupUrl(groupId, `/files/${fileId}/editor`), {
       method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, refresh),
-      body: refresh ? JSON.stringify({ refresh: true }) : undefined,
+      jsonBody: refresh ? { refresh: true } : undefined,
     });
 
 export const saveFileGroupEditorThunk = (
@@ -506,40 +352,28 @@ export const saveFileGroupEditorThunk = (
     _dispatch: AppDispatch,
     getState: () => RootState,
   ): Promise<{ saveId: string; saveAck: boolean }> =>
-    apiFetch(groupUrl(groupId, `/files/${fileId}/editor/save`), {
+    fgFetch(getState, groupUrl(groupId, `/files/${fileId}/editor/save`), {
       method: 'POST',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify({
+      jsonBody: {
         key: session.config.document.key,
         mode: session.mode,
         token: session.token,
-      }),
+      },
     });
 
-export const fetchFileGroupEditorStatusThunk = (
-  groupId: number,
-  fileId: number,
-  saveId: string,
-) =>
+export const fetchFileGroupEditorStatusThunk = (groupId: number, fileId: number, saveId: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<{ saveAck: boolean }> =>
-    apiFetch(groupUrl(groupId, `/files/${fileId}/editor`, new URLSearchParams({ saveId })), {
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken),
-    });
+    fgFetch(
+      getState,
+      groupUrl(groupId, `/files/${fileId}/editor`, new URLSearchParams({ saveId })),
+    );
 
 export const fetchFileGroupExcalidrawThunk = (groupId: number, fileId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<FileGroupExcalidrawFile> => {
-    const data = await apiFetch<{ file: FileGroupExcalidrawFile }>(
+    const data = await fgFetch<{ file: FileGroupExcalidrawFile }>(
+      getState,
       groupUrl(groupId, `/files/${fileId}/excalidraw`),
-      {
-        cache: 'no-store',
-        credentials: 'include',
-        headers: authHeaders(getState().auth.accessToken),
-        isCustomErrorHandler: true,
-      },
+      { silent: true },
     );
     return data.file;
   };
@@ -550,12 +384,9 @@ export const saveFileGroupExcalidrawThunk = (
   scene: FileGroupExcalidrawScene,
 ) =>
   async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
-    await apiFetch<void>(groupUrl(groupId, `/files/${fileId}/excalidraw`), {
+    await fgFetch<void>(getState, groupUrl(groupId, `/files/${fileId}/excalidraw`), {
       method: 'PUT',
-      cache: 'no-store',
-      credentials: 'include',
-      headers: authHeaders(getState().auth.accessToken, true),
-      body: JSON.stringify(scene),
-      isCustomErrorHandler: true,
+      jsonBody: scene,
+      silent: true,
     });
   };

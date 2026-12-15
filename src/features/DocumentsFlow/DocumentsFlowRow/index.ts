@@ -1,14 +1,3 @@
-export type {
-  DocumentPreviewBadge,
-  DocumentPreviewCoverage,
-  DocumentPreviewData,
-  DocumentPreviewField,
-  DocumentPreviewFieldTone,
-  DocumentPreviewFile,
-  DocumentPreviewParticipant,
-  DocumentTableKind,
-} from './types';
-
 export {
   buildAckAdminPreviewData,
   buildAckInboxPreviewData,
@@ -18,9 +7,4 @@ export {
 
 export { DocumentRowHoverPreview } from './DocumentRowHoverPreview';
 export { DocumentQuickPreviewModal } from './DocumentQuickPreviewModal';
-
-export {
-  useTableRowInteractions,
-  type ContextMenuRowState,
-  type HoveredRowState,
-} from './useTableRowInteractions';
+export { useTableRowInteractions } from './useTableRowInteractions';

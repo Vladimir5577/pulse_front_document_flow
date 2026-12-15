@@ -1,19 +1,12 @@
 import type { StatusChipColor } from '@/features/DocumentsFlow/DocumentDetail/documentStatusColors';
 
-export type DocumentTableKind =
-  | 'incoming'
-  | 'outgoing'
-  | 'acknowledgment-inbox'
-  | 'acknowledgment-admin';
-
 export type DocumentPreviewBadge = {
   id: string;
   label: string;
-  status?: string | null;
-  color?: StatusChipColor;
+  color: StatusChipColor;
 };
 
-export type DocumentPreviewFieldTone = 'default' | 'muted' | 'danger' | 'warning' | 'success';
+export type DocumentPreviewFieldTone = 'default' | 'muted' | 'danger' | 'warning';
 
 export type DocumentPreviewField = {
   label: string;
@@ -49,7 +42,6 @@ export type DocumentPreviewCoverage = {
 
 export type DocumentPreviewData = {
   id: number;
-  kind: DocumentTableKind;
   title: string;
   typeName?: string | null;
   subtitle?: string | null;

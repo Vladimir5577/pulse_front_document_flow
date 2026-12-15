@@ -1,37 +1,23 @@
 'use client';
 
-import { Modal, Spinner } from '@heroui/react';
+import { Spinner } from '@heroui/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import {
+  PreviewModalShell,
+  usePreviewPrint,
+  type PreviewBodyProps,
+} from '@/components/DialogFilesPreviewer/PreviewModalShell';
 import { fetchAuthedBlob } from '@/lib/download';
 import { useAppSelector } from '@/redux/hooks';
-import { HeaderButtons } from './HeaderButtons';
 
-type DialogPdfPreviewProps = {
-  filename: string;
-  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
-  url?: string;
-  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
-  blob?: Blob;
-  /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
-  downloadUrl?: string;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-  heading?: ReactNode;
-  actions?: ReactNode;
-  onSaveToPersonal?: () => void | Promise<unknown>;
-};
-
-export function DialogPdfPreview({
+export function PdfPreviewBody({
   filename,
   url,
   blob,
-  downloadUrl = url,
   isOpen,
-  onOpenChange,
-  heading,
-  actions,
-  onSaveToPersonal,
-}: DialogPdfPreviewProps) {
+  onPrintReady,
+}: PreviewBodyProps) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,43 +69,93 @@ export function DialogPdfPreview({
     };
   }, [accessToken, blob, isOpen, url]);
 
+  useEffect(() => {
+    if (!blobUrl) {
+      onPrintReady(null);
+      return;
+    }
+    onPrintReady(() => {
+      iframeRef.current?.contentWindow?.focus();
+      iframeRef.current?.contentWindow?.print();
+    });
+    return () => onPrintReady(null);
+  }, [blobUrl, onPrintReady]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Spinner color="accent" size="lg" />
+      </div>
+    );
+  }
+  if (failed) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <p className="text-muted text-sm">Не удалось загрузить PDF</p>
+      </div>
+    );
+  }
+  if (!blobUrl) return null;
+
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container placement="top" className="max-sm:items-stretch max-sm:p-0">
-        <Modal.Dialog className="flex h-[80dvh] max-h-full flex-col max-sm:h-dvh max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none sm:max-w-[min(96vw,1200px)]">
-          <Modal.CloseTrigger />
-          <Modal.Header className="gap-2 pe-10">
-            <Modal.Heading className={heading ? 'min-w-0 flex-1' : 'min-w-0 flex-1 truncate'}>{heading ?? filename}</Modal.Heading>
-            <HeaderButtons
-              actions={actions}
-              blob={blob}
-              blobUrl={blobUrl}
-              downloadUrl={downloadUrl}
-              filename={filename}
-              iframeRef={iframeRef}
-              onSaveToPersonal={onSaveToPersonal}
-            />
-          </Modal.Header>
-          <Modal.Body className="relative flex min-h-0 flex-1 flex-col items-stretch !overflow-hidden">
-            {loading ? (
-              <div className="flex flex-1 items-center justify-center">
-                <Spinner color="accent" size="lg" />
-              </div>
-            ) : failed ? (
-              <div className="flex flex-1 items-center justify-center">
-                <p className="text-muted text-sm">Не удалось загрузить PDF</p>
-              </div>
-            ) : blobUrl ? (
-              <iframe
-                ref={iframeRef}
-                title={filename}
-                src={blobUrl}
-                className="min-h-0 w-full flex-1 border-0"
-              />
-            ) : null}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
+    <iframe
+      ref={iframeRef}
+      title={filename}
+      src={blobUrl}
+      className="min-h-0 w-full flex-1 border-0"
+    />
+  );
+}
+
+type DialogPdfPreviewProps = {
+  filename: string;
+  /** JWT-защищённый URL для просмотра (inline). Не нужен, если передан `blob`. */
+  url?: string;
+  /** Уже скачанный файл. Чат AI держит вложение в памяти, без URL. */
+  blob?: Blob;
+  /** JWT-защищённый URL для скачивания; по умолчанию = `url`. */
+  downloadUrl?: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  heading?: ReactNode;
+  actions?: ReactNode;
+  onSaveToPersonal?: () => void | Promise<unknown>;
+};
+
+export function DialogPdfPreview({
+  filename,
+  url,
+  blob,
+  downloadUrl = url,
+  isOpen,
+  onOpenChange,
+  heading,
+  actions,
+  onSaveToPersonal,
+}: DialogPdfPreviewProps) {
+  const { canPrint, onPrint, onPrintReady } = usePreviewPrint();
+
+  return (
+    <PreviewModalShell
+      actions={actions}
+      blob={blob}
+      bodyClassName="relative items-stretch !overflow-hidden"
+      downloadUrl={downloadUrl}
+      filename={filename}
+      heading={heading}
+      isOpen={isOpen}
+      isPrintDisabled={!canPrint}
+      onOpenChange={onOpenChange}
+      onPrint={onPrint}
+      onSaveToPersonal={onSaveToPersonal}
+    >
+      <PdfPreviewBody
+        blob={blob}
+        filename={filename}
+        isOpen={isOpen}
+        url={url}
+        onPrintReady={onPrintReady}
+      />
+    </PreviewModalShell>
   );
 }

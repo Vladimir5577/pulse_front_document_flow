@@ -112,7 +112,7 @@ export function DocumentsFlowDocumentsGrid<T extends object>({
       if (!onRowPointerEnter && !onRowPointerLeave) return;
       const resolved = resolveInteractiveRow(event.target);
       const hoverTriggerCell = resolved
-        ? resolved.element.closest('.documents-flow-hover-preview-cell, [role="rowheader"]')
+        ? resolved.element.closest('[role="rowheader"]')
         : null;
       if (!resolved || !hoverTriggerCell || !resolved.rowElement.contains(hoverTriggerCell)) {
         if (activeRowKeyRef.current !== null) {

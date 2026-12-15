@@ -22,6 +22,27 @@ const initialState: FileGroupsState = {
   expandedFolderIds: [],
 };
 
+function toggleId(list: number[], id: number): number[] {
+  return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+}
+
+function purgeGroupEntries(state: FileGroupsState, groupIds: Iterable<number>): void {
+  const staleFolderIds = new Set<number>();
+  for (const id of groupIds) {
+    const folders = state.foldersByGroup[id] ?? state.detailsById[id]?.folders;
+    if (folders) {
+      for (const folder of folders) staleFolderIds.add(folder.id);
+    }
+    delete state.detailsById[id];
+    delete state.foldersByGroup[id];
+    delete state.foldersLoadingByGroup[id];
+    delete state.foldersErrorByGroup[id];
+  }
+  if (staleFolderIds.size > 0) {
+    state.expandedFolderIds = state.expandedFolderIds.filter((id) => !staleFolderIds.has(id));
+  }
+}
+
 const fileGroupsSlice = createSlice({
   name: 'fileGroups',
   initialState,
@@ -40,39 +61,18 @@ const fileGroupsSlice = createSlice({
       state.expandedGroupIds = state.expandedGroupIds.filter((id) => validIds.has(id));
 
       const staleIds = new Set<number>();
-      for (const key of Object.keys(state.detailsById)) {
-        const id = Number(key);
-        if (!validIds.has(id)) staleIds.add(id);
-      }
-      for (const key of Object.keys(state.foldersByGroup)) {
-        const id = Number(key);
-        if (!validIds.has(id)) staleIds.add(id);
-      }
-      for (const key of Object.keys(state.foldersLoadingByGroup)) {
-        const id = Number(key);
-        if (!validIds.has(id)) staleIds.add(id);
-      }
-      for (const key of Object.keys(state.foldersErrorByGroup)) {
-        const id = Number(key);
-        if (!validIds.has(id)) staleIds.add(id);
-      }
-
-      if (staleIds.size > 0) {
-        const staleFolderIds = new Set<number>();
-        for (const id of staleIds) {
-          const folders = state.foldersByGroup[id] ?? state.detailsById[id]?.folders;
-          if (folders) {
-            for (const folder of folders) staleFolderIds.add(folder.id);
-          }
-          delete state.detailsById[id];
-          delete state.foldersByGroup[id];
-          delete state.foldersLoadingByGroup[id];
-          delete state.foldersErrorByGroup[id];
-        }
-        if (staleFolderIds.size > 0) {
-          state.expandedFolderIds = state.expandedFolderIds.filter((id) => !staleFolderIds.has(id));
+      for (const map of [
+        state.detailsById,
+        state.foldersByGroup,
+        state.foldersLoadingByGroup,
+        state.foldersErrorByGroup,
+      ]) {
+        for (const key of Object.keys(map)) {
+          const id = Number(key);
+          if (!validIds.has(id)) staleIds.add(id);
         }
       }
+      if (staleIds.size > 0) purgeGroupEntries(state, staleIds);
     },
     fileGroupsFetchError: (state, action: PayloadAction<string>) => {
       state.groupsLoading = false;
@@ -87,13 +87,9 @@ const fileGroupsSlice = createSlice({
     fileGroupRenamed: (state, action: PayloadAction<{ groupId: number; name: string }>) => {
       const { groupId, name } = action.payload;
       const summary = state.groups.find((group) => group.id === groupId);
-      if (summary) {
-        summary.name = name;
-      }
+      if (summary) summary.name = name;
       const detail = state.detailsById[groupId];
-      if (detail) {
-        detail.group.name = name;
-      }
+      if (detail) detail.group.name = name;
     },
     fileGroupDetailUpdated: (state, action: PayloadAction<FileGroupDetail>) => {
       const detail = action.payload;
@@ -115,23 +111,12 @@ const fileGroupsSlice = createSlice({
       const groupId = action.payload;
       state.groups = state.groups.filter((group) => group.id !== groupId);
       state.expandedGroupIds = state.expandedGroupIds.filter((id) => id !== groupId);
-
-      const deletedFolders = state.foldersByGroup[groupId] ?? state.detailsById[groupId]?.folders;
-      if (deletedFolders && deletedFolders.length > 0) {
-        const deletedFolderSet = new Set(deletedFolders.map((folder) => folder.id));
-        state.expandedFolderIds = state.expandedFolderIds.filter((id) => !deletedFolderSet.has(id));
-      }
-
-      delete state.detailsById[groupId];
-      delete state.foldersByGroup[groupId];
-      delete state.foldersLoadingByGroup[groupId];
-      delete state.foldersErrorByGroup[groupId];
+      purgeGroupEntries(state, [groupId]);
     },
 
     fileGroupFoldersFetch: (state, action: PayloadAction<number>) => {
-      const groupId = action.payload;
-      state.foldersLoadingByGroup[groupId] = true;
-      delete state.foldersErrorByGroup[groupId];
+      state.foldersLoadingByGroup[action.payload] = true;
+      delete state.foldersErrorByGroup[action.payload];
     },
     fileGroupFoldersFetched: (
       state,
@@ -143,14 +128,11 @@ const fileGroupsSlice = createSlice({
       state.foldersByGroup[groupId] = folders;
 
       const summary = state.groups.find((group) => group.id === groupId);
-      if (summary) {
-        summary.folderCount = folders.length;
-      }
+      if (summary) summary.folderCount = folders.length;
     },
     fileGroupFoldersFetchError: (state, action: PayloadAction<number>) => {
-      const groupId = action.payload;
-      delete state.foldersLoadingByGroup[groupId];
-      state.foldersErrorByGroup[groupId] = true;
+      delete state.foldersLoadingByGroup[action.payload];
+      state.foldersErrorByGroup[action.payload] = true;
     },
 
     fileGroupDetailInvalidated: (
@@ -164,39 +146,24 @@ const fileGroupsSlice = createSlice({
 
       if (bumpFolderCount) {
         const summary = state.groups.find((group) => group.id === groupId);
-        if (summary && (summary.folderCount ?? 0) === 0) {
-          summary.folderCount = 1;
-        }
+        if (summary && (summary.folderCount ?? 0) === 0) summary.folderCount = 1;
       }
     },
 
     toggleExpandedGroup: (state, action: PayloadAction<number>) => {
-      const id = action.payload;
-      if (state.expandedGroupIds.includes(id)) {
-        state.expandedGroupIds = state.expandedGroupIds.filter((item) => item !== id);
-      } else {
-        state.expandedGroupIds.push(id);
-      }
+      state.expandedGroupIds = toggleId(state.expandedGroupIds, action.payload);
     },
     expandGroup: (state, action: PayloadAction<number>) => {
-      const id = action.payload;
-      if (!state.expandedGroupIds.includes(id)) {
-        state.expandedGroupIds.push(id);
+      if (!state.expandedGroupIds.includes(action.payload)) {
+        state.expandedGroupIds.push(action.payload);
       }
     },
     toggleExpandedFolder: (state, action: PayloadAction<number>) => {
-      const id = action.payload;
-      if (state.expandedFolderIds.includes(id)) {
-        state.expandedFolderIds = state.expandedFolderIds.filter((item) => item !== id);
-      } else {
-        state.expandedFolderIds.push(id);
-      }
+      state.expandedFolderIds = toggleId(state.expandedFolderIds, action.payload);
     },
     expandFolders: (state, action: PayloadAction<number[]>) => {
       for (const id of action.payload) {
-        if (!state.expandedFolderIds.includes(id)) {
-          state.expandedFolderIds.push(id);
-        }
+        if (!state.expandedFolderIds.includes(id)) state.expandedFolderIds.push(id);
       }
     },
   },

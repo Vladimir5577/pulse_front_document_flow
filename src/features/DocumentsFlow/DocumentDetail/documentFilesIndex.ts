@@ -84,14 +84,19 @@ export function isDocumentPptxFile(file: FileKindInput): boolean {
   return getFileExtension(file.filename) === 'pptx';
 }
 
+export type DocumentFilePreviewKind = 'image' | 'pdf' | 'docx' | 'xlsx' | 'pptx';
+
+export function getDocumentFilePreviewKind(file: FileKindInput): DocumentFilePreviewKind | null {
+  if (isDocumentImageFile(file)) return 'image';
+  if (isDocumentPdfFile(file)) return 'pdf';
+  if (isDocumentDocxFile(file)) return 'docx';
+  if (isDocumentXlsxFile(file)) return 'xlsx';
+  if (isDocumentPptxFile(file)) return 'pptx';
+  return null;
+}
+
 export function canPreviewDocumentFile(file: FileKindInput): boolean {
-  return (
-    isDocumentImageFile(file) ||
-    isDocumentPdfFile(file) ||
-    isDocumentDocxFile(file) ||
-    isDocumentXlsxFile(file) ||
-    isDocumentPptxFile(file)
-  );
+  return getDocumentFilePreviewKind(file) !== null;
 }
 
 const EXT_BADGE_COLORS = [

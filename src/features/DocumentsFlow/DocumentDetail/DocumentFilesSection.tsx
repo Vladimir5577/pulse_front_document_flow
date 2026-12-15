@@ -23,11 +23,7 @@ import {
 } from '@/components/ContextMenu';
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { getOversizedAttachmentFiles } from '@/components/Attachments/utils';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import {
@@ -63,14 +59,10 @@ import type {
 import {
   buildDocumentFilesIndex,
   canPreviewDocumentFile,
+  getDocumentFilePreviewKind,
   getExtensionBadgeClass,
   getFileExtension,
   groupDocumentFilesBySource,
-  isDocumentDocxFile,
-  isDocumentImageFile,
-  isDocumentPdfFile,
-  isDocumentPptxFile,
-  isDocumentXlsxFile,
   type DocumentIndexedFile,
 } from './documentFilesIndex';
 import {
@@ -723,74 +715,29 @@ export function DocumentFilesSection({
         />
       ) : null}
 
-      {previewFile && isDocumentImageFile(previewFile) ? (
-        <DialogImagePreview
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.filename}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-        />
-      ) : null}
-
-      {previewFile && isDocumentDocxFile(previewFile) ? (
-        <DialogDocxPreview
-          actions={previewEditAction}
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.filename}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-        />
-      ) : null}
-
-      {previewFile && isDocumentPdfFile(previewFile) ? (
-        <DialogPdfPreview
-          actions={previewPdfActions}
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.filename}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-        />
-      ) : null}
-
-      {previewFile && isDocumentXlsxFile(previewFile) ? (
-        <DialogXlsxPreview
-          actions={previewEditAction}
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.filename}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-        />
-      ) : null}
-
-      {previewFile && isDocumentPptxFile(previewFile) ? (
-        <DialogPptxPreview
-          actions={previewEditAction}
-          downloadUrl={previewDownloadUrl}
-          filename={previewFile.filename}
-          isOpen={previewOpen}
-          url={previewViewUrl}
-          onOpenChange={(open) => {
-            if (!open) setPreviewFile(null);
-          }}
-          onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
-        />
-      ) : null}
+      {previewFile ? (() => {
+        const previewDialogKind = getDocumentFilePreviewKind(previewFile);
+        return (
+          <DialogFilesPreviewer
+            actions={
+              previewDialogKind === 'pdf'
+                ? previewPdfActions
+                : previewDialogKind === 'image'
+                  ? undefined
+                  : previewEditAction
+            }
+            downloadUrl={previewDownloadUrl}
+            filename={previewFile.filename}
+            isOpen={previewOpen}
+            kind={previewDialogKind}
+            url={previewViewUrl}
+            onOpenChange={(open) => {
+              if (!open) setPreviewFile(null);
+            }}
+            onSaveToPersonal={() => handleSaveToPersonal(previewFile)}
+          />
+        );
+      })() : null}
 
       <ContextMenu
         actions={activeMenuActions}

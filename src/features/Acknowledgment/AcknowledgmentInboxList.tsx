@@ -14,22 +14,13 @@ import {
   Xmark,
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import {
-  Button,
-  Chip,
-  Label,
-  ListBox,
-  Modal,
-  Select,
-  Spinner,
-  TextArea,
-  TextField,
-} from '@heroui/react';
+import { Button, Chip, ListBox, Select, Spinner } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
+import { usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
@@ -71,6 +62,7 @@ export function AcknowledgmentInboxList({
   onSelectDocument,
 }: AcknowledgmentInboxListProps) {
   const dispatch = useAppDispatch();
+  const promptDialog = usePrompt();
   const {
     myItems,
     myTotal,
@@ -91,8 +83,6 @@ export function AcknowledgmentInboxList({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
-  const [disagreeTarget, setDisagreeTarget] = useState<AckDocument | null>(null);
-  const [disagreeComment, setDisagreeComment] = useState('');
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -123,7 +113,7 @@ export function AcknowledgmentInboxList({
     dismissHoverPreview,
   } = useTableRowInteractions<AckDocument>({
     data: visibleItems,
-    isModalOpen: quickPreviewDoc !== null || disagreeTarget !== null,
+    isModalOpen: quickPreviewDoc !== null,
   });
 
   const activePreviewDocId = quickPreviewDoc?.id ?? null;
@@ -199,27 +189,28 @@ export function AcknowledgmentInboxList({
     [dispatch],
   );
 
-  const handleDisagreeSubmit = async () => {
-    if (!disagreeTarget) return;
-    const trimmed = disagreeComment.trim();
-    if (!trimmed) {
-      toast.error('Нужен комментарий', {
-        description: 'Для отметки «ознакомлен, не согласен» напишите, с чем не согласны.',
+  const handleDisagree = useCallback(
+    async (doc: AckDocument) => {
+      const comment = await promptDialog({
+        title: `Ознакомлен, не согласен — #${doc.id}`,
+        label: 'Причина несогласия',
+        placeholder: 'Обязателен, если не согласны',
+        confirmLabel: 'Сохранить',
+        multiline: true,
+        required: true,
       });
-      return;
-    }
-
-    try {
-      await dispatch(setAckDocumentStatus(disagreeTarget.id, 'DISAGREED', trimmed));
-      setDisagreeTarget(null);
-      setDisagreeComment('');
-      toast.success('Отметка сохранена', {
-        description: 'Обязанность закрыта. Отметку уже не сменить.',
-      });
-    } catch {
-      // apiFetch показал тост
-    }
-  };
+      if (!comment) return;
+      try {
+        await dispatch(setAckDocumentStatus(doc.id, 'DISAGREED', comment));
+        toast.success('Отметка сохранена', {
+          description: 'Обязанность закрыта. Отметку уже не сменить.',
+        });
+      } catch {
+        // apiFetch показал тост
+      }
+    },
+    [dispatch, promptDialog],
+  );
 
   const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     if (!contextMenuRow) return [];
@@ -275,10 +266,7 @@ export function AcknowledgmentInboxList({
         icon: CircleExclamation,
         section: 'domain',
         disabled: actionLoading,
-        onSelect: () => {
-          setDisagreeTarget(doc);
-          setDisagreeComment('');
-        },
+        onSelect: () => handleDisagree(doc),
       });
     }
 
@@ -289,11 +277,10 @@ export function AcknowledgmentInboxList({
         icon: Link,
         section: 'secondary',
         onSelect: () => {
-          const url =
-            typeof window !== 'undefined'
-              ? `${window.location.origin}/acknowledgment/${doc.id}`
-              : `/acknowledgment/${doc.id}`;
-          void copyTextToClipboard(url, 'Ссылка на документ скопирована');
+          void copyTextToClipboard(
+            `${window.location.origin}/acknowledgment/${doc.id}`,
+            'Ссылка на документ скопирована',
+          );
         },
       },
       {
@@ -308,7 +295,7 @@ export function AcknowledgmentInboxList({
     );
 
     return actions;
-  }, [actionLoading, contextMenuRow, handleSetQuickStatus, onSelectDocument]);
+  }, [actionLoading, contextMenuRow, handleDisagree, handleSetQuickStatus, onSelectDocument]);
 
   const handleRefresh = () => {
     void dispatch(fetchAckMyDocuments({ history: tab === 'history', page: tab === 'history' ? myPage : 1 }));
@@ -534,71 +521,6 @@ export function AcknowledgmentInboxList({
             : undefined
         }
       />
-
-      <Modal.Backdrop
-        className="z-50"
-        isOpen={disagreeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !actionLoading) {
-            setDisagreeTarget(null);
-            setDisagreeComment('');
-          }
-        }}
-      >
-        <Modal.Container placement="center">
-          <Modal.Dialog className="max-w-md">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Ознакомлен, не согласен</Modal.Heading>
-              {disagreeTarget ? (
-                <p className="text-muted mt-1 truncate text-xs">
-                  #{disagreeTarget.id} · {disagreeTarget.title}
-                </p>
-              ) : null}
-            </Modal.Header>
-            <Modal.Body>
-              <TextField isRequired className="w-full">
-                <div className="flex w-full items-center justify-between gap-2">
-                  <Label>Причина несогласия</Label>
-                  {disagreeComment.trim() ? (
-                    <Chip color="warning" size="sm" variant="soft">
-                      <Chip.Label>Черновик</Chip.Label>
-                    </Chip>
-                  ) : null}
-                </div>
-                <TextArea
-                  autoFocus
-                  rows={4}
-                  value={disagreeComment}
-                  placeholder="Обязателен, если не согласны"
-                  onChange={(event) => setDisagreeComment(event.target.value)}
-                />
-              </TextField>
-            </Modal.Body>
-            <Modal.Footer className="flex justify-end gap-2">
-              <Button
-                variant="primary"
-                className="!bg-danger !text-white hover:!bg-danger/90"
-                isDisabled={actionLoading || !disagreeComment.trim()}
-                onPress={() => void handleDisagreeSubmit()}
-              >
-                {actionLoading ? <Spinner size="sm" color="current" /> : null}
-                Сохранить
-              </Button>
-              <Button
-                variant="secondary"
-                isDisabled={actionLoading}
-                onPress={() => {
-                  setDisagreeTarget(null);
-                  setDisagreeComment('');
-                }}
-              >
-                Отмена
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
     </div>
   );
 }

@@ -16,6 +16,8 @@ import { formatDocumentDate } from '@/features/DocumentsFlow/DocumentsFlowDataGr
 import { formatDateTimeHumanized } from '@/lib/utils';
 import type { AckDocument } from '@/types/features/acknowledgment';
 import type {
+  DocumentAttachmentDto,
+  DocumentCommentDto,
   DocumentListItemDto,
   DocumentRecipientRowDto,
   DocumentUserBriefDto,
@@ -27,9 +29,13 @@ import type {
 import type {
   DocumentPreviewBadge,
   DocumentPreviewData,
+  DocumentPreviewField,
   DocumentPreviewFieldTone,
+  DocumentPreviewFile,
   DocumentPreviewParticipant,
 } from './types';
+
+type DocumentPreviewMode = 'hover' | 'modal';
 
 function formatAuthor(user: DocumentUserBriefDto | null | undefined): string {
   if (!user?.fullName) return '—';
@@ -50,29 +56,57 @@ function mapParticipants(
   executors: DocumentRecipientRowDto[],
   recipients: DocumentRecipientRowDto[],
 ): DocumentPreviewParticipant[] {
-  const mapRow = (row: DocumentRecipientRowDto, roleLabel: string): DocumentPreviewParticipant | null => {
-    if (!row.user) return null;
-    return {
-      id: row.recipientId,
-      name: row.user.fullName,
-      profession: row.user.profession,
-      roleLabel,
-      status: row.status,
-      statusLabel: row.statusLabel,
-    };
-  };
+  const mapList = (rows: DocumentRecipientRowDto[], roleLabel: string) =>
+    rows.flatMap((row) =>
+      row.user
+        ? [{
+          id: row.recipientId,
+          name: row.user.fullName,
+          profession: row.user.profession,
+          roleLabel,
+          status: row.status,
+          statusLabel: row.statusLabel,
+        }]
+        : [],
+    );
 
-  return [
-    ...executors
-      .map((row) => mapRow(row, 'Исполнитель'))
-      .filter((item): item is DocumentPreviewParticipant => item !== null),
-    ...recipients
-      .map((row) => mapRow(row, 'Получатель'))
-      .filter((item): item is DocumentPreviewParticipant => item !== null),
-  ];
+  return [...mapList(executors, 'Исполнитель'), ...mapList(recipients, 'Получатель')];
 }
 
-export type DocumentPreviewMode = 'hover' | 'modal';
+function mapDocumentFiles(
+  files: DocumentAttachmentDto[],
+  comments: DocumentCommentDto[],
+): DocumentPreviewFile[] {
+  return buildDocumentFilesIndex(files, comments).map((file) => ({
+    key: file.key,
+    id: file.id,
+    name: file.filename,
+    size: file.size,
+  }));
+}
+
+function appendDocumentTimeFields(
+  fields: DocumentPreviewField[],
+  params: {
+    deadline?: string | null;
+    status?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+    mode: DocumentPreviewMode;
+  },
+) {
+  if (params.mode === 'modal' || params.deadline) {
+    fields.push({
+      label: 'Срок выполнения',
+      value: formatDocumentDeadline(params.deadline),
+      tone: deadlineFieldTone(params.deadline, params.status),
+    });
+  }
+  if (params.mode === 'modal') {
+    fields.push({ label: 'Создан', value: formatDateTime(params.createdAt), tone: 'muted' });
+  }
+  fields.push({ label: 'Обновлён', value: formatDateTime(params.updatedAt), tone: 'muted' });
+}
 
 export function buildIncomingPreviewData(
   row: IncomingDocumentListItemDto,
@@ -82,48 +116,37 @@ export function buildIncomingPreviewData(
   const matchedDetail =
     detail && row.document?.id != null && detail.document.id === row.document.id ? detail : null;
   const doc = matchedDetail?.document ?? row.document;
-  const docId = doc?.id ?? row.recipientId;
 
   const badges: DocumentPreviewBadge[] = [];
   if (mode === 'modal' && (row.recipientStatusLabel || row.recipientStatus)) {
     badges.push({
       id: 'recipient-status',
       label: row.recipientStatusLabel ?? row.recipientStatus ?? '—',
-      status: row.recipientStatus,
       color: resolveDocumentStatusChipColor(row.recipientStatus, row.recipientStatusLabel),
     });
   }
   if (row.role === 'executor') {
-    badges.push({
-      id: 'role',
-      label: 'Исполнитель',
-      color: 'accent',
-    });
+    badges.push({ id: 'role', label: 'Исполнитель', color: 'accent' });
   }
 
-  const indexedFiles = matchedDetail
-    ? buildDocumentFilesIndex(matchedDetail.files ?? [], matchedDetail.comments ?? [])
-    : [];
-
-  const fields: DocumentPreviewData['fields'] = [
+  const fields: DocumentPreviewField[] = [
     { label: 'Автор', value: formatAuthor(doc?.createdBy) },
     { label: 'Организация', value: doc?.organization?.path ?? doc?.organization?.name ?? '—' },
   ];
-  if (mode === 'modal' || doc?.deadline) {
-    fields.push({
-      label: 'Срок выполнения',
-      value: formatDocumentDeadline(doc?.deadline),
-      tone: deadlineFieldTone(doc?.deadline, row.recipientStatus ?? doc?.status),
-    });
-  }
-  if (mode === 'modal') {
-    fields.push({ label: 'Создан', value: formatDateTime(doc?.createdAt), tone: 'muted' });
-  }
-  fields.push({ label: 'Обновлён', value: formatDateTime(doc?.updatedAt), tone: 'muted' });
+  appendDocumentTimeFields(fields, {
+    deadline: doc?.deadline,
+    status: row.recipientStatus ?? doc?.status,
+    createdAt: doc?.createdAt,
+    updatedAt: doc?.updatedAt,
+    mode,
+  });
+
+  const files = matchedDetail
+    ? mapDocumentFiles(matchedDetail.files ?? [], matchedDetail.comments ?? [])
+    : undefined;
 
   return {
-    id: docId,
-    kind: 'incoming',
+    id: doc?.id ?? row.recipientId,
     title: doc?.name ?? 'Документ недоступен',
     typeName: doc?.documentType?.name,
     subtitle: doc?.documentType?.name ?? null,
@@ -133,15 +156,8 @@ export function buildIncomingPreviewData(
     participants: matchedDetail
       ? mapParticipants(matchedDetail.executors ?? [], matchedDetail.recipients ?? [])
       : undefined,
-    files: matchedDetail
-      ? indexedFiles.map((file) => ({
-        key: file.key,
-        id: file.id,
-        name: file.filename,
-        size: file.size,
-      }))
-      : undefined,
-    filesCount: matchedDetail ? indexedFiles.length : undefined,
+    files,
+    filesCount: files?.length,
   };
 }
 
@@ -166,40 +182,30 @@ export function buildOutgoingPreviewData(
     badges.push({
       id: 'status',
       label: statusLabel,
-      status: statusValue,
       color: resolveDocumentStatusChipColor(statusValue, statusLabel),
     });
   }
   if (!doc.isPublished) {
-    badges.push({
-      id: 'visibility',
-      label: 'Не опубликован',
-      color: 'warning',
-    });
+    badges.push({ id: 'visibility', label: 'Не опубликован', color: 'warning' });
   }
 
-  const indexedFiles = matchedDetail
-    ? buildDocumentFilesIndex(matchedDetail.files ?? [], matchedDetail.comments ?? [])
-    : [];
-
-  const fields: DocumentPreviewData['fields'] = [
+  const fields: DocumentPreviewField[] = [
     { label: 'Организация', value: doc.organization?.path ?? doc.organization?.name ?? '—' },
   ];
-  if (mode === 'modal' || doc.deadline) {
-    fields.push({
-      label: 'Срок выполнения',
-      value: formatDocumentDeadline(doc.deadline),
-      tone: deadlineFieldTone(doc.deadline, doc.status),
-    });
-  }
-  if (mode === 'modal') {
-    fields.push({ label: 'Создан', value: formatDateTime(doc.createdAt), tone: 'muted' });
-  }
-  fields.push({ label: 'Обновлён', value: formatDateTime(doc.updatedAt), tone: 'muted' });
+  appendDocumentTimeFields(fields, {
+    deadline: doc.deadline,
+    status: doc.status,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    mode,
+  });
+
+  const files = matchedDetail
+    ? mapDocumentFiles(matchedDetail.files ?? [], matchedDetail.comments ?? [])
+    : undefined;
 
   return {
     id: doc.id,
-    kind: 'outgoing',
     title: doc.name,
     typeName: doc.documentType?.name,
     subtitle: doc.documentType?.name ?? null,
@@ -209,106 +215,19 @@ export function buildOutgoingPreviewData(
     participants: matchedDetail
       ? mapParticipants(matchedDetail.executors ?? [], matchedDetail.recipients ?? [])
       : undefined,
-    files: matchedDetail
-      ? indexedFiles.map((file) => ({
-        key: file.key,
-        id: file.id,
-        name: file.filename,
-        size: file.size,
-      }))
-      : undefined,
-    filesCount: matchedDetail ? indexedFiles.length : undefined,
+    files,
+    filesCount: files?.length,
     isLoadingDetails: !matchedDetail && isLoadingDetails,
   };
 }
 
-export function buildAckInboxPreviewData(
+function buildAckPreviewBase(
   row: AckDocument,
-  detail?: AckDocument | null,
-  isLoadingDetails = false,
-): DocumentPreviewData {
-  const matchedDetail = detail && detail.id === row.id ? detail : null;
-  const doc = matchedDetail ? { ...row, ...matchedDetail } : row;
-  const life = ackLifecycle(doc);
-  const myStatusLabel = doc.myStatusLabel ?? ackStatusLabel(doc.myStatus);
-  const files = doc.files ?? [];
-  const filesCount = files.length > 0 ? files.length : (doc.filesCount ?? 0);
-
-  const badges: DocumentPreviewBadge[] = [
-    {
-      id: 'my-status',
-      label: myStatusLabel,
-      status: doc.myStatus,
-      color: ackStatusColor(doc.myStatus),
-    },
-    {
-      id: 'lifecycle',
-      label: life.label,
-      color: life.color,
-    },
-  ];
-  if (doc.isOverdue) {
-    badges.push({
-      id: 'overdue',
-      label: 'Просрочен',
-      color: 'danger',
-    });
-  }
-
-  return {
-    id: doc.id,
-    kind: 'acknowledgment-inbox',
-    title: doc.title,
-    typeName: doc.category?.name,
-    subtitle: doc.category?.name ? `Ознакомление · ${doc.category.name}` : 'Ознакомление',
-    badges,
-    fields: [
-      { label: 'Категория', value: doc.category?.name ?? '—' },
-      { label: 'Аудитория', value: ackAudienceLabel(doc.audience) },
-      {
-        label: 'Срок',
-        value: doc.deadline ? formatDocumentDate(doc.deadline) : 'без срока',
-        tone: doc.isOverdue ? 'danger' : 'muted',
-      },
-      {
-        label: 'Опубликован',
-        value: doc.publishedAt ? formatDateTimeHumanized(doc.publishedAt) : '—',
-        tone: 'muted',
-      },
-      {
-        label: 'Файлы',
-        value: filesCount > 0 ? `${filesCount} файл.` : 'Нет файлов',
-      },
-      {
-        label: 'Дата отметки',
-        value: doc.myActedAt ? formatDateTimeHumanized(doc.myActedAt) : '—',
-        tone: 'muted',
-      },
-    ],
-    description: doc.description ?? null,
-    comment: doc.myComment
-      ? {
-        label: 'Ваш комментарий',
-        text: doc.myComment,
-        actedAt: doc.myActedAt,
-      }
-      : null,
-    files: files.map((file, index) => ({
-      key: `ack-${file.id}-${index}`,
-      id: file.id,
-      name: file.name,
-      size: file.size,
-    })),
-    filesCount,
-    isLoadingDetails: !matchedDetail && isLoadingDetails,
-  };
-}
-
-export function buildAckAdminPreviewData(
-  row: AckDocument,
-  detail?: AckDocument | null,
-  isLoadingDetails = false,
-): DocumentPreviewData {
+  detail: AckDocument | null | undefined,
+  isLoadingDetails: boolean,
+  subtitlePrefix: string,
+  subtitleFallback: string,
+) {
   const matchedDetail = detail && detail.id === row.id ? detail : null;
   const doc = matchedDetail ? { ...row, ...matchedDetail } : row;
   const life = ackLifecycle(doc);
@@ -316,21 +235,13 @@ export function buildAckAdminPreviewData(
   const filesCount = files.length > 0 ? files.length : (doc.filesCount ?? 0);
 
   const badges: DocumentPreviewBadge[] = [
-    {
-      id: 'lifecycle',
-      label: life.label,
-      color: life.color,
-    },
+    { id: 'lifecycle', label: life.label, color: life.color },
   ];
   if (doc.isOverdue) {
-    badges.push({
-      id: 'overdue',
-      label: 'Просрочен',
-      color: 'danger',
-    });
+    badges.push({ id: 'overdue', label: 'Просрочен', color: 'danger' });
   }
 
-  const fields: DocumentPreviewData['fields'] = [
+  const fields: DocumentPreviewField[] = [
     { label: 'Категория', value: doc.category?.name ?? '—' },
     { label: 'Аудитория', value: ackAudienceLabel(doc.audience) },
     {
@@ -349,16 +260,76 @@ export function buildAckAdminPreviewData(
     },
   ];
 
+  const base: DocumentPreviewData = {
+    id: doc.id,
+    title: doc.title,
+    typeName: doc.category?.name,
+    subtitle: doc.category?.name ? `${subtitlePrefix} · ${doc.category.name}` : subtitleFallback,
+    badges,
+    fields,
+    description: doc.description ?? null,
+    files: files.map((file, index) => ({
+      key: `ack-${file.id}-${index}`,
+      id: file.id,
+      name: file.name,
+      size: file.size,
+    })),
+    filesCount,
+    isLoadingDetails: !matchedDetail && isLoadingDetails,
+  };
+
+  return { doc, base };
+}
+
+export function buildAckInboxPreviewData(
+  row: AckDocument,
+  detail?: AckDocument | null,
+  isLoadingDetails = false,
+): DocumentPreviewData {
+  const { doc, base } = buildAckPreviewBase(
+    row,
+    detail,
+    isLoadingDetails,
+    'Ознакомление',
+    'Ознакомление',
+  );
+  base.badges.unshift({
+    id: 'my-status',
+    label: doc.myStatusLabel ?? ackStatusLabel(doc.myStatus),
+    color: ackStatusColor(doc.myStatus),
+  });
+  base.fields.push({
+    label: 'Дата отметки',
+    value: doc.myActedAt ? formatDateTimeHumanized(doc.myActedAt) : '—',
+    tone: 'muted',
+  });
+  base.comment = doc.myComment
+    ? { label: 'Ваш комментарий', text: doc.myComment, actedAt: doc.myActedAt }
+    : null;
+  return base;
+}
+
+export function buildAckAdminPreviewData(
+  row: AckDocument,
+  detail?: AckDocument | null,
+  isLoadingDetails = false,
+): DocumentPreviewData {
+  const { doc, base } = buildAckPreviewBase(
+    row,
+    detail,
+    isLoadingDetails,
+    'Реестр',
+    'Реестр ознакомления',
+  );
   if (doc.archivedAt) {
-    fields.push({
+    base.fields.push({
       label: 'В архиве с',
       value: formatDateTimeHumanized(doc.archivedAt),
       tone: 'muted',
     });
   }
-
   const stats = doc.stats;
-  const coverage =
+  base.coverage =
     stats && !doc.isDraft && doc.publishedAt
       ? {
         done: stats.done,
@@ -370,24 +341,5 @@ export function buildAckAdminPreviewData(
         pending: stats.pending,
       }
       : null;
-
-  return {
-    id: doc.id,
-    kind: 'acknowledgment-admin',
-    title: doc.title,
-    typeName: doc.category?.name,
-    subtitle: doc.category?.name ? `Реестр · ${doc.category.name}` : 'Реестр ознакомления',
-    badges,
-    fields,
-    description: doc.description ?? null,
-    files: files.map((file, index) => ({
-      key: `ack-${file.id}-${index}`,
-      id: file.id,
-      name: file.name,
-      size: file.size,
-    })),
-    filesCount,
-    coverage,
-    isLoadingDetails: !matchedDetail && isLoadingDetails,
-  };
+  return base;
 }

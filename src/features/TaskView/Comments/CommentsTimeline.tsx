@@ -1,7 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getAttachmentPreviewKind } from '@/components/Attachments/utils';
+import {
+  DialogFilesPreviewer,
+  type PreviewFileItem,
+} from '@/components/DialogFilesPreviewer';
 import { useAppDispatch } from '@/redux/hooks';
+import { kanbanAttachmentsPath } from '@/redux/taskView/thunks/attachments';
 import {
   deleteBoardCardComment,
   updateBoardCardComment,
@@ -26,6 +32,11 @@ export function CommentsTimeline({
 }: CommentsTimelineProps) {
   const dispatch = useAppDispatch();
   const [readersCommentId, setReadersCommentId] = useState<number | null>(null);
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPreviewKey(null);
+  }, [cardId]);
   const timeline = useMemo(() => {
     const comments = card.comments ?? [];
     if (!pendingComment) return comments;
@@ -44,6 +55,32 @@ export function CommentsTimeline({
 
     return [...comments.filter((comment) => comment.id !== pendingComment.id), pendingComment];
   }, [card.comments, pendingComment]);
+
+  const previewEntries = useMemo(() => {
+    const result: Array<{ key: string; item: PreviewFileItem }> = [];
+    for (const comment of timeline) {
+      if (comment === pendingComment) continue;
+      const basePath = kanbanAttachmentsPath(cardId, comment.id);
+      for (const attachment of comment.attachments ?? []) {
+        const key = `${comment.id}:${attachment.id}`;
+        const downloadUrl = `${basePath}/${attachment.id}/download`;
+        result.push({
+          key,
+          item: {
+            id: key,
+            kind: getAttachmentPreviewKind(attachment),
+            filename: attachment.filename,
+            url: `${downloadUrl}?inline=1`,
+            downloadUrl,
+          },
+        });
+      }
+    }
+    return result;
+  }, [cardId, pendingComment, timeline]);
+
+  const activePreviewIndex =
+    previewKey != null ? previewEntries.findIndex((entry) => entry.key === previewKey) : -1;
 
   const handleSaveComment = useCallback(
     async (commentId: number, body: string) => {
@@ -74,6 +111,11 @@ export function CommentsTimeline({
               comment={comment}
               isOwn={currentUserId === comment.authorId}
               isPending={isPending}
+              onAttachmentPreview={
+                !isPending
+                  ? (attachmentId) => setPreviewKey(`${comment.id}:${attachmentId}`)
+                  : undefined
+              }
               onDelete={handleDeleteComment}
               onSave={handleSaveComment}
               onShowReaders={
@@ -92,6 +134,20 @@ export function CommentsTimeline({
           isOpen
           onOpenChange={(open) => {
             if (!open) setReadersCommentId(null);
+          }}
+        />
+      ) : null}
+      {activePreviewIndex >= 0 ? (
+        <DialogFilesPreviewer
+          activeIndex={activePreviewIndex}
+          files={previewEntries.map((entry) => entry.item)}
+          isOpen
+          onActiveIndexChange={(nextIndex) => {
+            const next = previewEntries[nextIndex];
+            if (next) setPreviewKey(next.key);
+          }}
+          onOpenChange={(open) => {
+            if (!open) setPreviewKey(null);
           }}
         />
       ) : null}
