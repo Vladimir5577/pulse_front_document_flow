@@ -54,7 +54,6 @@ export const TkoRootMetricKey = {
   VegetationVolume: 'vegetation_volume',
   ConstructionVolume: 'construction_volume',
   TerminalVolume: 'terminal_volume',
-  MachineryWork: 'machinery_work',
   FireCondition: 'fire_with_mchs',
 } as const;
 
@@ -74,7 +73,6 @@ export const TKO_KPI_DEFINITIONS: {
   { metricKey: TkoRootMetricKey.VegetationVolume, title: 'Растительные' },
   { metricKey: TkoRootMetricKey.ConstructionVolume, title: 'Строительные' },
   { metricKey: TkoRootMetricKey.TerminalVolume, title: 'Терминал' },
-  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники', dataNotActual: true },
   { metricKey: TkoRootMetricKey.FireCondition, title: 'Возгорания' },
 ];
 

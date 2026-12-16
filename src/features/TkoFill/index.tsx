@@ -4,7 +4,7 @@ import { Shield } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useRef } from 'react';
 
 import { useConfirm } from '@/components/Dialog';
 import { useAppSelector } from '@/redux/hooks';
@@ -16,12 +16,10 @@ import {
   TKO_FILL_TABS,
 } from './constants';
 import { TkoFillTab } from './TkoFillTab';
-import { TkoSummaryTab } from './TkoSummaryTab';
-import { TkoViewTab, type TkoViewJumpTarget } from './TkoViewTab';
+import { TkoMachineryVehiclesTab } from './TkoMachineryVehiclesTab';
 
 function resolveTab(raw: string | null): TkoFillTabKey {
-  if (raw === TKO_FILL_TAB_KEYS.VIEW) return TKO_FILL_TAB_KEYS.VIEW;
-  if (raw === TKO_FILL_TAB_KEYS.SUMMARY) return TKO_FILL_TAB_KEYS.SUMMARY;
+  if (raw === TKO_FILL_TAB_KEYS.MACHINERY) return TKO_FILL_TAB_KEYS.MACHINERY;
   return TKO_FILL_TAB_KEYS.FILL;
 }
 
@@ -36,7 +34,6 @@ function TkoFillContent() {
   const activeTab = resolveTab(searchParams.get('tab'));
 
   const fillDirtyRef = useRef(false);
-  const [viewJumpTarget, setViewJumpTarget] = useState<TkoViewJumpTarget | null>(null);
 
   const handleDirtyChange = useCallback((dirty: boolean) => {
     fillDirtyRef.current = dirty;
@@ -72,22 +69,9 @@ function TkoFillContent() {
         if (!ok) return;
       }
 
-      setViewJumpTarget(null);
       replaceTab(next);
     },
     [activeTab, confirm, replaceTab],
-  );
-
-  const handleOpenDetailView = useCallback(
-    (weekStart: string) => {
-      setViewJumpTarget({
-        level: 'day',
-        period: weekStart,
-        token: Date.now(),
-      });
-      replaceTab(TKO_FILL_TAB_KEYS.VIEW);
-    },
-    [replaceTab],
   );
 
   if (!hasAccess) {
@@ -134,11 +118,8 @@ function TkoFillContent() {
         {activeTab === TKO_FILL_TAB_KEYS.FILL ? (
           <TkoFillTab onDirtyChange={handleDirtyChange} />
         ) : null}
-        {activeTab === TKO_FILL_TAB_KEYS.VIEW ? (
-          <TkoViewTab jumpTarget={viewJumpTarget} />
-        ) : null}
-        {activeTab === TKO_FILL_TAB_KEYS.SUMMARY ? (
-          <TkoSummaryTab onOpenDetailView={handleOpenDetailView} />
+        {activeTab === TKO_FILL_TAB_KEYS.MACHINERY ? (
+          <TkoMachineryVehiclesTab />
         ) : null}
       </Widget>
     </div>

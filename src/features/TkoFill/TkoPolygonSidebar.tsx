@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleCheckFill } from '@gravity-ui/icons';
 import { Skeleton } from '@heroui/react';
 
 import { cn } from '@/lib/utils';
@@ -18,12 +19,19 @@ export function TkoPolygonSidebar({
   loading = false,
   onSelect,
 }: TkoPolygonSidebarProps) {
+  const filledPolygonsCount = polygons.filter((p) => (p.filledDays ?? 0) > 0).length;
+
   return (
     <aside className="border-border bg-default/20 flex shrink-0 flex-col overflow-hidden rounded-xl border lg:w-64">
       <div className="border-separator flex items-center justify-between border-b px-3.5 py-2.5">
         <span className="text-foreground text-sm font-semibold">Полигоны</span>
         {polygons.length > 0 ? (
-          <span className="text-muted font-mono text-xs tabular-nums">{polygons.length}</span>
+          <span
+            className="text-muted font-mono text-xs tabular-nums"
+            title={`Полигонов с данными за неделю: ${filledPolygonsCount} из ${polygons.length}`}
+          >
+            {filledPolygonsCount}/{polygons.length}
+          </span>
         ) : null}
       </div>
 
@@ -40,12 +48,15 @@ export function TkoPolygonSidebar({
           <ul className="flex flex-col gap-0.5" role="listbox" aria-label="Список полигонов">
             {polygons.map((polygon) => {
               const isSelected = polygon.id === selectedPolygonId;
+              const filledDays = polygon.filledDays ?? 0;
+              const isFullWeek = filledDays >= 7;
+
               return (
                 <li key={polygon.id}>
                   <button
                     aria-selected={isSelected}
                     className={cn(
-                      'w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors',
                       isSelected
                         ? 'bg-accent text-accent-foreground font-semibold shadow-xs'
                         : 'text-foreground hover:bg-default/50',
@@ -54,7 +65,40 @@ export function TkoPolygonSidebar({
                     type="button"
                     onClick={() => onSelect(polygon.id)}
                   >
-                    <span className="block truncate">{polygon.name}</span>
+                    <span className="min-w-0 flex-1 truncate">{polygon.name}</span>
+                    {isFullWeek ? (
+                      <span
+                        aria-label="Заполнены все 7 дней"
+                        className="inline-flex shrink-0 items-center"
+                        title="Заполнены все 7 дней"
+                      >
+                        <CircleCheckFill
+                          className={cn(
+                            'size-4',
+                            isSelected ? 'text-accent-foreground' : 'text-success',
+                          )}
+                        />
+                      </span>
+                    ) : filledDays > 0 ? (
+                      <span
+                        aria-label={`Заполнено дней: ${filledDays} из 7`}
+                        className={cn(
+                          'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums',
+                          isSelected
+                            ? 'bg-accent-foreground/20 text-accent-foreground'
+                            : 'bg-success/15 text-success',
+                        )}
+                        title={`Заполнено дней: ${filledDays} из 7`}
+                      >
+                        <span
+                          className={cn(
+                            'size-1.5 rounded-full',
+                            isSelected ? 'bg-accent-foreground' : 'bg-success',
+                          )}
+                        />
+                        {filledDays}/7
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               );

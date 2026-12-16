@@ -1,12 +1,10 @@
-import type { AnalyticsTkoWeekPolygonsApiResponse } from './analyticsTko';
-
-export type TkoFillTabKey = 'fill' | 'view' | 'summary';
-export type TkoViewLevel = 'month' | 'week' | 'day';
-export type TkoExportLevel = 'day' | 'week' | 'month' | 'summary';
+export type TkoFillTabKey = 'fill' | 'machinery';
+export type TkoExportLevel = 'day';
 
 export interface TkoFillPolygon {
   id: number;
   name: string;
+  filledDays?: number;
 }
 
 export interface TkoFillMetric {
@@ -17,11 +15,45 @@ export interface TkoFillMetric {
   type: 'num' | 'text';
 }
 
+export interface TkoMachineryVehicleItem {
+  id: number;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+  default_polygon_ids: number[];
+  works_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface TkoMachineryVehiclesListResponse {
+  items: TkoMachineryVehicleItem[];
+}
+
+export interface TkoMachineryVehicleDetailResponse {
+  data: TkoMachineryVehicleItem;
+}
+
+export interface TkoMachineryVehicleWritePayload {
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+  default_polygon_ids: number[];
+}
+
+export interface TkoWeekMachineryRow {
+  id: number;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
 export interface TkoFillDay {
   date: string;
   dow: string;
   short: string;
   values: Record<string, string>;
+  machineryValues?: Record<string, string>;
 }
 
 /** Ответ `GET /spa/api/tko/analytics?polygon_id=&week=`. */
@@ -33,6 +65,7 @@ export interface TkoDayReportResponse {
   prevWeek: string;
   nextWeek: string;
   metrics: TkoFillMetric[];
+  machineryRows: TkoWeekMachineryRow[];
   days: TkoFillDay[];
   totals?: Record<string, string>;
 }
@@ -41,6 +74,8 @@ export interface TkoDayReportResponse {
 export interface TkoSaveWeekPayload {
   polygon_id: number;
   days: Record<string, Record<string, string>>;
+  machinery_works: Record<string, Record<string, string>>;
+  machinery_order: number[];
 }
 
 /** Ответ `PUT /spa/api/tko/analytics`. */
@@ -49,38 +84,14 @@ export interface TkoSaveWeekResponse {
   saved: number;
 }
 
-export interface TkoPeriodColumn {
-  key: string;
-  label: string;
-  sublabel: string;
-  values: Record<string, string>;
-}
-
-/** Ответ `GET /spa/api/tko/analytics/view/weeks` и `GET /spa/api/tko/analytics/view/months`. */
-export interface TkoPeriodViewResponse {
-  polygons: TkoFillPolygon[];
-  selectedPolygonId: number | null;
-  period: string;
-  periodLabel: string;
-  prevPeriod: string;
-  nextPeriod: string;
-  metrics: TkoFillMetric[];
-  columns: TkoPeriodColumn[];
-  totals: Record<string, string>;
-}
-
 export interface TkoFillState {
   fillData: TkoDayReportResponse | null;
   fillLoading: boolean;
   fillError: string | null;
   fillSaving: boolean;
 
-  viewDayData: TkoDayReportResponse | null;
-  viewPeriodData: TkoPeriodViewResponse | null;
-  viewLoading: boolean;
-  viewError: string | null;
-
-  summaryData: AnalyticsTkoWeekPolygonsApiResponse | null;
-  summaryLoading: boolean;
-  summaryError: string | null;
+  machineryVehicles: TkoMachineryVehicleItem[];
+  machineryVehiclesLoading: boolean;
+  machineryVehiclesError: string | null;
+  machineryVehicleSaving: boolean;
 }
