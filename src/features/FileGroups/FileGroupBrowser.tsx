@@ -1122,7 +1122,7 @@ export function FileGroupBrowser({
           <CloudArrowUpIn className="text-accent size-8" />
           <p className="text-sm font-medium">Отпустите, чтобы загрузить</p>
           <p className="text-muted text-xs">
-            {panelFolderId ? `В папку «${currentTitle}»` : `В «${detail.group.name}»`} · до 10 МБ на файл
+            {panelFolderId ? `В папку «${currentTitle}»` : `В «${detail.group.name}»`} · до 100 МБ на файл
           </p>
         </div>
       ) : null}
@@ -1655,7 +1655,7 @@ export function FileGroupBrowser({
               </EmptyState.Title>
               <EmptyState.Description className="max-w-sm text-pretty">
                 {owner
-                  ? 'Загрузите файл или нажмите «Создать», чтобы добавить папку, схему Excalidraw или документ. Файлы до 10 МБ.'
+                  ? 'Загрузите файл или нажмите «Создать», чтобы добавить папку, схему Excalidraw или документ. Файлы до 100 МБ (схемы .excalidraw — до 10 МБ).'
                   : canUpload
                     ? 'Загрузите файл или создайте схему и документ через «Создать». Свои файлы сможете править сразу, папки создаёт владелец.'
                     : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
@@ -1669,7 +1669,7 @@ export function FileGroupBrowser({
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <CloudArrowUpIn className="size-5 shrink-0" />
-                  Перетащите файлы сюда или нажмите · до 10 МБ
+                  Перетащите файлы сюда или нажмите · до 100 МБ
                 </button>
               </EmptyState.Content>
             ) : null}

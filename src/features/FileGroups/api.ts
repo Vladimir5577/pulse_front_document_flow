@@ -7,7 +7,7 @@ import {
 import { store } from '@/redux/store';
 import type { FileGroupFileItem } from '@/types/features/fileGroups';
 
-import { MAX_FILE_BYTES } from './fileGroupUtils';
+import { isExcalidrawFile, maxFileBytesFor } from './fileGroupUtils';
 
 const API = '/spa/api/file-groups';
 
@@ -38,10 +38,17 @@ export async function saveUrlToPersonalFileGroup(
   filename: string,
   knownSize?: number | null,
 ): Promise<boolean> {
-  if (knownSize != null && knownSize > MAX_FILE_BYTES) {
-    toast.error('Файл больше 10 МБ', {
-      description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
+  const limitBytes = maxFileBytesFor(filename);
+  const limitMb = Math.round(limitBytes / (1024 * 1024));
+  const notifyTooLarge = () => {
+    toast.error(`Файл больше ${limitMb} МБ`, {
+      description: isExcalidrawFile(filename)
+        ? `Схемы .excalidraw можно сохранять размером до ${limitMb} МБ.`
+        : `Каталог «Мои файлы» принимает файлы до ${limitMb} МБ.`,
     });
+  };
+  if (knownSize != null && knownSize > limitBytes) {
+    notifyTooLarge();
     return false;
   }
   try {
@@ -53,10 +60,8 @@ export async function saveUrlToPersonalFileGroup(
       toast.error('Личный каталог «Мои файлы» недоступен');
       return false;
     }
-    if (blob.size > MAX_FILE_BYTES) {
-      toast.error('Файл больше 10 МБ', {
-        description: 'Каталог «Мои файлы» принимает файлы до 10 МБ.',
-      });
+    if (blob.size > limitBytes) {
+      notifyTooLarge();
       return false;
     }
     const file = new File([blob], filename, {

@@ -1,8 +1,8 @@
 import type { FilePreviewKind } from '@/components/DialogFilesPreviewer';
 import type { BoardCardAttachment } from '@/types/features/projects';
 
-/** Лимит размера одного вложения (50 МБ), как на бэкенде SPA API. */
-export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+/** Общий лимит размера одного вложения (100 МБ), как на бэкенде SPA API. */
+export const MAX_ATTACHMENT_FILE_SIZE_BYTES = 100 * 1024 * 1024;
 
 export function getOversizedAttachmentFiles(files: File[]): File[] {
   return files.filter((file) => file.size > MAX_ATTACHMENT_FILE_SIZE_BYTES);

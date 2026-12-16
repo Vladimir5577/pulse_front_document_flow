@@ -15,7 +15,10 @@ export const AUDIO_EXT = new Set(['mp3']);
 export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
 
 /** Серверный лимит `FileGroupStorage::MAX_BYTES`; больше — не отправляем. */
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+/** Серверный лимит `ExcalidrawFileCodec::MAX_BYTES` для схем `.excalidraw`. */
+export const MAX_EXCALIDRAW_BYTES = 10 * 1024 * 1024;
 
 export const ACCEPTED_EXTENSIONS =
   '.excalidraw,.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.mp3,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
@@ -31,6 +34,10 @@ export function isOfficeFile(name: string): boolean {
 
 export function isExcalidrawFile(name: string): boolean {
   return fileExt(name) === 'excalidraw';
+}
+
+export function maxFileBytesFor(name: string): number {
+  return isExcalidrawFile(name) ? MAX_EXCALIDRAW_BYTES : MAX_FILE_BYTES;
 }
 
 export function isEditableFile(name: string): boolean {

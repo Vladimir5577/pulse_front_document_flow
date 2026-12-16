@@ -73,7 +73,7 @@ import { DocumentFileSignDialog } from './DocumentFileSignDialog';
 import { formatDateTime } from './documentDetailUtils';
 
 const UPLOAD_FILES_HINT =
-  'PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 10 МБ. Файлы обсуждения добавляйте в чате на вкладке «Основное».';
+  'PDF, DOC, DOCX, XLSX, PPTX, JPEG, PNG, WEBP — до 100 МБ. Файлы обсуждения добавляйте в чате на вкладке «Основное».';
 
 type DocumentFilesSectionProps = {
   documentId: number;
@@ -208,8 +208,8 @@ export function DocumentFilesSection({
         toast.error('Файл слишком большой', {
           description:
             oversizedFiles.length === 1
-              ? `${names} больше 10 МБ. Загрузка отменена.`
-              : `${names} больше 10 МБ. Загрузка всех файлов отменена.`,
+              ? `${names} больше 100 МБ. Загрузка отменена.`
+              : `${names} больше 100 МБ. Загрузка всех файлов отменена.`,
         });
         return;
       }

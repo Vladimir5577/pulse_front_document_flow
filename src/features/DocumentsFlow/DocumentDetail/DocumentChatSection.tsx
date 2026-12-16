@@ -188,10 +188,7 @@ export function DocumentChatSection({
     if (oversized.length > 0) {
       const names = oversized.map((file) => `«${file.name}»`).join(', ');
       toast.error('Файл слишком большой', {
-        description:
-          oversized.length === 1
-            ? `${names} больше 25 МБ.`
-            : `${names} больше 25 МБ.`,
+        description: `${names} больше 100 МБ.`,
       });
       return;
     }
@@ -424,7 +421,7 @@ export function DocumentChatSection({
                   </ButtonIcon>
                 </div>
               </div>
-              <p className="text-muted px-1 text-[11px]">до 25 МБ на файл · Enter — отправить</p>
+              <p className="text-muted px-1 text-[11px]">до 100 МБ на файл · Enter — отправить</p>
               <FileGroupPickerDialog
                 isOpen={portalPickerOpen}
                 onOpenChange={setPortalPickerOpen}

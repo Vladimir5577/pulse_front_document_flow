@@ -41,13 +41,14 @@ import {
 } from './fileGroupAccessNotice';
 import {
   GROUP_ROOT_KEY,
-  MAX_FILE_BYTES,
   buildFolderTrail,
   buildNewFolderPromptOptions,
   folderIdFromKey,
   folderKey,
   formatItemsSubject,
   hasSiblingFolderDuplicate,
+  isExcalidrawFile,
+  maxFileBytesFor,
   prepareTransferIds,
   type FileGroupTreeNode,
 } from './fileGroupUtils';
@@ -406,9 +407,25 @@ export function useFileGroupCatalog({ groupId, basePath }: UseFileGroupCatalogOp
   const uploadFiles = useCallback(
     async (files: File[]) => {
       if (groupId == null) return;
-      const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
-      if (accepted.length < files.length) {
-        toast.error('Файл больше 10 МБ', { description: 'Такие файлы каталог не примет.' });
+      const accepted: File[] = [];
+      let rejectedRegular = 0;
+      let rejectedExcalidraw = 0;
+      for (const file of files) {
+        if (file.size <= maxFileBytesFor(file.name)) {
+          accepted.push(file);
+        } else if (isExcalidrawFile(file.name)) {
+          rejectedExcalidraw += 1;
+        } else {
+          rejectedRegular += 1;
+        }
+      }
+      if (rejectedRegular > 0) {
+        toast.error('Файл больше 100 МБ', { description: 'Такие файлы каталог не примет.' });
+      }
+      if (rejectedExcalidraw > 0) {
+        toast.error('Схема больше 10 МБ', {
+          description: 'Файлы .excalidraw каталог принимает размером до 10 МБ.',
+        });
       }
       if (accepted.length === 0) return;
       let remaining = accepted.length;
