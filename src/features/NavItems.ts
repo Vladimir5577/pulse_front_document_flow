@@ -79,7 +79,7 @@ export const NAV_DIRECTORY_GROUP: NavGroup = {
 export const NAV_ANALYTICS_GROUP: NavGroup = {
   id: 'analytics',
   label: 'Аналитика',
-  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
+  requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_CLIENTS_DEPARTMENT', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
   items: [
     {
       href: '/analytics-summary', icon: ChartColumn, label: 'Рейтинг филиалов',
@@ -109,7 +109,7 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
     },
     {
       href: '/analytics-reports', icon: CopyTransparent, label: 'Отчеты',
-      requiredRoles: ['ROLE_ADMIN']
+      requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_CLIENTS_DEPARTMENT', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
       href: '/analytics-tko', icon: CopyTransparent, label: 'Аналитика ТКО',

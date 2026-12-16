@@ -1,0 +1,126 @@
+import { apiFetch, isApiError } from '@/lib/api';
+import { downloadAuthedFile } from '@/lib/download';
+import { i18n } from '@/localization';
+import { store } from '@/redux/store';
+import type {
+  AnalyticsAvailableBoardsApiResponse,
+  AnalyticsMetricNoteNode,
+  AnalyticsReportChangePeriodApiResponse,
+  AnalyticsReportConfirmApiResponse,
+  AnalyticsReportCreateApiResponse,
+  AnalyticsReportDeleteApiResponse,
+  AnalyticsReportDetailApiResponse,
+  AnalyticsReportListFilters,
+  AnalyticsReportsListApiResponse,
+  AnalyticsReportTemplateApiResponse,
+  AnalyticsReportUpdateApiResponse,
+} from '@/types/features/analyticsReports';
+
+const BASE = '/spa/api/analytics/reports';
+
+function reportRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const accessToken = store.getState().auth.accessToken;
+  const headers: Record<string, string> = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+  if (init?.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  return apiFetch<T>(`${BASE}${path}`, {
+    method: init?.method ?? 'GET',
+    credentials: 'include',
+    headers,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+  });
+}
+
+export function formatReportApiError(error: unknown, fallback: string): string {
+  if (isApiError(error)) {
+    const translated = error.message ? i18n(error.message) : '';
+    return translated || fallback;
+  }
+  if (error instanceof Error && error.message) {
+    return i18n(error.message);
+  }
+  return fallback;
+}
+
+export function fetchAnalyticsReportsListApi(
+  page: number,
+  pageSize: number,
+  filters: AnalyticsReportListFilters,
+): Promise<AnalyticsReportsListApiResponse> {
+  const query = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (filters.boardId !== null) query.set('board_id', String(filters.boardId));
+  if (filters.organizationId !== null) query.set('organization_id', String(filters.organizationId));
+  if (filters.status) query.set('status', filters.status);
+
+  return reportRequest<AnalyticsReportsListApiResponse>(`?${query.toString()}`);
+}
+
+export function fetchAnalyticsAvailableBoardsApi(): Promise<AnalyticsAvailableBoardsApiResponse> {
+  return reportRequest<AnalyticsAvailableBoardsApiResponse>('/available-boards');
+}
+
+export function fetchAnalyticsReportTemplate(
+  boardId: number,
+): Promise<AnalyticsReportTemplateApiResponse> {
+  return reportRequest<AnalyticsReportTemplateApiResponse>(`/boards/${boardId}/template`);
+}
+
+export function createAnalyticsReport(payload: {
+  boardId: number;
+  values: Record<string, string>;
+  notes: Record<string, AnalyticsMetricNoteNode[]>;
+}): Promise<AnalyticsReportCreateApiResponse> {
+  return reportRequest<AnalyticsReportCreateApiResponse>('', { method: 'POST', body: payload });
+}
+
+export function fetchAnalyticsReportDetail(
+  id: number,
+  includePeriods = false,
+): Promise<AnalyticsReportDetailApiResponse> {
+  return reportRequest<AnalyticsReportDetailApiResponse>(
+    `/${id}${includePeriods ? '?include_periods=1' : ''}`,
+  );
+}
+
+export function updateAnalyticsReport(
+  id: number,
+  payload: {
+    values: Record<string, string>;
+    notes: Record<string, AnalyticsMetricNoteNode[]>;
+  },
+): Promise<AnalyticsReportUpdateApiResponse> {
+  return reportRequest<AnalyticsReportUpdateApiResponse>(`/${id}`, {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export function changeAnalyticsReportPeriod(
+  id: number,
+  periodId: number,
+): Promise<AnalyticsReportChangePeriodApiResponse> {
+  return reportRequest<AnalyticsReportChangePeriodApiResponse>(`/${id}/period`, {
+    method: 'PATCH',
+    body: { periodId },
+  });
+}
+
+export function confirmAnalyticsReportApi(id: number): Promise<AnalyticsReportConfirmApiResponse> {
+  return reportRequest<AnalyticsReportConfirmApiResponse>(`/${id}/confirm`, { method: 'POST' });
+}
+
+export function deleteAnalyticsReportApi(id: number): Promise<AnalyticsReportDeleteApiResponse> {
+  return reportRequest<AnalyticsReportDeleteApiResponse>(`/${id}`, { method: 'DELETE' });
+}
+
+export function exportAnalyticsReportExcel(id: number): Promise<void> {
+  return downloadAuthedFile(`${BASE}/${id}/export-excel`, `report_${id}.xlsx`);
+}

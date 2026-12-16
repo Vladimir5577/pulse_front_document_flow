@@ -1,65 +1,116 @@
-import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
-import { apiFetch } from '@/lib/api';
-import type {
-  AnalyticsReportsListApiResponse,
-  AnalyticsReportTypeValue,
-} from '@/types/features/analyticsReports';
+import {
+  confirmAnalyticsReportApi,
+  deleteAnalyticsReportApi,
+  fetchAnalyticsAvailableBoardsApi,
+  fetchAnalyticsReportsListApi,
+  formatReportApiError,
+} from '@/features/Analytics/AnalyticsReports/analyticsReportsApi';
+import type { AnalyticsReportListFilters } from '@/types/features/analyticsReports';
+
 import type { AppDispatch, RootState } from '../store';
 import {
+  availableBoardsFetch,
+  availableBoardsFetched,
+  availableBoardsFetchError,
+  reportActionEnd,
+  reportActionStart,
+  reportListItemUpdated,
   reportsListFetch,
   reportsListFetched,
   reportsListFetchError,
+  setReportsPage,
 } from './analyticsReportsSlice';
 
 export interface FetchAnalyticsReportsListParams {
-  orgId?: number;
-  type?: AnalyticsReportTypeValue;
   page?: number;
   pageSize?: number;
+  filters?: Partial<AnalyticsReportListFilters>;
 }
 
-const DEFAULT_ORG_ID = 0;
-
-export const fetchAnalyticsReportsListData = (params: FetchAnalyticsReportsListParams = {}) =>
+export const fetchAnalyticsReportsList = (params: FetchAnalyticsReportsListParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(reportsListFetch());
 
       const state = getState().analyticsReports;
-      const type = params.type ?? state.reportType;
-      const page = params.page ?? state.page ?? DEFAULT_PAGE;
-      const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
-      const orgId = params.orgId ?? DEFAULT_ORG_ID;
-      const accessToken = getState().auth.accessToken;
-      const query = new URLSearchParams({
-        org_id: String(orgId),
-        page: String(page),
-        per_page: String(pageSize),
-      });
+      const page = params.page ?? state.page;
+      const pageSize = params.pageSize ?? state.pageSize;
+      const filters: AnalyticsReportListFilters = {
+        ...state.filters,
+        ...params.filters,
+      };
 
-      const responseData = await apiFetch<AnalyticsReportsListApiResponse>(
-        `/spa/api/analytics/${type}/reports/list?${query.toString()}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
+      const responseData = await fetchAnalyticsReportsListApi(page, pageSize, filters);
 
       dispatch(
         reportsListFetched({
           response: responseData,
-          page,
+          page: responseData.pagination.current_page,
           pageSize,
         }),
       );
       return responseData;
     } catch (e: unknown) {
-      if (e instanceof Error) {
-        dispatch(reportsListFetchError(e.message));
-      } else {
-        dispatch(reportsListFetchError('An unknown error occurred'));
-      }
+      dispatch(
+        reportsListFetchError(formatReportApiError(e, 'Не удалось загрузить список отчётов')),
+      );
       throw e;
+    }
+  };
+
+export const fetchAnalyticsAvailableBoards = () =>
+  async (dispatch: AppDispatch) => {
+    try {
+      dispatch(availableBoardsFetch());
+      const responseData = await fetchAnalyticsAvailableBoardsApi();
+      dispatch(availableBoardsFetched(responseData.items));
+      return responseData.items;
+    } catch (e: unknown) {
+      dispatch(
+        availableBoardsFetchError(
+          formatReportApiError(e, 'Не удалось загрузить список доступных досок'),
+        ),
+      );
+      throw e;
+    }
+  };
+
+async function reloadListAfterItemRemoval(
+  dispatch: AppDispatch,
+  getState: () => RootState,
+): Promise<void> {
+  const state = getState().analyticsReports;
+  if (state.items.length === 1 && state.page > 1) {
+    dispatch(setReportsPage(state.page - 1));
+  } else {
+    await dispatch(fetchAnalyticsReportsList({ page: state.page }));
+  }
+}
+
+export const confirmAnalyticsReport = (id: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(reportActionStart(id));
+    try {
+      const responseData = await confirmAnalyticsReportApi(id);
+      if (getState().analyticsReports.filters.status === 'draft') {
+        await reloadListAfterItemRemoval(dispatch, getState);
+      } else {
+        dispatch(reportListItemUpdated(responseData.report));
+      }
+      return responseData;
+    } finally {
+      dispatch(reportActionEnd(id));
+    }
+  };
+
+export const deleteAnalyticsReport = (id: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(reportActionStart(id));
+    try {
+      const responseData = await deleteAnalyticsReportApi(id);
+      await reloadListAfterItemRemoval(dispatch, getState);
+      return responseData;
+    } finally {
+      dispatch(reportActionEnd(id));
     }
   };
