@@ -20,11 +20,6 @@ export interface AnalyticsReportBoardInfo {
   periodTypeLabel: string;
 }
 
-export interface AnalyticsReportOrganizationInfo {
-  id: number;
-  name: string;
-}
-
 export interface AnalyticsReportPeriod {
   id: number;
   humanLabel: string;
@@ -45,7 +40,6 @@ export interface AnalyticsReportUserInfo {
 export interface AnalyticsReportListItem {
   id: number;
   board: AnalyticsReportBoardInfo | null;
-  organization: AnalyticsReportOrganizationInfo | null;
   period: AnalyticsReportPeriod | null;
   versionNumber: number | null;
   status: AnalyticsReportStatus;
@@ -73,17 +67,14 @@ export interface AnalyticsReportFilterOption {
 
 export interface AnalyticsReportListFilterOptions {
   boards: AnalyticsReportFilterOption[];
-  organizations: AnalyticsReportFilterOption[];
 }
 
 export interface AnalyticsReportListFilters {
   boardId: number | null;
-  organizationId: number | null;
   status: AnalyticsReportStatus | '';
 }
 
 export interface AnalyticsReportsListApiResponse {
-  hasOrganization: boolean;
   items: AnalyticsReportListItem[];
   pagination: AnalyticsReportListPagination;
   filters: AnalyticsReportListFilterOptions;
@@ -93,9 +84,6 @@ export interface AnalyticsAvailableBoardItem {
   id: number;
   boardId: number;
   boardName: string;
-  organizationId: number;
-  organizationName: string;
-  isRequired: boolean;
   versionNumber: number;
   periodType: string;
   periodTypeLabel: string;
@@ -127,7 +115,6 @@ export interface AnalyticsReportTemplateApiResponse {
     id: number;
     versionNumber: number;
   };
-  ownerOrganization: AnalyticsReportOrganizationInfo;
   currentPeriod: AnalyticsReportPeriod | null;
   currentPeriodLabel: string;
   metrics: AnalyticsReportMetricItem[];
@@ -140,7 +127,6 @@ export interface AnalyticsReportDetailApiResponse {
     id: number;
     versionNumber: number;
   } | null;
-  organization: AnalyticsReportOrganizationInfo | null;
   period: AnalyticsReportPeriod | null;
   status: AnalyticsReportStatus;
   createdBy: AnalyticsReportUserInfo | null;
@@ -165,13 +151,11 @@ export interface AnalyticsReportCreateApiResponse {
 
 export interface AnalyticsReportUpdateApiResponse {
   report: AnalyticsReportListItem;
-  recalculated: boolean;
 }
 
 export interface AnalyticsReportChangePeriodApiResponse {
   period: AnalyticsReportPeriod;
   availablePeriods: AnalyticsReportAvailablePeriod[];
-  recalculated: boolean;
 }
 
 export interface AnalyticsReportConfirmApiResponse {
@@ -180,11 +164,9 @@ export interface AnalyticsReportConfirmApiResponse {
 
 export interface AnalyticsReportDeleteApiResponse {
   deleted: boolean;
-  recalculated: boolean;
 }
 
 export interface AnalyticsReportsState {
-  hasOrganization: boolean;
   items: AnalyticsReportListItem[];
   pagination: AnalyticsReportListPagination;
   filterOptions: AnalyticsReportListFilterOptions;

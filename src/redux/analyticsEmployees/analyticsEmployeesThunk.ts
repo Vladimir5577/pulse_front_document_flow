@@ -8,27 +8,17 @@ import {
 } from './analyticsEmployeesSlice';
 
 interface EmployeesDashboardParams {
-  orgId?: number;
-  scale?: string;
   limit?: number;
   offset?: number;
 }
-
-const DEFAULT_ORG_ID = 20;
-const DEFAULT_SCALE = 'week';
 
 export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(employeesDashboardDataFetch());
 
-      const orgId = params.orgId ?? DEFAULT_ORG_ID;
-      const scale = params.scale ?? DEFAULT_SCALE;
       const accessToken = getState().auth.accessToken;
-      const query = new URLSearchParams({
-        org_id: String(orgId),
-        scale,
-      });
+      const query = new URLSearchParams();
 
       if (params.limit !== undefined) {
         query.set('limit', String(params.limit));
@@ -37,8 +27,9 @@ export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {
         query.set('offset', String(params.offset));
       }
 
+      const qs = query.toString();
       const responseData = await apiFetch<AnalyticsHrReportsApiResponse>(
-        `/spa/api/analytics/hr/reports?${query.toString()}`,
+        `/spa/api/analytics/hr/reports${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',

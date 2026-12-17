@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Chip, Modal, Spinner } from '@heroui/react';
+import { Button, Modal, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -54,7 +54,7 @@ export function SelectBoardModal({ isOpen, onOpenChange }: SelectBoardModalProps
               </p>
             ) : availableBoards.length === 0 ? (
               <p className="text-muted py-4 text-sm">
-                Вам не назначено ни одной доски с активной версией. Обратитесь к администратору.
+                Нет доступных досок с активной версией. Обратитесь к администратору.
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -65,17 +65,7 @@ export function SelectBoardModal({ isOpen, onOpenChange }: SelectBoardModalProps
                     onClick={() => handleSelectBoard(board.boardId)}
                     className="border-border bg-surface hover:border-accent hover:bg-accent-soft/40 flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-left transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold leading-snug">{board.boardName}</span>
-                      {board.isRequired ? (
-                        <Chip size="sm" color="warning" variant="soft" className="shrink-0">
-                          <Chip.Label>Обязательная</Chip.Label>
-                        </Chip>
-                      ) : null}
-                    </div>
-                    <div className="text-muted text-xs">
-                      Назначена: {board.organizationName}
-                    </div>
+                    <span className="font-semibold leading-snug">{board.boardName}</span>
                     <div className="text-muted flex items-center gap-2 text-xs">
                       <span>v{board.versionNumber}</span>
                       <span>·</span>

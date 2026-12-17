@@ -8,6 +8,7 @@ import analyticsTkoSlice from '@/redux/analyticsTko/analyticsTkoSlice';
 import analyticsTransportSlice from '@/redux/analyticsTransport/analyticsTransportSlice';
 import analyticsClientsDepartmentSlice from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentSlice';
 import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlice';
+import analyticsSettingsSlice from '@/redux/analyticsSettings/analyticsSettingsSlice';
 import analyticsFiltersSlice from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
 import usersSlice from '@/redux/users/usersSlice';
@@ -42,6 +43,7 @@ const appReducer = combineReducers({
   analyticsTransport: analyticsTransportSlice,
   analyticsClientsDepartment: analyticsClientsDepartmentSlice,
   analyticsReports: analyticsReportsSlice,
+  analyticsSettings: analyticsSettingsSlice,
   analyticsFilters: analyticsFiltersSlice,
   organizations: organizationsSlice,
   users: usersSlice,

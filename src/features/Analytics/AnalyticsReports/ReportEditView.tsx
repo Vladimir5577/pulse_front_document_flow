@@ -101,7 +101,7 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
     const accepted = await confirm({
       title: 'Изменить период отчёта?',
       message: isConfirmed
-        ? 'Отчёт подтверждён — смена периода вызовет пересчёт агрегированной аналитики.'
+        ? 'Отчёт подтверждён — период будет обновлён в аналитике.'
         : 'Период отчёта будет обновлён без потери введённых значений в форме.',
       confirmLabel: 'Изменить период',
     });
@@ -120,11 +120,7 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
           : prev,
       );
       setSelectedPeriodId(String(result.period.id));
-      toast.success(
-        result.recalculated
-          ? 'Период изменён, агрегированная аналитика пересчитана.'
-          : 'Период изменён.',
-      );
+      toast.success('Период изменён.');
     } catch {
       // Ошибка показана в apiFetch
     } finally {
@@ -136,15 +132,16 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
     event.preventDefault();
     if (!report || !report.canEdit || saving) return;
 
+    const wasConfirmed = report.status === 'confirmed';
     setSaving(true);
     try {
-      const result = await updateAnalyticsReport(report.id, {
+      await updateAnalyticsReport(report.id, {
         values,
         notes: serializeAllNotes(notes),
       });
       toast.success(
-        result.recalculated
-          ? 'Отчёт сохранён как черновик, агрегированная аналитика пересчитана.'
+        wasConfirmed
+          ? 'Отчёт сохранён как черновик.'
           : 'Значения сохранены.',
       );
       router.push('/analytics-reports');
@@ -183,7 +180,6 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
             <Widget.Description>
               {report.board?.name ?? '—'} — {report.period?.displayLabel ?? '—'}
               {report.boardVersion ? ` (v${report.boardVersion.versionNumber})` : ''}
-              {report.organization ? ` · ${report.organization.name}` : ''}
             </Widget.Description>
           </div>
 
@@ -205,7 +201,7 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
             <TriangleExclamation className="text-warning mt-0.5 size-4 shrink-0" />
             <span>
               Отчёт подтверждён. После сохранения изменений он будет переведён обратно в статус
-              «Черновик», а агрегированная аналитика пересчитана.
+              «Черновик».
             </span>
           </div>
         ) : null}
@@ -252,12 +248,6 @@ export function ReportEditView({ reportId }: ReportEditViewProps) {
             >
               {changingPeriod ? 'Изменение...' : 'Изменить период'}
             </Button>
-
-            {report.status === 'confirmed' ? (
-              <p className="text-muted text-xs">
-                Отчёт подтверждён — после смены периода агрегаты пересчитаются.
-              </p>
-            ) : null}
           </div>
         ) : null}
 

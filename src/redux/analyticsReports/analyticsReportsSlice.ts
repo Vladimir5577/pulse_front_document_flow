@@ -12,7 +12,6 @@ import type {
 const DEFAULT_REPORTS_PAGE_SIZE = 20;
 
 const initialState: AnalyticsReportsState = {
-  hasOrganization: true,
   items: [],
   pagination: {
     current_page: DEFAULT_PAGE,
@@ -22,11 +21,9 @@ const initialState: AnalyticsReportsState = {
   },
   filterOptions: {
     boards: [],
-    organizations: [],
   },
   filters: {
     boardId: null,
-    organizationId: null,
     status: '',
   },
   page: DEFAULT_PAGE,
@@ -56,7 +53,6 @@ const analyticsReportsSlice = createSlice({
     resetReportsFilters: (state) => {
       state.filters = {
         boardId: null,
-        organizationId: null,
         status: '',
       };
       state.page = DEFAULT_PAGE;
@@ -74,7 +70,6 @@ const analyticsReportsSlice = createSlice({
       }>,
     ) => {
       state.loading = false;
-      state.hasOrganization = action.payload.response.hasOrganization;
       state.items = action.payload.response.items;
       state.pagination = action.payload.response.pagination;
       state.filterOptions = action.payload.response.filters;

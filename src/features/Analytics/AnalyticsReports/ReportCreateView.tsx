@@ -119,8 +119,6 @@ export function ReportCreateView({ boardId }: ReportCreateViewProps) {
         </Widget.Header>
 
         <div className="text-muted mb-4 text-sm">
-          Организация отчёта:{' '}
-          <strong className="text-foreground">{template.ownerOrganization.name}</strong>.{' '}
           Период отчёта:{' '}
           {template.currentPeriod ? (
             <strong className="text-foreground">{template.currentPeriod.displayLabel}</strong>

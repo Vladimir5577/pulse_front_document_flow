@@ -4,27 +4,17 @@ import type { AppDispatch, RootState } from '../store';
 import { dashboardDataFetch, dashboardDataFetched, dashboardDataFetchError } from './analyticsSlice';
 
 interface DashboardDataParams {
-  orgId?: number;
-  scale?: string;
   limit?: number;
   offset?: number;
 }
-
-const DEFAULT_ORG_ID = 20;
-const DEFAULT_SCALE = 'week';
 
 export const fetchDashboardData = (params: DashboardDataParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(dashboardDataFetch());
 
-      const orgId = params.orgId ?? DEFAULT_ORG_ID;
-      const scale = params.scale ?? DEFAULT_SCALE;
       const accessToken = getState().auth.accessToken;
-      const query = new URLSearchParams({
-        org_id: String(orgId),
-        scale,
-      });
+      const query = new URLSearchParams();
 
       if (params.limit !== undefined) {
         query.set('limit', String(params.limit));
@@ -33,8 +23,9 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
         query.set('offset', String(params.offset));
       }
 
+      const qs = query.toString();
       const responseData = await apiFetch<FinanceReportsApiResponse>(
-        `/spa/api/analytics/finance/reports?${query.toString()}`,
+        `/spa/api/analytics/finance/reports${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',

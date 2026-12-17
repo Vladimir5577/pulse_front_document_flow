@@ -57,7 +57,6 @@ export function fetchAnalyticsReportsListApi(
     page_size: String(pageSize),
   });
   if (filters.boardId !== null) query.set('board_id', String(filters.boardId));
-  if (filters.organizationId !== null) query.set('organization_id', String(filters.organizationId));
   if (filters.status) query.set('status', filters.status);
 
   return reportRequest<AnalyticsReportsListApiResponse>(`?${query.toString()}`);

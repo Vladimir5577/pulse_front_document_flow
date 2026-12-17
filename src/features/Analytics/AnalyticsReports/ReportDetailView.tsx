@@ -85,7 +85,7 @@ export function ReportDetailView({ reportId }: ReportDetailViewProps) {
 
     const accepted = await confirm({
       title: `Подтвердить отчёт #${report.id}?`,
-      message: 'После подтверждения данные отчёта попадут в агрегированную аналитику.',
+      message: 'После подтверждения данные отчёта попадут в аналитику.',
       confirmLabel: 'Подтвердить',
     });
     if (!accepted) return;
@@ -167,10 +167,6 @@ export function ReportDetailView({ reportId }: ReportDetailViewProps) {
         </Widget.Header>
 
         <div className="text-muted mb-4 flex flex-wrap gap-x-6 gap-y-1 text-xs">
-          <span>
-            Организация:{' '}
-            <strong className="text-foreground">{report.organization?.name ?? '—'}</strong>
-          </span>
           <span>
             Создал: <strong className="text-foreground">{report.createdBy?.fullName ?? '—'}</strong>
           </span>

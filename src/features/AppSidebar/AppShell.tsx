@@ -52,6 +52,8 @@ export function AppShell({ basePath = '', children }: AppShellProps) {
     if (relative.startsWith('/notifications')) return 'Уведомления';
     if (relative.startsWith('/tasks') || relative.startsWith('/my')) return 'Задачи';
     if (relative.startsWith('/purchases/approved-contracts')) return 'Закупки: Подтвержденные договоры';
+    if (relative.startsWith('/analytics-settings/metrics')) return 'Метрики аналитики';
+    if (relative.startsWith('/analytics-settings/boards')) return 'Доски аналитики';
 
     const mainRoutePath = '/' + relative.split('/')[1];
 

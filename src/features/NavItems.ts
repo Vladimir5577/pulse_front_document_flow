@@ -46,6 +46,13 @@ export type NavGroup = {
     readonly ariaLabel: string;
     readonly tooltip: string;
   };
+  /** Меню «⋮» в заголовке группы для второстепенных / админских разделов. */
+  readonly headerMenu?: {
+    readonly ariaLabel: string;
+    readonly tooltip: string;
+    readonly requiredRoles?: readonly string[];
+    readonly items: readonly NavItem[];
+  };
 };
 /** Документооборот, Входящие документы, Исходящие документы. */
 export const NAV_DOCUMENTFLOW_GROUP: NavGroup = {
@@ -80,6 +87,15 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
   id: 'analytics',
   label: 'Аналитика',
   requiredRoles: ['ROLE_FINANCE', 'ROLE_HR', 'ROLE_CITIZEN_APPEAL', 'ROLE_CLIENTS_DEPARTMENT', 'ROLE_TKO', 'ROLE_MECHANIC', 'ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN'],
+  headerMenu: {
+    ariaLabel: 'Настройки аналитики',
+    tooltip: 'Настройки аналитики',
+    requiredRoles: ['ROLE_ADMIN'],
+    items: [
+      { href: '/analytics-settings/metrics', icon: ChartColumn, label: 'Метрики', requiredRoles: ['ROLE_ADMIN'] },
+      { href: '/analytics-settings/boards', icon: ListCheck, label: 'Доски', requiredRoles: ['ROLE_ADMIN'] },
+    ],
+  },
   items: [
     {
       href: '/analytics-summary', icon: ChartColumn, label: 'Рейтинг филиалов',

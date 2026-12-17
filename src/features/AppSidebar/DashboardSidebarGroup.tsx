@@ -1,11 +1,12 @@
 'use client';
 
-import { Button, Tooltip } from '@heroui/react';
+import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
 import { Sidebar, useSidebar } from '@heroui-pro/react';
-import { Plus, ChevronDown } from '@gravity-ui/icons';
+import { Plus, ChevronDown, EllipsisVertical } from '@gravity-ui/icons';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
+import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
 import type { NavGroup } from '../NavItems';
@@ -34,6 +35,20 @@ export function DashboardSidebarGroup({
     (item) => !item.requiredRoles || item.requiredRoles.some((role) => userRoles.includes(role)),
   );
   const headerAction = group.headerAction;
+  const headerMenu = group.headerMenu;
+  const canShowHeaderMenu =
+    Boolean(headerMenu) &&
+    (!headerMenu?.requiredRoles ||
+      headerMenu.requiredRoles.some((role) => userRoles.includes(role)));
+  const visibleHeaderMenuItems = canShowHeaderMenu
+    ? (headerMenu?.items.filter(
+      (item) => !item.requiredRoles || item.requiredRoles.some((role) => userRoles.includes(role)),
+    ) ?? [])
+    : [];
+  const isHeaderMenuActive = visibleHeaderMenuItems.some((item) => {
+    const fullHref = basePath + item.href;
+    return pathname === fullHref || pathname.startsWith(`${fullHref}/`);
+  });
 
   const [isExpanded, setIsExpanded] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
@@ -76,6 +91,16 @@ export function DashboardSidebarGroup({
     router.push(basePath + headerAction.href);
   }, [basePath, headerAction, isMobile, router, setMobileOpen]);
 
+  const handleHeaderMenuAction = useCallback(
+    (href: string) => {
+      if (isMobile) {
+        setMobileOpen(false);
+      }
+      router.push(basePath + href);
+    },
+    [basePath, isMobile, router, setMobileOpen],
+  );
+
   if (!isMounted) {
     return null;
   }
@@ -110,6 +135,55 @@ export function DashboardSidebarGroup({
                 </Button>
                 <Tooltip.Content>{headerAction.tooltip}</Tooltip.Content>
               </Tooltip>
+            </div>
+          ) : null}
+          {headerMenu && visibleHeaderMenuItems.length > 0 ? (
+            <div
+              className="shrink-0"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Dropdown>
+                <Tooltip delay={200}>
+                  <Button
+                    isIconOnly
+                    aria-label={headerMenu.ariaLabel}
+                    className={cn(
+                      'sidebar-group-heading__action max-h-[25px] max-w-[25px]',
+                      isHeaderMenuActive && 'bg-accent-soft !text-accent',
+                    )}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    <EllipsisVertical className="size-4" />
+                  </Button>
+                  <Tooltip.Content>{headerMenu.tooltip}</Tooltip.Content>
+                </Tooltip>
+                <Dropdown.Popover className="min-w-[210px]" placement="bottom end">
+                  <Dropdown.Menu
+                    aria-label={headerMenu.ariaLabel}
+                    onAction={(key) => handleHeaderMenuAction(String(key))}
+                  >
+                    {visibleHeaderMenuItems.map((menuItem) => {
+                      const Icon = menuItem.icon;
+                      const fullHref = basePath + menuItem.href;
+                      const isActive =
+                        pathname === fullHref || pathname.startsWith(`${fullHref}/`);
+
+                      return (
+                        <Dropdown.Item
+                          key={menuItem.href}
+                          id={menuItem.href}
+                          textValue={menuItem.label}
+                          className={isActive ? 'text-accent font-medium' : undefined}
+                        >
+                          {Icon ? <Icon className="size-4 shrink-0" /> : null}
+                          <Label>{menuItem.label}</Label>
+                        </Dropdown.Item>
+                      );
+                    })}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
             </div>
           ) : null}
         </Sidebar.GroupLabel>

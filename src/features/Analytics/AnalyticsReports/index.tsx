@@ -96,7 +96,6 @@ export default function AnalyticsReports() {
   const [boardModalOpen, setBoardModalOpen] = useState(false);
 
   const {
-    hasOrganization,
     items,
     pagination,
     filterOptions,
@@ -112,14 +111,13 @@ export default function AnalyticsReports() {
     void dispatch(fetchAnalyticsReportsList({ page, pageSize, filters }));
   }, [dispatch, page, pageSize, filters]);
 
-  const hasActiveFilters =
-    filters.boardId !== null || filters.organizationId !== null || filters.status !== '';
+  const hasActiveFilters = filters.boardId !== null || filters.status !== '';
 
   const handleConfirmReport = useCallback(
     async (report: AnalyticsReportListItem) => {
       const accepted = await confirm({
         title: `Подтвердить отчёт #${report.id}?`,
-        message: 'После подтверждения данные отчёта попадут в агрегированную аналитику.',
+        message: 'После подтверждения данные отчёта попадут в аналитику.',
         confirmLabel: 'Подтвердить',
       });
       if (!accepted) return;
@@ -142,7 +140,7 @@ export default function AnalyticsReports() {
           ? `Удалить подтверждённый отчёт #${report.id}?`
           : `Удалить черновик отчёта #${report.id}?`,
         message: isConfirmed
-          ? 'Отчёт будет удалён без возможности восстановления, а агрегированная аналитика пересчитана.'
+          ? 'Подтверждённый отчёт будет удалён без возможности восстановления.'
           : 'Черновик отчёта будет удалён без возможности восстановления.',
         confirmLabel: 'Удалить',
         danger: true,
@@ -150,37 +148,14 @@ export default function AnalyticsReports() {
       if (!accepted) return;
 
       try {
-        const result = await dispatch(deleteAnalyticsReport(report.id));
-        toast.success(
-          result.recalculated
-            ? 'Отчёт удалён, агрегированная аналитика пересчитана.'
-            : 'Отчёт удалён.',
-        );
+        await dispatch(deleteAnalyticsReport(report.id));
+        toast.success('Отчёт удалён.');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
     [confirm, dispatch],
   );
-
-  if (!loading && !hasOrganization) {
-    return (
-      <div className="p-2 md:p-6">
-        <Widget className="w-full p-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold">Отчёты</h1>
-            <h2 className="mt-2 text-base font-medium">
-              Учётная запись не привязана к организации
-            </h2>
-            <p className="text-muted text-sm">
-              Для работы с отчётами вам необходимо быть привязанным к организации. Обратитесь к
-              администратору для назначения организации.
-            </p>
-          </div>
-        </Widget>
-      </div>
-    );
-  }
 
   const renderTableBody = () => {
     if (loading && items.length === 0) {
@@ -208,7 +183,6 @@ export default function AnalyticsReports() {
             ID
           </Table.Column>
           <Table.Column>Доска</Table.Column>
-          <Table.Column>Организация</Table.Column>
           <Table.Column>Период</Table.Column>
           <Table.Column className="w-20">Версия</Table.Column>
           <Table.Column>Статус</Table.Column>
@@ -235,9 +209,6 @@ export default function AnalyticsReports() {
                 </Table.Cell>
                 <Table.Cell>
                   <span className="text-sm font-medium">{report.board?.name ?? '—'}</span>
-                </Table.Cell>
-                <Table.Cell>
-                  <span className="text-sm">{report.organization?.name ?? '—'}</span>
                 </Table.Cell>
                 <Table.Cell>
                   <span className="text-sm whitespace-nowrap">
@@ -354,23 +325,6 @@ export default function AnalyticsReports() {
               options={filterOptions.boards}
               onChange={(raw) =>
                 dispatch(setReportsFilters({ boardId: raw ? Number(raw) : null }))
-              }
-            />
-          ) : null}
-
-          {filterOptions.organizations.length > 1 ? (
-            <FilterSelect
-              label="Организация"
-              allLabel="Все организации"
-              className="w-full sm:w-64"
-              value={
-                filters.organizationId !== null
-                  ? String(filters.organizationId)
-                  : FILTER_ALL_VALUE
-              }
-              options={filterOptions.organizations}
-              onChange={(raw) =>
-                dispatch(setReportsFilters({ organizationId: raw ? Number(raw) : null }))
               }
             />
           ) : null}
