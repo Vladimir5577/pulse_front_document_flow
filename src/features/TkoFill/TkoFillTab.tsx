@@ -9,7 +9,7 @@ import {
   FloppyDisk,
   GeoPolygons,
 } from '@gravity-ui/icons';
-import { Button, Chip, Skeleton, Tooltip } from '@heroui/react';
+import { Button, Chip, Skeleton } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { type ClipboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -17,13 +17,11 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { isApiError } from '@/lib/api';
-import { downloadAuthedFile } from '@/lib/download';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   fetchTkoFillWeek,
   fetchTkoMachineryVehicles,
-  savePolygonDefaultMachinery,
   saveTkoFillWeek,
 } from '@/redux/tkoFill/tkoFillThunk';
 import type {
@@ -34,13 +32,9 @@ import type {
 
 import { MACHINERY_AFTER_METRIC_KEY, TIMED_EVENT_METRIC_KEYS } from './constants';
 import { TimedEventModal } from './TimedEventModal';
+import { TkoExportModal } from './TkoExportModal';
 import { TkoPolygonSidebar } from './TkoPolygonSidebar';
-import {
-  buildTkoExportFilename,
-  buildTkoExportUrl,
-  parseClipboardGrid,
-  parseTkoNumber,
-} from './utils';
+import { parseClipboardGrid, parseTkoNumber } from './utils';
 import { WeekMachineryModal } from './WeekMachineryModal';
 
 type DraftGrid = Record<string, Record<string, string>>;
@@ -122,7 +116,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   const [machineryDraft, setMachineryDraft] = useState<DraftGrid>({});
   const [initialMachinerySnapshot, setInitialMachinerySnapshot] = useState<DraftGrid>({});
   const [errorCell, setErrorCell] = useState<ErrorCell | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   const [weekMachineryModalOpen, setWeekMachineryModalOpen] = useState(false);
   const [timedModal, setTimedModal] = useState<ActiveTimedModal | null>(null);
@@ -550,46 +544,11 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     tableRows,
   ]);
 
-  const handleExport = useCallback(async () => {
-    if (!fillData || fillData.selectedPolygonId === null || exporting) return;
-    setExporting(true);
-    try {
-      const url = buildTkoExportUrl({
-        level: 'day',
-        period: fillData.week,
-        polygonId: fillData.selectedPolygonId,
-      });
-      const filename = buildTkoExportFilename('day', fillData.week);
-      await downloadAuthedFile(url, filename);
-    } catch {
-      // apiFetch уже показал тост
-    } finally {
-      setExporting(false);
-    }
-  }, [exporting, fillData]);
-
   const polygons = fillData?.polygons ?? [];
   const selectedPolygonId = fillData?.selectedPolygonId ?? null;
-  const selectedPolygonName = polygons.find((p) => p.id === selectedPolygonId)?.name;
   const days = fillData?.days ?? [];
-
-  const handleSaveAsPolygonDefault = useCallback(
-    async (nextRows: TkoWeekMachineryRow[]) => {
-      if (selectedPolygonId === null) return;
-      await dispatch(
-        savePolygonDefaultMachinery(
-          selectedPolygonId,
-          nextRows.map((v) => v.id),
-        ),
-      );
-      toast.success(
-        selectedPolygonName
-          ? `Набор техники по умолчанию для «${selectedPolygonName}» сохранён`
-          : 'Набор техники по умолчанию для полигона сохранён',
-      );
-    },
-    [dispatch, selectedPolygonId, selectedPolygonName],
-  );
+  const defaultExportStartDate = days[0]?.date ?? fillData?.week ?? '';
+  const defaultExportEndDate = days[days.length - 1]?.date ?? '';
 
   const activeTimedValue = timedModal
     ? (draft[timedModal.date]?.[timedModal.metricKey] ?? '')
@@ -650,20 +609,16 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
               <Car className="size-4" />
               Виды техники
             </Button>
-            <Tooltip delay={300}>
-              <Button
-                isDisabled={selectedPolygonId === null || fillLoading || exporting}
-                isPending={exporting}
-                size="sm"
-                type="button"
-                variant="secondary"
-                onPress={() => void handleExport()}
-              >
-                <FileArrowDown className="size-4" />
-                Выгрузить в Excel
-              </Button>
-              <Tooltip.Content>Выгружаются сохранённые данные</Tooltip.Content>
-            </Tooltip>
+            <Button
+              isDisabled={fillLoading}
+              size="sm"
+              type="button"
+              variant="secondary"
+              onPress={() => setExportModalOpen(true)}
+            >
+              <FileArrowDown className="size-4" />
+              Выгрузить в Excel
+            </Button>
             <Button
               isDisabled={selectedPolygonId === null || fillLoading || fillSaving}
               isPending={fillSaving}
@@ -931,13 +886,19 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
         allVehicles={machineryVehicles}
         isOpen={weekMachineryModalOpen}
         loading={machineryVehiclesLoading}
-        polygonName={selectedPolygonName}
         selectedRows={machineryRows}
         subtitle={fillData?.weekLabel}
         vehicleIdsWithData={vehicleIdsWithData}
         onApply={handleApplyWeekMachinery}
         onClose={() => setWeekMachineryModalOpen(false)}
-        onSaveAsPolygonDefault={selectedPolygonId !== null ? handleSaveAsPolygonDefault : undefined}
+      />
+
+      <TkoExportModal
+        defaultEndDate={defaultExportEndDate}
+        defaultStartDate={defaultExportStartDate}
+        hasUnsavedChanges={isDirty}
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
       />
 
       <TimedEventModal

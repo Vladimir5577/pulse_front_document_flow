@@ -1,5 +1,4 @@
 export type TkoFillTabKey = 'fill' | 'machinery';
-export type TkoExportLevel = 'day';
 
 export interface TkoFillPolygon {
   id: number;

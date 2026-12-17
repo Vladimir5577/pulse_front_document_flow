@@ -1,5 +1,3 @@
-import type { TkoExportLevel } from '@/types/features/tkoFill';
-
 export interface TimedEventRow {
   text: string;
   from: string;
@@ -91,23 +89,47 @@ export function parseTkoNumber(raw: string): { valid: boolean; value: number | n
   return { valid: true, value: num };
 }
 
-export function buildTkoExportUrl(params: {
-  level: TkoExportLevel;
-  period: string;
-  polygonId?: number | null;
-}): string {
+export const TKO_EXPORT_MAX_DAYS = 31;
+
+/**
+ * Возвращает число календарных дней между `startDate` и `endDate` (`YYYY-MM-DD`) включительно.
+ * Возвращает `null`, если какая-либо из дат некорректна.
+ */
+export function countCalendarDaysInclusive(startDate: string, endDate: string): number | null {
+  const parseIso = (raw: string): number | null => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const ms = Date.UTC(year, month - 1, day);
+    const check = new Date(ms);
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() + 1 !== month ||
+      check.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return ms;
+  };
+
+  const startMs = parseIso(startDate);
+  const endMs = parseIso(endDate);
+  if (startMs === null || endMs === null) return null;
+  return Math.round((endMs - startMs) / 86_400_000) + 1;
+}
+
+export function buildTkoExportUrl(startDate: string, endDate: string): string {
   const query = new URLSearchParams({
-    level: params.level,
-    period: params.period,
+    startDate,
+    endDate,
   });
-  if (params.polygonId != null && params.polygonId > 0) {
-    query.set('polygon_id', String(params.polygonId));
-  }
   return `/spa/api/tko/analytics/export?${query.toString()}`;
 }
 
-export function buildTkoExportFilename(_level: TkoExportLevel, period: string): string {
-  return `tko_dni_${period}.xlsx`;
+export function buildTkoExportFilename(startDate: string, endDate: string): string {
+  return `tko_otchet_${startDate}_${endDate}.xlsx`;
 }
 
 /**

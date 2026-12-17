@@ -18,10 +18,8 @@ type WeekMachineryModalProps = {
   selectedRows: TkoWeekMachineryRow[];
   vehicleIdsWithData: ReadonlySet<number>;
   subtitle?: string;
-  polygonName?: string;
   onClose: () => void;
   onApply: (nextRows: TkoWeekMachineryRow[]) => void;
-  onSaveAsPolygonDefault?: (nextRows: TkoWeekMachineryRow[]) => Promise<void>;
 };
 
 type SortableSelectedRowProps = {
@@ -108,13 +106,10 @@ export function WeekMachineryModal({
   selectedRows,
   vehicleIdsWithData,
   subtitle,
-  polygonName,
   onClose,
   onApply,
-  onSaveAsPolygonDefault,
 }: WeekMachineryModalProps) {
   const [selected, setSelected] = useState<TkoWeekMachineryRow[]>([]);
-  const [savingDefault, setSavingDefault] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -188,25 +183,11 @@ export function WeekMachineryModal({
     onClose();
   }, [onApply, onClose, selected]);
 
-  const handleSaveDefault = useCallback(async () => {
-    if (!onSaveAsPolygonDefault || savingDefault) return;
-    setSavingDefault(true);
-    try {
-      await onSaveAsPolygonDefault(selected);
-      onApply(selected);
-      onClose();
-    } catch {
-      // apiFetch уже показал тост
-    } finally {
-      setSavingDefault(false);
-    }
-  }, [onApply, onClose, onSaveAsPolygonDefault, savingDefault, selected]);
-
   return (
     <Modal.Backdrop
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open && !savingDefault) onClose();
+        if (!open) onClose();
       }}
     >
       <Modal.Container placement="center" size="lg">
@@ -314,29 +295,13 @@ export function WeekMachineryModal({
             </p>
           </Modal.Body>
 
-          <Modal.Footer className="flex flex-wrap items-center justify-between gap-2">
-            {onSaveAsPolygonDefault ? (
-              <Button
-                isDisabled={savingDefault}
-                isPending={savingDefault}
-                size="sm"
-                type="button"
-                variant="secondary"
-                onPress={() => void handleSaveDefault()}
-              >
-                По умолчанию{polygonName ? ` для «${polygonName}»` : ' для полигона'}
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="flex items-center gap-2">
-              <Button isDisabled={savingDefault} type="button" variant="tertiary" onPress={onClose}>
-                Отмена
-              </Button>
-              <Button isDisabled={savingDefault} type="button" variant="primary" onPress={handleApply}>
-                Применить
-              </Button>
-            </div>
+          <Modal.Footer className="flex justify-end gap-2">
+            <Button type="button" variant="tertiary" onPress={onClose}>
+              Отмена
+            </Button>
+            <Button type="button" variant="primary" onPress={handleApply}>
+              Применить
+            </Button>
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

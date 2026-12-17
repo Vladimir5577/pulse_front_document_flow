@@ -229,6 +229,8 @@ export const spaApiErrorDictionary = {
     invalid_date_format: 'Некорректный формат даты (ожидается ГГГГ-ММ-ДД)',
     invalid_date_range: 'Дата начала не может быть позже даты окончания',
     period_too_long: 'Выбран слишком длинный период (максимум 84 дня)',
+    tko_export_period_too_long: 'Период выгрузки не может превышать 31 день',
+    tko_export_empty: 'За выбранный период нет заполненных данных',
     directory_service_unavailable: 'Сервис справочников временно недоступен',
     tko_vehicle_not_found: 'Автомобиль не найден',
     tko_vehicle_license_required: 'Укажите госномер автомобиля',
