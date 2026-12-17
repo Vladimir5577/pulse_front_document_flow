@@ -71,6 +71,7 @@ const kpiIcon = {
 
 const primaryTkoKpiKeys = new Set<string>([
   TkoRootMetricKey.TerminalVolume,
+  TkoRootMetricKey.MachineryWork,
   TkoRootMetricKey.FireCondition,
 ]);
 
