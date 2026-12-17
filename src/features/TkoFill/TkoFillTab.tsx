@@ -26,6 +26,7 @@ import {
 } from '@/redux/tkoFill/tkoFillThunk';
 import type {
   TkoDayReportResponse,
+  TkoFillDay,
   TkoFillMetric,
   TkoWeekMachineryRow,
 } from '@/types/features/tkoFill';
@@ -93,6 +94,31 @@ function machineryMetricId(vehicleId: number): string {
 
 function cellKey(date: string, metricKey: string): string {
   return `${date}:${metricKey}`;
+}
+
+const dayCreatorDateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatDayCreatorTitle(day: TkoFillDay): string | undefined {
+  const author = day.createdBy;
+  if (!author) return undefined;
+  const fullName = [author.lastname, author.firstname, author.patronymic]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const displayName = fullName || `#${author.id}`;
+  if (day.createdAt) {
+    const parsed = new Date(day.createdAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      return `Создал день: ${displayName} (${dayCreatorDateFormatter.format(parsed)})`;
+    }
+  }
+  return `Создал день: ${displayName}`;
 }
 
 export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
@@ -753,6 +779,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   )}
                                   inputMode="decimal"
                                   tabIndex={tabIndex}
+                                  title={formatDayCreatorTitle(day)}
                                   type="text"
                                   value={value}
                                   onChange={(e) =>
@@ -815,6 +842,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   className={cn(baseInputClass, 'min-w-[46px] text-right font-mono tabular-nums')}
                                   inputMode="decimal"
                                   tabIndex={tabIndex}
+                                  title={formatDayCreatorTitle(day)}
                                   type="text"
                                   value={value}
                                   onChange={(e) =>
@@ -829,6 +857,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                     aria-label={`${metric.label} — ${day.dow} ${day.short}`}
                                     className={baseInputClass}
                                     tabIndex={tabIndex}
+                                    title={formatDayCreatorTitle(day)}
                                     type="text"
                                     value={value}
                                     onChange={(e) =>
@@ -861,6 +890,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   aria-label={`${metric.label} — ${day.dow} ${day.short}`}
                                   className={cn(baseInputClass, 'min-w-[70px]')}
                                   tabIndex={tabIndex}
+                                  title={formatDayCreatorTitle(day)}
                                   type="text"
                                   value={value}
                                   onChange={(e) =>

@@ -47,12 +47,22 @@ export interface TkoWeekMachineryRow {
   sort_order: number;
 }
 
+export interface TkoFillAuthor {
+  id: number;
+  lastname: string | null;
+  firstname: string | null;
+  patronymic?: string | null;
+}
+
 export interface TkoFillDay {
   date: string;
   dow: string;
   short: string;
   values: Record<string, string>;
   machineryValues?: Record<string, string>;
+  createdBy?: TkoFillAuthor | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 /** Ответ `GET /spa/api/tko/analytics?polygon_id=&week=`. */
