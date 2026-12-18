@@ -1,4 +1,4 @@
-/** Тип аналитики для `GET /spa/api/analytics/<type>/reports/list` и фильтров дашбордов. */
+/** Тип аналитики для фильтров дашбордов. */
 export const AnalyticsReportType = {
   Summary: 'summary',
   Hr: 'hr',
