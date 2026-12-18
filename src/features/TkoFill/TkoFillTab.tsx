@@ -9,22 +9,25 @@ import {
   FloppyDisk,
   GeoPolygons,
 } from '@gravity-ui/icons';
-import { Button, Chip, Skeleton } from '@heroui/react';
+import { Button, buttonVariants, Chip, Skeleton, Tooltip } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   type ClipboardEvent,
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { Link as AriaLink } from 'react-aria-components/Link';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
+import { usePageLeaveUnsaved } from '@/hooks/usePageLeaveUnsaved';
 import { isApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -67,10 +70,6 @@ type FillTableRow =
   | { kind: 'metric'; metric: TkoFillMetric }
   | { kind: 'machinery'; vehicle: TkoWeekMachineryRow };
 
-type TkoFillTabProps = {
-  onDirtyChange?: (dirty: boolean) => void;
-};
-
 function buildSnapshot(data: TkoDayReportResponse): DraftGrid {
   const result: DraftGrid = {};
   for (const day of data.days) {
@@ -105,6 +104,59 @@ function cellKey(date: string, metricKey: string): string {
   return `${date}:${metricKey}`;
 }
 
+function parsePolygonId(raw: string | null): number | null {
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const num = Number(raw);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
+function WeekNavLink({
+  href,
+  isDisabled,
+  label,
+  onNavigate,
+  children,
+}: {
+  href: string | null;
+  isDisabled: boolean;
+  label: string;
+  onNavigate: (href: string) => void;
+  children: ReactNode;
+}) {
+  if (!href || isDisabled) {
+    return (
+      <ButtonIcon isDisabled label={label} size="sm" variant="secondary">
+        {children}
+      </ButtonIcon>
+    );
+  }
+
+  return (
+    <Tooltip delay={300}>
+      <AriaLink
+        aria-label={label}
+        className={buttonVariants({ isIconOnly: true, size: 'sm', variant: 'secondary' })}
+        href={href}
+        onClick={(event) => {
+          if (
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          ) {
+            event.preventDefault();
+            onNavigate(href);
+          }
+        }}
+      >
+        {children}
+      </AriaLink>
+      <Tooltip.Content>{label}</Tooltip.Content>
+    </Tooltip>
+  );
+}
+
 const dayCreatorDateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -130,7 +182,7 @@ function formatDayCreatorTitle(day: TkoFillDay): string | undefined {
   return `Создал день: ${displayName}`;
 }
 
-export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
+export function TkoFillTab() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -146,8 +198,9 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   } = useAppSelector((state) => state.tkoFill);
 
   const weekFromUrl = searchParams.get('week') ?? '';
+  const rawPolygonIdFromUrl = searchParams.get('polygon_id');
+  const polygonIdFromUrl = parsePolygonId(rawPolygonIdFromUrl);
 
-  const [requestedPolygonId, setRequestedPolygonId] = useState<number | null>(null);
   const [draft, setDraft] = useState<DraftGrid>({});
   const [initialSnapshot, setInitialSnapshot] = useState<DraftGrid>({});
   const [machineryRows, setMachineryRows] = useState<TkoWeekMachineryRow[]>([]);
@@ -163,21 +216,61 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
   const skipFetchRef = useRef<{ polygonId: number | null; week: string } | null>(null);
 
-  const replaceWeekInUrl = useCallback(
-    (week: string): boolean => {
-      if (!week) return false;
+  const syncUrlParams = useCallback(
+    (nextWeek: string, nextPolygonId: number | null): boolean => {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('week') === week) return false;
-      params.set('week', week);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      const expectedPolygonId = nextPolygonId !== null && nextPolygonId > 0 ? String(nextPolygonId) : null;
+      const weekChanged = Boolean(nextWeek) && params.get('week') !== nextWeek;
+      const polygonChanged = params.get('polygon_id') !== expectedPolygonId;
+      if (!weekChanged && !polygonChanged) return false;
+
+      if (nextWeek) {
+        params.set('week', nextWeek);
+      }
+      if (expectedPolygonId) {
+        params.set('polygon_id', expectedPolygonId);
+      } else {
+        params.delete('polygon_id');
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
       return true;
     },
     [pathname, router],
   );
 
+  const buildFillHref = useCallback(
+    (next: { week?: string; polygonId?: number | null }): string => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next.week !== undefined) {
+        if (next.week) {
+          params.set('week', next.week);
+        } else {
+          params.delete('week');
+        }
+      } else if (!params.get('week') && fillData?.week) {
+        params.set('week', fillData.week);
+      }
+
+      if (next.polygonId !== undefined) {
+        if (next.polygonId !== null && next.polygonId > 0) {
+          params.set('polygon_id', String(next.polygonId));
+        } else {
+          params.delete('polygon_id');
+        }
+      } else if (!params.get('polygon_id') && fillData?.selectedPolygonId) {
+        params.set('polygon_id', String(fillData.selectedPolygonId));
+      }
+
+      const qs = params.toString();
+      return qs ? `${pathname}?${qs}` : pathname;
+    },
+    [fillData, pathname, searchParams],
+  );
+
   useEffect(() => {
     const skip = skipFetchRef.current;
-    if (skip && skip.polygonId === requestedPolygonId && skip.week === weekFromUrl) {
+    if (skip && skip.polygonId === polygonIdFromUrl && skip.week === weekFromUrl) {
       skipFetchRef.current = null;
       return;
     }
@@ -186,13 +279,16 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     let cancelled = false;
     void dispatch(
       fetchTkoFillWeek({
-        polygonId: requestedPolygonId,
+        polygonId: polygonIdFromUrl,
         week: weekFromUrl || undefined,
       }),
     ).then((data) => {
-      if (cancelled || !data?.week || data.week === weekFromUrl) return;
-      skipFetchRef.current = { polygonId: requestedPolygonId, week: data.week };
-      if (!replaceWeekInUrl(data.week)) {
+      if (cancelled || !data) return;
+      const expectedPolygonId =
+        data.selectedPolygonId !== null ? String(data.selectedPolygonId) : null;
+      if (data.week === weekFromUrl && expectedPolygonId === rawPolygonIdFromUrl) return;
+      skipFetchRef.current = { polygonId: data.selectedPolygonId, week: data.week };
+      if (!syncUrlParams(data.week, data.selectedPolygonId)) {
         skipFetchRef.current = null;
       }
     });
@@ -200,7 +296,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, replaceWeekInUrl, requestedPolygonId, weekFromUrl]);
+  }, [dispatch, polygonIdFromUrl, rawPolygonIdFromUrl, syncUrlParams, weekFromUrl]);
 
   useEffect(() => {
     if (!fillData) return;
@@ -320,16 +416,6 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     machineryRows,
   ]);
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
-
-  useEffect(() => {
-    return () => {
-      onDirtyChange?.(false);
-    };
-  }, [onDirtyChange]);
-
   const confirmDiscardIfDirty = useCallback(async (): Promise<boolean> => {
     if (!isDirty) return true;
     return confirm({
@@ -341,24 +427,16 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     });
   }, [confirm, isDirty]);
 
-  const handleSelectPolygon = useCallback(
-    async (polygonId: number) => {
-      if (polygonId === fillData?.selectedPolygonId) return;
-      const ok = await confirmDiscardIfDirty();
-      if (!ok) return;
-      setRequestedPolygonId(polygonId);
-    },
-    [confirmDiscardIfDirty, fillData?.selectedPolygonId],
-  );
+  usePageLeaveUnsaved({
+    isDirty,
+    onConfirmLeave: confirmDiscardIfDirty,
+  });
 
-  const handleSwitchWeek = useCallback(
-    async (targetWeek: string) => {
-      if (!targetWeek) return;
-      const ok = await confirmDiscardIfDirty();
-      if (!ok) return;
-      replaceWeekInUrl(targetWeek);
+  const handleNavigate = useCallback(
+    (href: string) => {
+      router.push(href, { scroll: false });
     },
-    [confirmDiscardIfDirty, replaceWeekInUrl],
+    [router],
   );
 
   const handleCellChange = useCallback((date: string, metricKey: string, value: string) => {
@@ -669,48 +747,44 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   const days = fillData?.days ?? [];
   const defaultExportStartDate = days[0]?.date ?? fillData?.week ?? '';
   const defaultExportEndDate = days[days.length - 1]?.date ?? '';
+  const prevWeekHref = fillData?.prevWeek ? buildFillHref({ week: fillData.prevWeek }) : null;
+  const nextWeekHref = fillData?.nextWeek ? buildFillHref({ week: fillData.nextWeek }) : null;
 
   const activeTimedValue = timedModal
     ? (draft[timedModal.date]?.[timedModal.metricKey] ?? '')
     : '';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <TkoPolygonSidebar
+        getPolygonHref={(id) => buildFillHref({ polygonId: id })}
         loading={fillLoading}
         polygons={polygons}
         selectedPolygonId={selectedPolygonId}
-        onSelect={(id) => void handleSelectPolygon(id)}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="border-border bg-default/20 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5">
           <div className="flex items-center gap-2">
-            <ButtonIcon
-              isDisabled={!fillData?.prevWeek || fillLoading}
+            <WeekNavLink
+              href={prevWeekHref}
+              isDisabled={fillLoading}
               label="Предыдущая неделя"
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                if (fillData?.prevWeek) void handleSwitchWeek(fillData.prevWeek);
-              }}
+              onNavigate={handleNavigate}
             >
               <ChevronLeft className="size-4" />
-            </ButtonIcon>
+            </WeekNavLink>
             <span className="text-foreground text-sm font-semibold whitespace-nowrap">
               {fillData?.weekLabel ? `Период ${fillData.weekLabel}` : 'Загрузка периода…'}
             </span>
-            <ButtonIcon
-              isDisabled={!fillData?.nextWeek || fillLoading}
+            <WeekNavLink
+              href={nextWeekHref}
+              isDisabled={fillLoading}
               label="Следующая неделя"
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                if (fillData?.nextWeek) void handleSwitchWeek(fillData.nextWeek);
-              }}
+              onNavigate={handleNavigate}
             >
               <ChevronRight className="size-4" />
-            </ButtonIcon>
+            </WeekNavLink>
             {isDirty ? (
               <Chip color="warning" size="sm" variant="soft">
                 <Chip.Label>Есть несохранённые правки</Chip.Label>
@@ -768,7 +842,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div>
           {fillLoading && !fillData ? (
             <div className="space-y-2 p-2" aria-hidden>
               {Array.from({ length: 10 }).map((_, idx) => (
@@ -803,13 +877,13 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
                   <tr className="bg-surface-secondary border-separator border-b text-xs font-medium">
-                    <th className="bg-surface-secondary border-separator text-foreground sticky top-0 left-0 z-20 min-w-[210px] border-r px-3 py-2.5 text-left">
+                    <th className="bg-surface-secondary border-separator text-foreground sticky top-0 left-0 z-20 min-w-[210px] border-r px-3 py-[9px] text-left">
                       Метрики
                     </th>
                     {days.map((day) => (
                       <th
                         key={day.date}
-                        className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[58px] px-2 py-2 text-center"
+                        className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[58px] px-2 py-[7px] text-center"
                       >
                         <div className="font-semibold">{day.dow}</div>
                         <div className="text-muted font-mono text-[11px] font-normal">
@@ -830,7 +904,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                           key={errId}
                           className="group bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))] border-separator border-b transition-colors last:border-b-0"
                         >
-                          <td className="bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] group-hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))] border-separator sticky left-0 z-10 border-r px-3 py-2 align-middle font-medium whitespace-nowrap transition-colors">
+                          <td className="bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] group-hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))] border-separator sticky left-0 z-10 border-r px-3 py-[7px] align-middle font-medium whitespace-nowrap transition-colors">
                             <div className="flex items-center gap-1.5">
                               <span className="text-foreground">{vehicle.name} (ч)</span>
                               {!vehicle.is_active ? (
@@ -859,7 +933,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                             };
 
                             return (
-                              <td key={day.date} className="px-1.5 py-1.5 align-middle">
+                              <td key={day.date} className="px-1.5 py-[5px] align-middle">
                                 <input
                                   ref={setRef}
                                   aria-invalid={isInvalid}
@@ -897,7 +971,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                         key={metric.key}
                         className="border-separator border-b last:border-b-0 hover:bg-default/15"
                       >
-                        <td className="bg-surface border-separator sticky left-0 z-10 border-r px-3 py-2 align-middle font-medium whitespace-nowrap">
+                        <td className="bg-surface border-separator sticky left-0 z-10 border-r px-3 py-[7px] align-middle font-medium whitespace-nowrap">
                           <span className="text-foreground">{metric.label}</span>
                         </td>
 
@@ -928,7 +1002,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                           );
 
                           return (
-                            <td key={day.date} className="px-1.5 py-1.5 align-middle">
+                            <td key={day.date} className="px-1.5 py-[5px] align-middle">
                               {metric.type === 'num' ? (
                                 <input
                                   ref={setRef}

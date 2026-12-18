@@ -1,78 +1,27 @@
 'use client';
 
 import { Shield } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useRef } from 'react';
+import { buttonVariants } from '@heroui/react';
+import { EmptyState, Widget } from '@heroui-pro/react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 
-import { useConfirm } from '@/components/Dialog';
+import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
-import type { TkoFillTabKey } from '@/types/features/tkoFill';
 
-import {
-  TKO_FILL_ALLOWED_ROLES,
-  TKO_FILL_TAB_KEYS,
-  TKO_FILL_TABS,
-} from './constants';
-import { TkoFillTab } from './TkoFillTab';
-import { TkoMachineryVehiclesTab } from './TkoMachineryVehiclesTab';
+import { TKO_FILL_ALLOWED_ROLES, TKO_FILL_TABS } from './constants';
 
-function resolveTab(raw: string | null): TkoFillTabKey {
-  if (raw === TKO_FILL_TAB_KEYS.MACHINERY) return TKO_FILL_TAB_KEYS.MACHINERY;
-  return TKO_FILL_TAB_KEYS.FILL;
-}
+const TKO_NAV_LINK_CLASS =
+  'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
 
-function TkoFillContent() {
-  const router = useRouter();
+const TKO_NAV_ACTIVE_CLASS = 'underline decoration-1';
+
+export function TkoFillLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const confirm = useConfirm();
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-
   const hasAccess = TKO_FILL_ALLOWED_ROLES.some((role) => userRoles.includes(role));
-  const activeTab = resolveTab(searchParams.get('tab'));
-
-  const fillDirtyRef = useRef(false);
-
-  const handleDirtyChange = useCallback((dirty: boolean) => {
-    fillDirtyRef.current = dirty;
-  }, []);
-
-  const replaceTab = useCallback(
-    (next: TkoFillTabKey) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (next === TKO_FILL_TAB_KEYS.FILL) {
-        params.delete('tab');
-      } else {
-        params.set('tab', next);
-      }
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
-
-  const handleTabChange = useCallback(
-    async (key: Key) => {
-      const next = resolveTab(String(key));
-      if (next === activeTab) return;
-
-      if (activeTab === TKO_FILL_TAB_KEYS.FILL && fillDirtyRef.current) {
-        const ok = await confirm({
-          title: 'Есть несохранённые изменения',
-          message: 'Внесённые правки за эту неделю не сохранены. Переключить вкладку без сохранения?',
-          confirmLabel: 'Переключить без сохранения',
-          cancelLabel: 'Остаться',
-          danger: true,
-        });
-        if (!ok) return;
-      }
-
-      replaceTab(next);
-    },
-    [activeTab, confirm, replaceTab],
-  );
+  const current = pathname.replace(/\/+$/, '') || '/';
 
   if (!hasAccess) {
     return (
@@ -93,43 +42,33 @@ function TkoFillContent() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col overflow-hidden px-2 pt-3 pb-4 md:px-6">
-      <Widget className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 overflow-x-auto">
-          <Segment
-            aria-label="Разделы заполнения ТКО"
-            className="w-fit max-w-full sm:w-auto"
-            selectedKey={activeTab}
-            size="sm"
-            onSelectionChange={(key) => void handleTabChange(key)}
-          >
-            {TKO_FILL_TABS.map((tab) => (
-              <Segment.Item
-                key={tab.value}
-                className="min-w-fit sm:flex-initial"
-                id={tab.value}
-              >
-                {tab.label}
-              </Segment.Item>
-            ))}
-          </Segment>
-        </div>
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-4 md:px-6">
+      <nav aria-label="Разделы заполнения ТКО" className="mb-3 flex shrink-0 flex-wrap gap-2">
+        {TKO_FILL_TABS.map((tab) => {
+          const isActive =
+            tab.href === '/tko-fill'
+              ? current === '/tko-fill'
+              : current === tab.href || current.startsWith(`${tab.href}/`);
 
-        {activeTab === TKO_FILL_TAB_KEYS.FILL ? (
-          <TkoFillTab onDirtyChange={handleDirtyChange} />
-        ) : null}
-        {activeTab === TKO_FILL_TAB_KEYS.MACHINERY ? (
-          <TkoMachineryVehiclesTab />
-        ) : null}
-      </Widget>
+          return (
+            <Link
+              key={tab.href}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(
+                buttonVariants({ size: 'sm', variant: 'ghost' }),
+                TKO_NAV_LINK_CLASS,
+                isActive && TKO_NAV_ACTIVE_CLASS,
+              )}
+              href={tab.href}
+              prefetch={false}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4">{children}</Widget>
     </div>
-  );
-}
-
-export default function TkoFill() {
-  return (
-    <Suspense fallback={null}>
-      <TkoFillContent />
-    </Suspense>
   );
 }

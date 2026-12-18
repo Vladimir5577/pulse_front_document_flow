@@ -134,7 +134,7 @@ export function TkoMachineryVehiclesTab() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <SearchField
           aria-label="Поиск вида техники"
@@ -221,7 +221,7 @@ export function TkoMachineryVehiclesTab() {
         </p>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div>
         {machineryVehiclesLoading && machineryVehicles.length === 0 ? (
           <TableSkeleton />
         ) : !machineryVehiclesLoading && filtered.length === 0 ? (

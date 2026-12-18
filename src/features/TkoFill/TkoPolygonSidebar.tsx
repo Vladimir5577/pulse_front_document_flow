@@ -2,6 +2,7 @@
 
 import { CircleCheckFill } from '@gravity-ui/icons';
 import { Skeleton } from '@heroui/react';
+import Link from 'next/link';
 
 import { cn } from '@/lib/utils';
 import type { TkoFillPolygon } from '@/types/features/tkoFill';
@@ -10,14 +11,14 @@ type TkoPolygonSidebarProps = {
   polygons: TkoFillPolygon[];
   selectedPolygonId: number | null;
   loading?: boolean;
-  onSelect: (polygonId: number) => void;
+  getPolygonHref: (polygonId: number) => string;
 };
 
 export function TkoPolygonSidebar({
   polygons,
   selectedPolygonId,
   loading = false,
-  onSelect,
+  getPolygonHref,
 }: TkoPolygonSidebarProps) {
   const filledPolygonsCount = polygons.filter((p) => (p.filledDays ?? 0) > 0).length;
 
@@ -35,7 +36,7 @@ export function TkoPolygonSidebar({
         ) : null}
       </div>
 
-      <div className="app-scrollbar max-h-48 overflow-y-auto p-1.5 lg:max-h-none lg:flex-1">
+      <div className="app-scrollbar max-h-48 overflow-y-auto p-1.5 lg:max-h-none lg:overflow-visible">
         {loading && polygons.length === 0 ? (
           <div className="space-y-1.5 p-1.5" aria-hidden>
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -53,17 +54,30 @@ export function TkoPolygonSidebar({
 
               return (
                 <li key={polygon.id}>
-                  <button
+                  <Link
                     aria-selected={isSelected}
                     className={cn(
-                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm no-underline transition-colors',
                       isSelected
                         ? 'bg-accent text-accent-foreground font-semibold shadow-xs'
                         : 'text-foreground hover:bg-default/50',
                     )}
+                    href={getPolygonHref(polygon.id)}
+                    prefetch={false}
                     role="option"
-                    type="button"
-                    onClick={() => onSelect(polygon.id)}
+                    scroll={false}
+                    onClick={(event) => {
+                      if (
+                        isSelected &&
+                        event.button === 0 &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey
+                      ) {
+                        event.preventDefault();
+                      }
+                    }}
                   >
                     <span className="min-w-0 flex-1 truncate">{polygon.name}</span>
                     {isFullWeek ? (
@@ -99,7 +113,7 @@ export function TkoPolygonSidebar({
                         {filledDays}/7
                       </span>
                     ) : null}
-                  </button>
+                  </Link>
                 </li>
               );
             })}

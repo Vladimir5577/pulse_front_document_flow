@@ -1,7 +1,13 @@
 'use client';
 
-import TkoFill from '@/features/TkoFill';
+import { Suspense } from 'react';
+
+import { TkoFillTab } from '@/features/TkoFill/TkoFillTab';
 
 export default function TkoFillPage() {
-  return <TkoFill />;
+  return (
+    <Suspense fallback={null}>
+      <TkoFillTab />
+    </Suspense>
+  );
 }
