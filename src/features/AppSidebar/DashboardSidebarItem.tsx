@@ -1,7 +1,9 @@
 'use client';
 
 import { Chip } from '@heroui/react';
-import { Sidebar } from '@heroui-pro/react';
+import { Sidebar, useSidebar } from '@heroui-pro/react';
+import Link from 'next/link';
+import { type MouseEvent, useCallback } from 'react';
 
 import { useAppSelector } from '@/redux/hooks';
 
@@ -24,6 +26,7 @@ export function DashboardSidebarItem({
   item,
   pathname,
 }: DashboardSidebarItemProps) {
+  const { isMobile, setMobileOpen } = useSidebar();
   const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
   const newIncomingCount = useAppSelector((state) => state.documentsFlow.newIncomingCount);
   const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionQueue.length);
@@ -47,15 +50,17 @@ export function DashboardSidebarItem({
         : 0;
   const shownBadge = liveCount > 0 ? badgeText(liveCount) : item.badge;
 
-  return (
-    <Sidebar.MenuItem
-      className={item.className}
-      href={isItemDisabled ? undefined : fullHref}
-      id={`${idPrefix}${item.href}`}
-      isCurrent={isCurrent}
-      isDisabled={isItemDisabled}
-      textValue={item.label}
-    >
+  const handleLinkClick = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>) => {
+      if (isMobile && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        setMobileOpen(false);
+      }
+    },
+    [isMobile, setMobileOpen],
+  );
+
+  const itemContent = (
+    <>
       <Sidebar.MenuIcon aria-hidden={Icon ? undefined : true}>
         {Icon ? <Icon className="size-4" /> : null}
       </Sidebar.MenuIcon>
@@ -74,6 +79,30 @@ export function DashboardSidebarItem({
           </Chip>
         </Sidebar.MenuChip>
       ) : null}
+    </>
+  );
+
+  return (
+    <Sidebar.MenuItem
+      className={item.className}
+      id={`${idPrefix}${item.href}`}
+      isCurrent={isCurrent}
+      isDisabled={isItemDisabled}
+      textValue={item.label}
+    >
+      {isItemDisabled ? (
+        itemContent
+      ) : (
+        <Sidebar.MenuItemContent className="p-0!">
+          <Link
+            className="flex min-h-9 w-full min-w-0 items-center gap-3 rounded-[inherit] px-2 py-1.5 text-inherit no-underline outline-none"
+            href={fullHref}
+            onClick={handleLinkClick}
+          >
+            {itemContent}
+          </Link>
+        </Sidebar.MenuItemContent>
+      )}
     </Sidebar.MenuItem>
   );
 }

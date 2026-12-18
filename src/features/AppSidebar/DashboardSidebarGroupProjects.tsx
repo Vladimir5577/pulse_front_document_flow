@@ -116,7 +116,12 @@ export function DashboardSidebarGroupProjects({
         className="grid transition-[grid-template-rows] duration-200 ease-in-out"
         style={{ gridTemplateRows: isExpanded ? '1fr' : '0fr' }}
       >
-        <div className="overflow-hidden">
+        <div
+          className="overflow-hidden"
+          onKeyDownCapture={(e) => {
+            if (e.key.startsWith('Arrow')) e.stopPropagation();
+          }}
+        >
           {projects.length === 0 ? (
             <p className="text-muted px-2 py-1 text-xs">
               У вас нет активных проектов. Добавьте новый проект, используя кнопку + рядом с заголовком
