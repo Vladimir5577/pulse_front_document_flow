@@ -12,7 +12,15 @@ import {
 import { Button, Chip, Skeleton } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type ClipboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ClipboardEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -507,6 +515,56 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     }
   }, []);
 
+  const handleCellKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>, rowIndex: number, dayIndex: number) => {
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.nativeEvent.isComposing
+      ) {
+        return;
+      }
+
+      const rowCount = tableRows.length;
+      const dayCount = fillData?.days.length ?? 0;
+      if (rowCount === 0 || dayCount === 0) return;
+
+      let nextRowIndex = rowIndex;
+      let nextDayIndex = dayIndex;
+
+      switch (event.key) {
+        case 'ArrowUp':
+          nextRowIndex = (rowIndex - 1 + rowCount) % rowCount;
+          break;
+        case 'ArrowDown':
+          nextRowIndex = (rowIndex + 1) % rowCount;
+          break;
+        case 'ArrowLeft':
+          nextDayIndex = (dayIndex - 1 + dayCount) % dayCount;
+          break;
+        case 'ArrowRight':
+          nextDayIndex = (dayIndex + 1) % dayCount;
+          break;
+        default:
+          return;
+      }
+
+      const targetRow = tableRows[nextRowIndex];
+      const targetDay = fillData?.days[nextDayIndex];
+      if (!targetRow || !targetDay) return;
+
+      event.preventDefault();
+      const targetMetricKey =
+        targetRow.kind === 'metric'
+          ? targetRow.metric.key
+          : machineryMetricId(targetRow.vehicle.id);
+      focusCell(targetDay.date, targetMetricKey);
+    },
+    [fillData?.days, focusCell, tableRows],
+  );
+
   const handleSave = useCallback(async () => {
     if (!fillData || fillData.selectedPolygonId === null || fillLoading || fillSaving) return;
 
@@ -821,6 +879,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onChange={(e) =>
                                     handleMachineryCellChange(day.date, vehicle.id, e.target.value)
                                   }
+                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
                                   onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
                                 />
                               </td>
@@ -884,6 +943,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onChange={(e) =>
                                     handleCellChange(day.date, metric.key, e.target.value)
                                   }
+                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
                                   onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
                                 />
                               ) : isTimed ? (
@@ -899,6 +959,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                     onChange={(e) =>
                                       handleCellChange(day.date, metric.key, e.target.value)
                                     }
+                                    onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
                                     onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
                                   />
                                   <button
@@ -932,6 +993,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
                                   onChange={(e) =>
                                     handleCellChange(day.date, metric.key, e.target.value)
                                   }
+                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
                                   onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
                                 />
                               )}
