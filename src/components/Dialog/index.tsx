@@ -7,7 +7,7 @@ import { DialogPromptProvider } from './DialogPrompt';
 
 export type { AlertOptions, ConfirmOptions, PromptOptions } from './types';
 export { useAlert } from './DialogAlert';
-export { useConfirm } from './DialogConfirm';
+export { useConfirm, useDismissConfirm } from './DialogConfirm';
 export { usePrompt } from './DialogPrompt';
 
 /** Стилизованная замена нативным window.confirm / window.prompt / window.alert (надёжно на тач/мобиле). */

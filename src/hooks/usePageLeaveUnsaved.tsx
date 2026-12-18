@@ -4,10 +4,14 @@ import { useSidebar } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
+import { useDismissConfirm } from '@/components/Dialog';
+
 export interface UsePageLeaveUnsavedOptions {
   isDirty: boolean;
   onConfirmLeave: () => Promise<boolean>;
 }
+
+const BACK_LEAVE_FALLBACK_MS = 150;
 
 function isPageLeaveGuardState(state: unknown): boolean {
   return (
@@ -26,16 +30,24 @@ function isPageLeaveGuardState(state: unknown): boolean {
 export function usePageLeaveUnsaved({ isDirty, onConfirmLeave }: UsePageLeaveUnsavedOptions) {
   const router = useRouter();
   const { isMobile, setMobileOpen } = useSidebar();
+  const dismissConfirm = useDismissConfirm();
   const onConfirmLeaveRef = useRef(onConfirmLeave);
+  const dismissConfirmRef = useRef(dismissConfirm);
+  const isDirtyRef = useRef(isDirty);
   const isMobileRef = useRef(isMobile);
   const setMobileOpenRef = useRef(setMobileOpen);
   const mountedRef = useRef(true);
   const allowLeaveRef = useRef(false);
   const guardPushedRef = useRef(false);
   const poppingGuardRef = useRef(false);
+  const confirmingRef = useRef(false);
+  const confirmSeqRef = useRef(0);
+  const leaveCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onConfirmLeaveRef.current = onConfirmLeave;
+    dismissConfirmRef.current = dismissConfirm;
+    isDirtyRef.current = isDirty;
     isMobileRef.current = isMobile;
     setMobileOpenRef.current = setMobileOpen;
   });
@@ -44,12 +56,26 @@ export function usePageLeaveUnsaved({ isDirty, onConfirmLeave }: UsePageLeaveUns
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      leaveCleanupRef.current?.();
+      leaveCleanupRef.current = null;
+      if (confirmingRef.current) {
+        confirmSeqRef.current += 1;
+        confirmingRef.current = false;
+        dismissConfirmRef.current();
+      }
     };
   }, []);
 
   useEffect(() => {
     if (!isDirty) {
+      leaveCleanupRef.current?.();
+      leaveCleanupRef.current = null;
       allowLeaveRef.current = false;
+      if (confirmingRef.current) {
+        confirmSeqRef.current += 1;
+        confirmingRef.current = false;
+        dismissConfirmRef.current();
+      }
       if (guardPushedRef.current) {
         guardPushedRef.current = false;
         if (isPageLeaveGuardState(window.history.state)) {
@@ -94,20 +120,67 @@ export function usePageLeaveUnsaved({ isDirty, onConfirmLeave }: UsePageLeaveUns
         return;
       }
 
-      guardPushedRef.current = false;
-
-      void onConfirmLeaveRef.current().then((ok) => {
-        if (!mountedRef.current) return;
-        if (ok) {
-          allowLeaveRef.current = true;
-          window.history.back();
-        } else {
+      if (confirmingRef.current) {
+        const hadGuard = guardPushedRef.current;
+        confirmSeqRef.current += 1;
+        confirmingRef.current = false;
+        guardPushedRef.current = false;
+        dismissConfirmRef.current();
+        if (hadGuard) {
           if (!isPageLeaveGuardState(window.history.state)) {
             window.history.pushState({ __pageLeaveGuard: true }, '');
           }
           guardPushedRef.current = true;
         }
-      });
+        return;
+      }
+
+      guardPushedRef.current = false;
+      confirmingRef.current = true;
+      const seq = ++confirmSeqRef.current;
+
+      void onConfirmLeaveRef
+        .current()
+        .catch(() => false)
+        .then((ok) => {
+          if (!mountedRef.current || confirmSeqRef.current !== seq) return;
+          confirmingRef.current = false;
+          if (ok) {
+            leaveCleanupRef.current?.();
+            allowLeaveRef.current = true;
+            let finished = false;
+            const finishLeave = () => {
+              if (finished) return;
+              finished = true;
+              leaveCleanupRef.current = null;
+              window.removeEventListener('popstate', onLeavePopState);
+              window.clearTimeout(fallbackTimer);
+              allowLeaveRef.current = false;
+            };
+            const onLeavePopState = () => {
+              queueMicrotask(finishLeave);
+            };
+            const fallbackTimer = window.setTimeout(() => {
+              finishLeave();
+              if (
+                mountedRef.current &&
+                isDirtyRef.current &&
+                !isPageLeaveGuardState(window.history.state)
+              ) {
+                window.history.pushState({ __pageLeaveGuard: true }, '');
+                guardPushedRef.current = true;
+              }
+            }, BACK_LEAVE_FALLBACK_MS);
+            leaveCleanupRef.current = finishLeave;
+            window.addEventListener('popstate', onLeavePopState, { once: true });
+            window.history.back();
+          } else {
+            if (!isPageLeaveGuardState(window.history.state)) {
+              window.history.pushState({ __pageLeaveGuard: true }, '');
+            }
+            guardPushedRef.current = true;
+          }
+        });
     };
 
     const handleDocumentClick = (event: MouseEvent) => {
@@ -147,26 +220,39 @@ export function usePageLeaveUnsaved({ isDirty, onConfirmLeave }: UsePageLeaveUns
       event.preventDefault();
       event.stopPropagation();
 
-      void onConfirmLeaveRef.current().then((ok) => {
-        if (!mountedRef.current || !ok) return;
-        const hadGuard = guardPushedRef.current && isPageLeaveGuardState(window.history.state);
-        allowLeaveRef.current = true;
-        guardPushedRef.current = false;
-        if (isMobileRef.current) {
-          setMobileOpenRef.current(false);
-        }
-        if (targetUrl.origin === window.location.origin) {
-          const nextHref = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
-          const scroll = targetUrl.pathname !== window.location.pathname;
-          if (hadGuard) {
-            router.replace(nextHref, { scroll });
-          } else {
-            router.push(nextHref, { scroll });
+      if (confirmingRef.current) {
+        return;
+      }
+
+      confirmingRef.current = true;
+      const seq = ++confirmSeqRef.current;
+
+      void onConfirmLeaveRef
+        .current()
+        .catch(() => false)
+        .then((ok) => {
+          if (!mountedRef.current || confirmSeqRef.current !== seq) return;
+          confirmingRef.current = false;
+          if (!ok) return;
+
+          const hadGuard = guardPushedRef.current && isPageLeaveGuardState(window.history.state);
+          guardPushedRef.current = false;
+          if (isMobileRef.current) {
+            setMobileOpenRef.current(false);
           }
-        } else {
-          window.location.assign(targetUrl.href);
-        }
-      });
+          if (targetUrl.origin === window.location.origin) {
+            const nextHref = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
+            const scroll = targetUrl.pathname !== window.location.pathname;
+            if (hadGuard) {
+              router.replace(nextHref, { scroll });
+            } else {
+              router.push(nextHref, { scroll });
+            }
+          } else {
+            allowLeaveRef.current = true;
+            window.location.assign(targetUrl.href);
+          }
+        });
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);

@@ -23,12 +23,12 @@ type TkoExportModalProps = {
 
 function currentWeekBounds(): { start: string; end: string } {
   const now = new Date();
-  const dow = (now.getDay() + 6) % 7; // Пн = 0 .. Вс = 6
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
-  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const dow = (now.getDay() + 2) % 7; // Пт = 0 .. Чт = 6
+  const friday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  const thursday = new Date(friday.getFullYear(), friday.getMonth(), friday.getDate() + 6);
   const fmt = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return { start: fmt(monday), end: fmt(sunday) };
+  return { start: fmt(friday), end: fmt(thursday) };
 }
 
 export function TkoExportModal({

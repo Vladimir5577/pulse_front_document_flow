@@ -34,6 +34,7 @@ export const fetchTkoFillWeek = (params: { polygonId?: number | null; week?: str
     dispatch(fillFetch());
     try {
       const query = new URLSearchParams();
+      query.set('week_start', 'friday');
       if (params.polygonId != null && params.polygonId > 0) {
         query.set('polygon_id', String(params.polygonId));
       }
