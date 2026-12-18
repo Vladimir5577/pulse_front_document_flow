@@ -195,7 +195,7 @@ export function WeekMachineryModal({
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>
-              Виды техники{subtitle ? ` · ${subtitle}` : ''}
+              Работа техники{subtitle ? ` · ${subtitle}` : ''}
             </Modal.Heading>
           </Modal.Header>
 

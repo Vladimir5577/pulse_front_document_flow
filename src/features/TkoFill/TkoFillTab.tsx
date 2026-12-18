@@ -11,6 +11,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Chip, Skeleton } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ClipboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -123,6 +124,9 @@ function formatDayCreatorTitle(day: TkoFillDay): string | undefined {
 
 export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const confirm = useConfirm();
   const {
     fillData,
@@ -133,8 +137,9 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
     machineryVehiclesLoading,
   } = useAppSelector((state) => state.tkoFill);
 
+  const weekFromUrl = searchParams.get('week') ?? '';
+
   const [requestedPolygonId, setRequestedPolygonId] = useState<number | null>(null);
-  const [requestedWeek, setRequestedWeek] = useState<string>('');
   const [draft, setDraft] = useState<DraftGrid>({});
   const [initialSnapshot, setInitialSnapshot] = useState<DraftGrid>({});
   const [machineryRows, setMachineryRows] = useState<TkoWeekMachineryRow[]>([]);
@@ -148,15 +153,46 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
   const [timedModal, setTimedModal] = useState<ActiveTimedModal | null>(null);
 
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const skipFetchRef = useRef<{ polygonId: number | null; week: string } | null>(null);
+
+  const replaceWeekInUrl = useCallback(
+    (week: string): boolean => {
+      if (!week) return false;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('week') === week) return false;
+      params.set('week', week);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      return true;
+    },
+    [pathname, router],
+  );
 
   useEffect(() => {
+    const skip = skipFetchRef.current;
+    if (skip && skip.polygonId === requestedPolygonId && skip.week === weekFromUrl) {
+      skipFetchRef.current = null;
+      return;
+    }
+    skipFetchRef.current = null;
+
+    let cancelled = false;
     void dispatch(
       fetchTkoFillWeek({
         polygonId: requestedPolygonId,
-        week: requestedWeek || undefined,
+        week: weekFromUrl || undefined,
       }),
-    );
-  }, [dispatch, requestedPolygonId, requestedWeek]);
+    ).then((data) => {
+      if (cancelled || !data?.week || data.week === weekFromUrl) return;
+      skipFetchRef.current = { polygonId: requestedPolygonId, week: data.week };
+      if (!replaceWeekInUrl(data.week)) {
+        skipFetchRef.current = null;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, replaceWeekInUrl, requestedPolygonId, weekFromUrl]);
 
   useEffect(() => {
     if (!fillData) return;
@@ -312,9 +348,9 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
       if (!targetWeek) return;
       const ok = await confirmDiscardIfDirty();
       if (!ok) return;
-      setRequestedWeek(targetWeek);
+      replaceWeekInUrl(targetWeek);
     },
-    [confirmDiscardIfDirty],
+    [confirmDiscardIfDirty, replaceWeekInUrl],
   );
 
   const handleCellChange = useCallback((date: string, metricKey: string, value: string) => {
@@ -633,7 +669,7 @@ export function TkoFillTab({ onDirtyChange }: TkoFillTabProps) {
               onPress={handleOpenWeekMachineryModal}
             >
               <Car className="size-4" />
-              Виды техники
+              Работа техники
             </Button>
             <Button
               isDisabled={fillLoading}
