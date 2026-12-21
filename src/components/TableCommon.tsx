@@ -1,5 +1,6 @@
 'use client';
 
+import type { SortDescriptor } from '@heroui/react';
 import { Table } from '@heroui/react';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
@@ -9,9 +10,18 @@ interface TableCommonProps {
   children: ReactNode;
   contentClassName?: string;
   className?: string;
+  sortDescriptor?: SortDescriptor;
+  onSortChange?: (descriptor: SortDescriptor) => void;
 }
 
-export function TableCommon({ ariaLabel, children, contentClassName, className }: TableCommonProps) {
+export function TableCommon({
+  ariaLabel,
+  children,
+  contentClassName,
+  className,
+  sortDescriptor,
+  onSortChange,
+}: TableCommonProps) {
   return (
     <Table
       variant="primary"
@@ -21,7 +31,12 @@ export function TableCommon({ ariaLabel, children, contentClassName, className }
       )}
     >
       <Table.ScrollContainer>
-        <Table.Content aria-label={ariaLabel} className={cn('min-w-[640px]', contentClassName)}>
+        <Table.Content
+          aria-label={ariaLabel}
+          className={cn('min-w-[640px]', contentClassName)}
+          sortDescriptor={sortDescriptor}
+          onSortChange={onSortChange}
+        >
           {children}
         </Table.Content>
       </Table.ScrollContainer>

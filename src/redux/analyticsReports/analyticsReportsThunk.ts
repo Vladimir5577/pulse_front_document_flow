@@ -78,22 +78,29 @@ export const fetchAnalyticsAvailableBoards = () =>
 async function reloadListAfterItemRemoval(
   dispatch: AppDispatch,
   getState: () => RootState,
+  onPageChange?: (page: number) => void,
 ): Promise<void> {
   const state = getState().analyticsReports;
   if (state.items.length === 1 && state.page > 1) {
-    dispatch(setReportsPage(state.page - 1));
+    const prevPage = state.page - 1;
+    dispatch(setReportsPage(prevPage));
+    if (onPageChange) {
+      onPageChange(prevPage);
+    } else {
+      await dispatch(fetchAnalyticsReportsList({ page: prevPage }));
+    }
   } else {
     await dispatch(fetchAnalyticsReportsList({ page: state.page }));
   }
 }
 
-export const confirmAnalyticsReport = (id: number) =>
+export const confirmAnalyticsReport = (id: number, onPageChange?: (page: number) => void) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     dispatch(reportActionStart(id));
     try {
       const responseData = await confirmAnalyticsReportApi(id);
       if (getState().analyticsReports.filters.status === 'draft') {
-        await reloadListAfterItemRemoval(dispatch, getState);
+        await reloadListAfterItemRemoval(dispatch, getState, onPageChange);
       } else {
         dispatch(reportListItemUpdated(responseData.report));
       }
@@ -103,12 +110,12 @@ export const confirmAnalyticsReport = (id: number) =>
     }
   };
 
-export const deleteAnalyticsReport = (id: number) =>
+export const deleteAnalyticsReport = (id: number, onPageChange?: (page: number) => void) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     dispatch(reportActionStart(id));
     try {
       const responseData = await deleteAnalyticsReportApi(id);
-      await reloadListAfterItemRemoval(dispatch, getState);
+      await reloadListAfterItemRemoval(dispatch, getState, onPageChange);
       return responseData;
     } finally {
       dispatch(reportActionEnd(id));

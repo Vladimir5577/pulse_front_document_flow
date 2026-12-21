@@ -12,9 +12,9 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { TableCommon } from '@/components/TableCommon';
 import { toast } from '@/components/Toast';
+import { DEFAULT_PAGE } from '@/config';
 import { formatDateTime } from '@/lib/utils';
 import {
-  resetReportsFilters,
   setReportsFilters,
   setReportsPage,
 } from '@/redux/analyticsReports/analyticsReportsSlice';
@@ -25,10 +25,15 @@ import {
 } from '@/redux/analyticsReports/analyticsReportsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type {
+  AnalyticsReportListFilters,
   AnalyticsReportListItem,
   AnalyticsReportStatus,
 } from '@/types/features/analyticsReports';
 
+import {
+  EMPTY_ANALYTICS_REPORT_FILTERS,
+  useAnalyticsReportsPageUrl,
+} from './hooks/useAnalyticsReportsPageUrl';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
 
@@ -99,19 +104,47 @@ export default function AnalyticsReports() {
     items,
     pagination,
     filterOptions,
-    filters,
-    page,
     pageSize,
     loading,
     error,
     actionBusyIds,
   } = useAppSelector((state) => state.analyticsReports);
 
-  useEffect(() => {
-    void dispatch(fetchAnalyticsReportsList({ page, pageSize, filters }));
-  }, [dispatch, page, pageSize, filters]);
+  const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } = useAnalyticsReportsPageUrl();
+  const { boardId: boardIdFromUrl, status: statusFromUrl } = filtersFromUrl;
 
-  const hasActiveFilters = filters.boardId !== null || filters.status !== '';
+  const handleFilterChange = useCallback(
+    (patch: Partial<AnalyticsReportListFilters>) => {
+      const nextFilters: AnalyticsReportListFilters = { ...filtersFromUrl, ...patch };
+      if (
+        nextFilters.boardId === filtersFromUrl.boardId
+        && nextFilters.status === filtersFromUrl.status
+      ) {
+        return;
+      }
+      setListUrl(nextFilters, DEFAULT_PAGE);
+    },
+    [filtersFromUrl, setListUrl],
+  );
+
+  const handleReplacePage = useCallback(
+    (nextPage: number) => setPageInUrl(nextPage, true),
+    [setPageInUrl],
+  );
+
+  useEffect(() => {
+    const nextFilters: AnalyticsReportListFilters = {
+      boardId: boardIdFromUrl,
+      status: statusFromUrl,
+    };
+    dispatch(setReportsFilters(nextFilters));
+    dispatch(setReportsPage(pageFromUrl));
+    void dispatch(
+      fetchAnalyticsReportsList({ page: pageFromUrl, pageSize, filters: nextFilters }),
+    );
+  }, [dispatch, pageFromUrl, pageSize, boardIdFromUrl, statusFromUrl]);
+
+  const hasActiveFilters = filtersFromUrl.boardId !== null || filtersFromUrl.status !== '';
 
   const handleConfirmReport = useCallback(
     async (report: AnalyticsReportListItem) => {
@@ -123,13 +156,13 @@ export default function AnalyticsReports() {
       if (!accepted) return;
 
       try {
-        await dispatch(confirmAnalyticsReport(report.id));
+        await dispatch(confirmAnalyticsReport(report.id, handleReplacePage));
         toast.success('Отчёт подтверждён.');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
-    [confirm, dispatch],
+    [confirm, dispatch, handleReplacePage],
   );
 
   const handleDeleteReport = useCallback(
@@ -148,13 +181,13 @@ export default function AnalyticsReports() {
       if (!accepted) return;
 
       try {
-        await dispatch(deleteAnalyticsReport(report.id));
+        await dispatch(deleteAnalyticsReport(report.id, handleReplacePage));
         toast.success('Отчёт удалён.');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
-    [confirm, dispatch],
+    [confirm, dispatch, handleReplacePage],
   );
 
   const renderTableBody = () => {
@@ -321,10 +354,10 @@ export default function AnalyticsReports() {
               label="Доска"
               allLabel="Все доски"
               className="w-full sm:w-60"
-              value={filters.boardId !== null ? String(filters.boardId) : FILTER_ALL_VALUE}
+              value={filtersFromUrl.boardId !== null ? String(filtersFromUrl.boardId) : FILTER_ALL_VALUE}
               options={filterOptions.boards}
               onChange={(raw) =>
-                dispatch(setReportsFilters({ boardId: raw ? Number(raw) : null }))
+                handleFilterChange({ boardId: raw ? Number(raw) : null })
               }
             />
           ) : null}
@@ -333,10 +366,10 @@ export default function AnalyticsReports() {
             label="Статус"
             allLabel="Все статусы"
             className="w-full sm:w-48"
-            value={filters.status || FILTER_ALL_VALUE}
+            value={filtersFromUrl.status || FILTER_ALL_VALUE}
             options={STATUS_OPTIONS}
             onChange={(raw) =>
-              dispatch(setReportsFilters({ status: (raw ?? '') as AnalyticsReportStatus | '' }))
+              handleFilterChange({ status: (raw ?? '') as AnalyticsReportStatus | '' })
             }
           />
 
@@ -344,7 +377,7 @@ export default function AnalyticsReports() {
             <Button
               type="button"
               variant="secondary"
-              onPress={() => dispatch(resetReportsFilters())}
+              onPress={() => setListUrl(EMPTY_ANALYTICS_REPORT_FILTERS, DEFAULT_PAGE)}
             >
               <ArrowRotateLeft className="size-4" />
               Сбросить
@@ -370,7 +403,7 @@ export default function AnalyticsReports() {
               totalItems={pagination.total_items}
               itemsPerPage={pagination.items_per_page}
               isLoading={loading}
-              onPageChange={(nextPage) => dispatch(setReportsPage(nextPage))}
+              onPageChange={(nextPage) => setPageInUrl(nextPage)}
             />
           </Widget.Footer>
         ) : null}

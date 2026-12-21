@@ -8,6 +8,7 @@ import type {
   AnalyticsAdminMetricsFilters,
   AnalyticsAdminMetricsMeta,
   AnalyticsAdminMetricsPagination,
+  AnalyticsAdminMetricsSort,
   AnalyticsAdminVersionEditorResponse,
   AnalyticsVersionAction,
 } from '@/types/features/analyticsSettings';
@@ -40,6 +41,7 @@ export interface AnalyticsSettingsState {
   metrics: AnalyticsAdminMetricItem[];
   metricsMeta: AnalyticsAdminMetricsMeta;
   metricsFilters: AnalyticsAdminMetricsFilters;
+  metricsSort: AnalyticsAdminMetricsSort | null;
   metricsPage: number;
   metricsPageSize: number;
   metricsPagination: AnalyticsAdminMetricsPagination;
@@ -73,6 +75,7 @@ const initialState: AnalyticsSettingsState = {
   metrics: [],
   metricsMeta: EMPTY_METRICS_META,
   metricsFilters: INITIAL_METRICS_FILTERS,
+  metricsSort: null,
   metricsPage: DEFAULT_PAGE,
   metricsPageSize: DEFAULT_METRICS_PAGE_SIZE,
   metricsPagination: {
@@ -116,8 +119,12 @@ const analyticsSettingsSlice = createSlice({
       state.metricsFilters = { ...state.metricsFilters, ...action.payload };
       state.metricsPage = DEFAULT_PAGE;
     },
+    setMetricsSort: (state, action: PayloadAction<AnalyticsAdminMetricsSort | null>) => {
+      state.metricsSort = action.payload;
+    },
     resetMetricsFilters: (state) => {
       state.metricsFilters = INITIAL_METRICS_FILTERS;
+      state.metricsSort = null;
       state.metricsPage = DEFAULT_PAGE;
     },
     metricsFetchStart: (state) => {
@@ -267,6 +274,7 @@ const analyticsSettingsSlice = createSlice({
 export const {
   setMetricsPage,
   setMetricsFilters,
+  setMetricsSort,
   resetMetricsFilters,
   metricsFetchStart,
   metricsFetchSuccess,

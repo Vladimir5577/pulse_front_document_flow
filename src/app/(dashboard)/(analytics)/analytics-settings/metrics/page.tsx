@@ -1,7 +1,13 @@
 'use client';
 
+import { Suspense } from 'react';
+
 import { MetricsSection } from '@/features/Analytics/AnalyticsSettings/MetricsSection';
 
 export default function AnalyticsSettingsMetricsPage() {
-  return <MetricsSection />;
+  return (
+    <Suspense fallback={null}>
+      <MetricsSection />
+    </Suspense>
+  );
 }

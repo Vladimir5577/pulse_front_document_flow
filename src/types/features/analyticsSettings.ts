@@ -49,6 +49,14 @@ export interface AnalyticsAdminMetricsFilters {
   isActive: string;
 }
 
+export type AnalyticsAdminMetricsSortColumn = 'businessKey';
+export type AnalyticsAdminMetricsSortOrder = 'asc' | 'desc';
+
+export interface AnalyticsAdminMetricsSort {
+  column: AnalyticsAdminMetricsSortColumn;
+  order: AnalyticsAdminMetricsSortOrder;
+}
+
 export interface AnalyticsAdminMetricsMeta {
   categories: AnalyticsOption[];
   types: AnalyticsOption[];
