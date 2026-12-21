@@ -10,6 +10,7 @@ type CommentFileProps = {
   activeButtons: readonly AttachmentFileButton[];
   /** Файл ещё летит на сервер — вместо «скачать» спиннер, превью недоступно. */
   isPending?: boolean;
+  onPreview?: () => void;
 };
 
 export function CommentFile({
@@ -17,6 +18,7 @@ export function CommentFile({
   attachment,
   activeButtons,
   isPending = false,
+  onPreview,
 }: CommentFileProps) {
   const downloadUrl = `${path}/${attachment.id}/download`;
 
@@ -28,6 +30,7 @@ export function CommentFile({
       inlineUrl={`${downloadUrl}?inline=1`}
       isPending={isPending}
       size={100}
+      onPreview={onPreview}
     />
   );
 }

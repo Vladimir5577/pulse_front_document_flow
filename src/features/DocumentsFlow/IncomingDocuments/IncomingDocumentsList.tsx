@@ -19,9 +19,15 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import {
+  ContextMenu,
+  type ContextMenuAction,
+  type ContextMenuChipGroup,
+} from '@/components/ContextMenu';
 import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatDate } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setIncomingPage } from '@/redux/documentsFlow/documentsFlowSlice';
@@ -37,7 +43,11 @@ import type {
   IncomingDocumentsFilters,
 } from '@/types/features/documentsFlow';
 
-import { resolveDocumentStatusChipColor } from '../DocumentDetail/documentStatusColors';
+import {
+  getDocumentStatusChipClassName,
+  resolveDocumentStatusChipColor,
+  toHeroUiChipColor,
+} from '../DocumentDetail/documentStatusColors';
 import { buildDocumentHistoryUrl } from '../DocumentHistory/documentHistoryUtils';
 import { DocumentsFlowDocumentsGrid } from '../DocumentsFlowDataGrid/DocumentsFlowDocumentsGrid';
 import { INCOMING_DOCUMENTS_GRID_COLUMNS } from '../DocumentsFlowDataGrid/incomingDocumentsGridColumns';
@@ -46,14 +56,10 @@ import { useVisibleDocumentsFlowColumns } from '../DocumentsFlowDataGrid/useVisi
 import { DocumentsFlowDateFilter } from '../DocumentsFlowDateFilter';
 import {
   buildIncomingPreviewData,
-  copyTextToClipboard,
-  type DocumentContextMenuAction,
-  type DocumentContextMenuChipGroup,
   DocumentQuickPreviewModal,
-  DocumentRowContextMenu,
   DocumentRowHoverPreview,
   useTableRowInteractions,
-} from '../DocumentsFlowRowPrototype';
+} from '../DocumentsFlowRow';
 import { DocumentsFlowTextFilter } from '../DocumentsFlowTextFilter';
 import {
   type IncomingAdvancedFilterKey,
@@ -214,7 +220,7 @@ export function IncomingDocumentsList({
     return buildIncomingPreviewData(activeQuickPreviewRow, matchedDetail);
   }, [activeQuickPreviewRow, incomingDetailData]);
 
-  const contextMenuChipGroup = useMemo<DocumentContextMenuChipGroup | null>(() => {
+  const contextMenuChipGroup = useMemo<ContextMenuChipGroup | null>(() => {
     const contextRow = contextMenuRow?.item ?? null;
     const docId = contextRow?.document?.id ?? null;
     if (!contextRow || docId == null) return null;
@@ -235,32 +241,36 @@ export function IncomingDocumentsList({
     return {
       id: 'status',
       label: 'Статус',
-      items: allowedStatuses.map((choice) => ({
-        id: `status-${choice.value}`,
-        label: choice.label,
-        color: resolveDocumentStatusChipColor(choice.value, choice.label),
-        isActive: choice.value === currentStatus,
-        onSelect: async () => {
-          try {
-            await dispatch(
-              updateIncomingRecipientStatus(docId, { status: choice.value }),
-            );
-            toast.success('Статус обновлён');
-          } catch {
-            // apiFetch toast
-          }
-        },
-      })),
+      items: allowedStatuses.map((choice) => {
+        const chipColor = resolveDocumentStatusChipColor(choice.value, choice.label);
+        return {
+          id: `status-${choice.value}`,
+          label: choice.label,
+          color: toHeroUiChipColor(chipColor),
+          className: getDocumentStatusChipClassName(chipColor),
+          isActive: choice.value === currentStatus,
+          onSelect: async () => {
+            try {
+              await dispatch(
+                updateIncomingRecipientStatus(docId, { status: choice.value }),
+              );
+              toast.success('Статус обновлён');
+            } catch {
+              // apiFetch toast
+            }
+          },
+        };
+      }),
     };
   }, [contextMenuRow, dispatch, incomingDetailData]);
 
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     const contextRow = contextMenuRow?.item ?? null;
     const contextDoc = contextRow?.document ?? null;
     if (!contextRow || !contextDoc) return [];
 
     const docId = contextDoc.id;
-    const actions: DocumentContextMenuAction[] = [
+    const actions: ContextMenuAction[] = [
       {
         id: 'open-panel',
         label: 'Открыть в правой панели',
@@ -554,7 +564,7 @@ export function IncomingDocumentsList({
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuActions}
         chipGroup={contextMenuChipGroup}
         isOpen={contextMenuRow !== null}

@@ -8,7 +8,7 @@ import { ButtonCopy } from '@/components/ButtonCopy';
 import { DialogCreateTask } from '@/components/DialogCreateTask';
 import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
-import { cn, formatDateTimeHumanized } from '@/lib/utils';
+import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetContractApplicationDetail } from '@/redux/contractApplications/contractApplicationsSlice';
 import {
@@ -28,14 +28,12 @@ import { ObjectTab } from './ObjectTab';
 
 type ContractApplicationDetailPanelProps = {
   applicationId: number;
-  flushTop?: boolean;
   onBack?: () => void;
   detailPanelToggle?: ReactNode;
 };
 
 export function ContractApplicationDetailPanel({
   applicationId,
-  flushTop = false,
   onBack,
   detailPanelToggle,
 }: ContractApplicationDetailPanelProps) {
@@ -112,7 +110,7 @@ export function ContractApplicationDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-6">
         {onBack ? (
           <div className="absolute left-4 top-4">
             <BackButton onBack={onBack} />
@@ -126,7 +124,7 @@ export function ContractApplicationDetailPanel({
   if (!detailMatches && detailError) {
     return (
       <div className="flex flex-col items-start gap-3 px-4 py-6">
-        {onBack ? <BackButton onBack={onBack} /> : null}
+        {onBack ? <BackButton onBack={onBack} /> : detailPanelToggle}
         <p className="text-danger text-sm" role="alert">
           {detailError}
         </p>
@@ -141,13 +139,10 @@ export function ContractApplicationDetailPanel({
   return (
     <>
       <Tabs
-        className={cn(
-          'documents-flow-detail-tabs flex min-h-0 w-full flex-1 flex-col',
-          flushTop && 'documents-flow-detail-tabs--flush',
-        )}
+        className="documents-flow-detail-tabs documents-flow-detail-tabs--flush documents-flow-detail-tabs--clip flex h-full min-h-0 w-full flex-col"
         defaultSelectedKey="main"
       >
-        <div className="sticky top-0 z-10 shrink-0 min-w-0 px-4 pt-4">
+        <div className="min-w-0 shrink-0 px-4 pt-4">
           <div className="flex shrink-0 items-start gap-2 pb-3">
             {onBack ? <BackButton onBack={onBack} /> : null}
             {detailPanelToggle ? (

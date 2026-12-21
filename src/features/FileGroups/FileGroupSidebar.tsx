@@ -5,15 +5,10 @@ import {
   EllipsisVertical,
   Folder,
   FolderOpen,
-  Link,
   Lock,
-  Pencil,
-  Persons,
-  PersonXmark,
   Plus,
-  TrashBin,
 } from '@gravity-ui/icons';
-import { Button, Dropdown, Label, SearchField, Separator, Skeleton, Spinner } from '@heroui/react';
+import { Button, SearchField, Skeleton, Spinner } from '@heroui/react';
 import {
   useCallback,
   useEffect,
@@ -27,28 +22,26 @@ import {
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import {
-  copyTextToClipboard,
-  DocumentRowContextMenu,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+  ContextMenu,
+  type ContextMenuAction,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
 import { cn } from '@/lib/utils';
-
-import type { FileGroupFolderItem, FileGroupSummary } from './api';
 import {
-  buildSidebarEmptyContextMenuActions,
+  expandFolders,
+  expandGroup,
+  toggleExpandedFolder,
+  toggleExpandedGroup,
+} from '@/redux/fileGroups/fileGroupsSlice';
+import { fetchFileGroupFoldersThunk } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type { FileGroupFolderItem, FileGroupSummary } from '@/types/features/fileGroups';
+
+import {
   buildSidebarFolderContextMenuActions,
   buildSidebarGroupContextMenuActions,
-  fileGroupBasePath,
+  readAnchorRect,
 } from './buildFileGroupContextMenu';
-import {
-  getCachedExpandedFolderIds,
-  getCachedExpandedGroupIds,
-  getCachedFileGroupFolders,
-  loadFileGroupFolders,
-  setCachedExpandedFolderIds,
-  setCachedExpandedGroupIds,
-  subscribeFileGroupDetailCache,
-} from './fileGroupCache';
 import {
   FILE_CARD_DRAG,
   buildFolderTree,
@@ -59,11 +52,13 @@ import {
   folderIdFromKey,
   folderKey,
   membersLabel,
+  readDraggedKeys,
+  writeDraggedKeys,
   type FileGroupTreeNode,
 } from './fileGroupUtils';
 
 type SidebarContextTarget =
-  | { kind: 'group'; group: FileGroupSummary; showChevron: boolean }
+  | { kind: 'group'; group: FileGroupSummary; showChevron: boolean; fromButton?: boolean }
   | {
       kind: 'folder';
       group: FileGroupSummary;
@@ -73,9 +68,16 @@ type SidebarContextTarget =
     }
   | { kind: 'sidebar' };
 
+type SidebarContextMenuState = {
+  target: SidebarContextTarget;
+  position?: { x: number; y: number } | null;
+  anchorRect?: ContextMenuAnchorRect | null;
+};
+
 type FileGroupSidebarProps = {
   groups: readonly FileGroupSummary[];
   groupsLoading: boolean;
+  groupsError?: boolean;
   activeGroupId: number | null;
   activeFolders: readonly FileGroupFolderItem[] | null;
   activeIsOwner: boolean;
@@ -104,26 +106,13 @@ type FileGroupSidebarProps = {
   onDeleteGroupFolder: (group: FileGroupSummary, folderId: number, name: string) => void;
   onLeaveGroup: (group: FileGroupSummary) => void;
   onMobileShowContent: () => void;
+  onRetryGroups?: () => void;
 };
-
-function readDraggedKeys(
-  event: DragEvent<HTMLElement>,
-  fallbackRef: MutableRefObject<string[] | null>,
-): string[] {
-  const raw =
-    event.dataTransfer.getData(FILE_CARD_DRAG) || event.dataTransfer.getData('text/plain');
-  const keys = raw
-    .split('\n')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const resolved = keys.length > 0 ? keys : (fallbackRef.current ?? []);
-  fallbackRef.current = null;
-  return resolved;
-}
 
 export function FileGroupSidebar({
   groups,
   groupsLoading,
+  groupsError = false,
   activeGroupId,
   activeFolders,
   activeIsOwner,
@@ -148,34 +137,31 @@ export function FileGroupSidebar({
   onDeleteGroupFolder,
   onLeaveGroup,
   onMobileShowContent,
+  onRetryGroups,
 }: FileGroupSidebarProps) {
-  const [groupQuery, setGroupQuery] = useState('');
-  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<number>>(() => {
-    const next = getCachedExpandedGroupIds();
-    if (activeGroupId != null) next.add(activeGroupId);
-    return next;
-  });
-  const [expandedFolderIds, setExpandedFolderIds] = useState<Set<number>>(() =>
-    getCachedExpandedFolderIds(),
-  );
-  const [foldersByGroup, setFoldersByGroup] = useState<Record<number, FileGroupFolderItem[]>>(
-    () => {
-      const initial: Record<number, FileGroupFolderItem[]> = {};
-      for (const id of getCachedExpandedGroupIds()) {
-        const cached = getCachedFileGroupFolders(id);
-        if (cached) initial[id] = cached;
-      }
-      return initial;
-    },
-  );
-  const [loadingGroupIds, setLoadingGroupIds] = useState<Set<number>>(() => new Set());
-  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
-  const [contextMenu, setContextMenu] = useState<{
-    target: SidebarContextTarget;
-    position: { x: number; y: number };
-  } | null>(null);
+  const dispatch = useAppDispatch();
+  const {
+    expandedGroupIds: expandedGroupIdsList,
+    expandedFolderIds: expandedFolderIdsList,
+    foldersByGroup,
+    detailsById,
+    foldersLoadingByGroup,
+    foldersErrorByGroup,
+  } = useAppSelector((state) => state.fileGroups);
 
-  const expandedGroupsRef = useRef<Set<number>>(expandedGroupIds);
+  const expandedGroupIds = useMemo(
+    () => new Set(expandedGroupIdsList),
+    [expandedGroupIdsList],
+  );
+  const expandedFolderIds = useMemo(
+    () => new Set(expandedFolderIdsList),
+    [expandedFolderIdsList],
+  );
+
+  const [groupQuery, setGroupQuery] = useState('');
+  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<SidebarContextMenuState | null>(null);
+
   const lastAutoExpandedRef = useRef<string | null>(null);
 
   const closeContextMenu = useCallback(() => {
@@ -187,18 +173,7 @@ export function FileGroupSidebar({
   }, [isModalOpen]);
 
   useEffect(() => {
-    expandedGroupsRef.current = expandedGroupIds;
-    setCachedExpandedGroupIds(expandedGroupIds);
-  }, [expandedGroupIds]);
-
-  useEffect(() => {
-    setCachedExpandedFolderIds(expandedFolderIds);
-  }, [expandedFolderIds]);
-
-  useEffect(() => {
-    const onGlobalDragEnd = () => {
-      setDropTargetKey(null);
-    };
+    const onGlobalDragEnd = () => setDropTargetKey(null);
     window.addEventListener('dragend', onGlobalDragEnd);
     return () => {
       window.removeEventListener('dragend', onGlobalDragEnd);
@@ -208,13 +183,8 @@ export function FileGroupSidebar({
   // Автоматически раскрываем активный каталог при переключении.
   useEffect(() => {
     if (activeGroupId == null) return;
-    setExpandedGroupIds((prev) => {
-      if (prev.has(activeGroupId)) return prev;
-      const next = new Set(prev);
-      next.add(activeGroupId);
-      return next;
-    });
-  }, [activeGroupId]);
+    dispatch(expandGroup(activeGroupId));
+  }, [activeGroupId, dispatch]);
 
   // Автоматически раскрываем каталог и всех предков текущей открытой папки.
   useEffect(() => {
@@ -229,133 +199,68 @@ export function FileGroupSidebar({
     if (lastAutoExpandedRef.current === key) return;
     lastAutoExpandedRef.current = key;
 
-    setExpandedGroupIds((prev) => {
-      if (prev.has(activeGroupId)) return prev;
-      const next = new Set(prev);
-      next.add(activeGroupId);
-      return next;
-    });
-
-    if (ancestorIds.length === 0) return;
-    setExpandedFolderIds((prev) => {
-      if (ancestorIds.every((id) => prev.has(id))) return prev;
-      const next = new Set(prev);
-      for (const id of ancestorIds) next.add(id);
-      return next;
-    });
-  }, [activeFolders, activeGroupId, panelFolderId]);
+    dispatch(expandGroup(activeGroupId));
+    if (ancestorIds.length > 0) {
+      dispatch(expandFolders(ancestorIds));
+    }
+  }, [activeFolders, activeGroupId, dispatch, panelFolderId]);
 
   const ensureGroupFoldersLoaded = useCallback(
     (groupId: number, force = false) => {
       if (groupId === activeGroupId) return;
-      if (!force) {
-        const cached = getCachedFileGroupFolders(groupId);
-        if (cached) {
-          setFoldersByGroup((prev) =>
-            prev[groupId] === cached ? prev : { ...prev, [groupId]: cached },
-          );
-          return;
-        }
-      }
-      setLoadingGroupIds((prev) => {
-        if (prev.has(groupId)) return prev;
-        const next = new Set(prev);
-        next.add(groupId);
-        return next;
-      });
-      void loadFileGroupFolders(groupId, { force })
-        .then((folders) => {
-          setFoldersByGroup((prev) => ({ ...prev, [groupId]: folders }));
-        })
-        .catch(() => {
-          // Если каталог недоступен, оставим список папок пустым.
-        })
-        .finally(() => {
-          setLoadingGroupIds((prev) => {
-            if (!prev.has(groupId)) return prev;
-            const next = new Set(prev);
-            next.delete(groupId);
-            return next;
-          });
-        });
+      void dispatch(fetchFileGroupFoldersThunk(groupId, { force })).catch(() => undefined);
     },
-    [activeGroupId],
+    [activeGroupId, dispatch],
   );
 
-  // Догружаем папки для всех ранее раскрытых неактивных каталогов (например, после перехода со страницы на страницу).
+  // Догружаем папки для всех раскрытых неактивных каталогов (упавшие не крутим в бесконечном цикле).
   useEffect(() => {
-    for (const groupId of expandedGroupIds) {
+    const groupIdSet = new Set(groups.map((group) => group.id));
+    for (const groupId of expandedGroupIdsList) {
       if (groupId === activeGroupId) continue;
-      if (foldersByGroup[groupId] !== undefined) continue;
+      if (!groupIdSet.has(groupId)) continue;
+      if (foldersByGroup[groupId] !== undefined || detailsById[groupId] !== undefined) continue;
+      if (foldersLoadingByGroup[groupId] || foldersErrorByGroup[groupId]) continue;
       ensureGroupFoldersLoaded(groupId);
     }
-  }, [activeGroupId, ensureGroupFoldersLoaded, expandedGroupIds, foldersByGroup]);
-
-  // Держим раскрытые неактивные каталоги в актуальном состоянии при обновлении/инвалидации кэша.
-  useEffect(() => {
-    return subscribeFileGroupDetailCache((changedGroupId) => {
-      if (changedGroupId === activeGroupId) return;
-      const cached = getCachedFileGroupFolders(changedGroupId);
-      if (cached) {
-        setFoldersByGroup((prev) => ({ ...prev, [changedGroupId]: cached }));
-      } else {
-        setFoldersByGroup((prev) => {
-          if (!(changedGroupId in prev)) return prev;
-          const next = { ...prev };
-          delete next[changedGroupId];
-          return next;
-        });
-        if (expandedGroupsRef.current.has(changedGroupId)) {
-          ensureGroupFoldersLoaded(changedGroupId, true);
-        }
-      }
-    });
-  }, [activeGroupId, ensureGroupFoldersLoaded]);
+  }, [
+    activeGroupId,
+    detailsById,
+    ensureGroupFoldersLoaded,
+    expandedGroupIdsList,
+    foldersByGroup,
+    foldersErrorByGroup,
+    foldersLoadingByGroup,
+    groups,
+  ]);
 
   const toggleGroupExpanded = useCallback(
     (groupId: number) => {
-      setExpandedGroupIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(groupId)) {
-          next.delete(groupId);
-        } else {
-          next.add(groupId);
-          ensureGroupFoldersLoaded(groupId);
-        }
-        return next;
-      });
+      const willExpand = !expandedGroupIds.has(groupId);
+      dispatch(toggleExpandedGroup(groupId));
+      if (willExpand) {
+        ensureGroupFoldersLoaded(groupId, Boolean(foldersErrorByGroup[groupId]));
+      }
     },
-    [ensureGroupFoldersLoaded],
+    [dispatch, ensureGroupFoldersLoaded, expandedGroupIds, foldersErrorByGroup],
   );
 
-  const toggleFolderExpanded = useCallback((folderId: number) => {
-    setExpandedFolderIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(folderId)) next.delete(folderId);
-      else next.add(folderId);
-      return next;
-    });
-  }, []);
+  const toggleFolderExpanded = useCallback(
+    (folderId: number) => {
+      dispatch(toggleExpandedFolder(folderId));
+    },
+    [dispatch],
+  );
 
   const expandGroupAndFolder = useCallback(
     (groupId: number, folderId: number | null) => {
-      setExpandedGroupIds((prev) => {
-        if (prev.has(groupId)) return prev;
-        const next = new Set(prev);
-        next.add(groupId);
-        return next;
-      });
-      ensureGroupFoldersLoaded(groupId);
+      dispatch(expandGroup(groupId));
+      ensureGroupFoldersLoaded(groupId, Boolean(foldersErrorByGroup[groupId]));
       if (folderId != null) {
-        setExpandedFolderIds((prev) => {
-          if (prev.has(folderId)) return prev;
-          const next = new Set(prev);
-          next.add(folderId);
-          return next;
-        });
+        dispatch(expandFolders([folderId]));
       }
     },
-    [ensureGroupFoldersLoaded],
+    [dispatch, ensureGroupFoldersLoaded, foldersErrorByGroup],
   );
 
   const handleGroupContextMenu = useCallback(
@@ -367,6 +272,21 @@ export function FileGroupSidebar({
         target: { kind: 'group', group, showChevron },
         position: { x: event.clientX, y: event.clientY },
       });
+    },
+    [isModalOpen],
+  );
+
+  const handleGroupMenuPress = useCallback(
+    (group: FileGroupSummary, showChevron: boolean, targetEl: Element) => {
+      if (isModalOpen) return;
+      const anchorRect = readAnchorRect(targetEl);
+      setContextMenu((prev) =>
+        prev?.target.kind === 'group' &&
+        prev.target.group.id === group.id &&
+        prev.target.fromButton
+          ? null
+          : { target: { kind: 'group', group, showChevron, fromButton: true }, anchorRect },
+      );
     },
     [isModalOpen],
   );
@@ -410,8 +330,8 @@ export function FileGroupSidebar({
   );
 
   const contextMenuModel = useMemo<{
-    title: string;
-    actions: DocumentContextMenuAction[];
+    title?: string;
+    actions: ContextMenuAction[];
     targetKey: string | null;
   } | null>(() => {
     if (!contextMenu) return null;
@@ -421,10 +341,11 @@ export function FileGroupSidebar({
       const group = groups.find((item) => item.id === target.group.id) ?? target.group;
       const isActive = group.id === activeGroupId;
       return {
-        title: group.name,
+        title: target.fromButton ? undefined : group.name,
         targetKey: `g:${group.id}`,
         actions: buildSidebarGroupContextMenuActions({
           group,
+          includeNavigation: !target.fromButton,
           showChevron: target.showChevron,
           isExpanded: expandedGroupIds.has(group.id),
           onOpen: () => {
@@ -454,7 +375,6 @@ export function FileGroupSidebar({
         actions: buildSidebarFolderContextMenuActions({
           group,
           folderId: target.folderId,
-          name: target.name,
           hasChildren: target.hasChildren,
           isExpanded: expandedFolderIds.has(target.folderId),
           onOpen: () => {
@@ -476,9 +396,15 @@ export function FileGroupSidebar({
     return {
       title: 'Разделы файлов',
       targetKey: null,
-      actions: buildSidebarEmptyContextMenuActions({
-        onCreateGroup,
-      }),
+      actions: [
+        {
+          id: 'create-group',
+          label: 'Создать общий каталог',
+          icon: Plus,
+          section: 'primary',
+          onSelect: onCreateGroup,
+        },
+      ],
     };
   }, [
     activeGroupId,
@@ -522,72 +448,69 @@ export function FileGroupSidebar({
   );
 
   const canCopyFolders = useMemo(
-    () =>
-      eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).some(
-        (group) => group.id !== activeGroupId,
-      ),
+    () => eligibleTransferGroups(groups).some((group) => group.id !== activeGroupId),
     [activeGroupId, groups],
   );
 
-  const handleGroupRootDragEnter = useCallback(
-    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      const currentKeys = draggingKeysRef.current ?? [];
-      if (!canDropKeysOnGroup(group, currentKeys, activeGroupId, activeIsOwner)) return;
-      event.preventDefault();
-      setDropTargetKey(`g:${group.id}`);
-    },
-    [activeGroupId, activeIsOwner, isMoving, draggingKeysRef],
+  const canDrop = useCallback(
+    (group: FileGroupSummary, folderId: number | null, keys: readonly string[]) =>
+      folderId === null
+        ? canDropKeysOnGroup(group, activeGroupId, activeIsOwner)
+        : canDropKeysOnFolder(
+          group,
+          folderId,
+          keys,
+          activeGroupId,
+          activeIsOwner,
+          activeFolders ?? [],
+        ),
+    [activeFolders, activeGroupId, activeIsOwner],
   );
 
-  const handleGroupRootDragOver = useCallback(
-    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      const currentKeys = draggingKeysRef.current ?? [];
-      if (!canDropKeysOnGroup(group, currentKeys, activeGroupId, activeIsOwner)) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect =
-        group.id === activeGroupId || activeIsOwner ? 'move' : 'copy';
-      setDropTargetKey(`g:${group.id}`);
-    },
-    [activeGroupId, activeIsOwner, isMoving, draggingKeysRef],
-  );
-
-  const handleGroupRootDragLeave = useCallback((groupId: number, event: DragEvent<HTMLElement>) => {
-    const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) return;
-    const targetKey = `g:${groupId}`;
-    setDropTargetKey((current) => (current === targetKey ? null : current));
-  }, []);
-
-  const handleGroupRootDrop = useCallback(
-    (group: FileGroupSummary, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      setDropTargetKey(null);
-      const resolved = readDraggedKeys(event, draggingKeysRef);
-      if (
-        resolved.length === 0 ||
-        !canDropKeysOnGroup(group, resolved, activeGroupId, activeIsOwner)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      if (group.id === activeGroupId) {
-        onMove(resolved, null);
-      } else {
-        onDropOnGroup(resolved, group, null);
-      }
-    },
-    [activeGroupId, activeIsOwner, draggingKeysRef, isMoving, onDropOnGroup, onMove],
-  );
+  const dropTargetHandlers = (group: FileGroupSummary, folderId: number | null) => {
+    const targetKey = folderId === null ? `g:${group.id}` : `f:${group.id}:${folderId}`;
+    const stopNested = folderId !== null;
+    return {
+      onDragEnter: (event: DragEvent<HTMLElement>) => {
+        if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+        if (!canDrop(group, folderId, draggingKeysRef.current ?? [])) return;
+        event.preventDefault();
+        if (stopNested) event.stopPropagation();
+        setDropTargetKey(targetKey);
+      },
+      onDragOver: (event: DragEvent<HTMLElement>) => {
+        if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+        if (!canDrop(group, folderId, draggingKeysRef.current ?? [])) return;
+        event.preventDefault();
+        if (stopNested) event.stopPropagation();
+        event.dataTransfer.dropEffect =
+          group.id === activeGroupId || activeIsOwner ? 'move' : 'copy';
+        setDropTargetKey(targetKey);
+      },
+      onDragLeave: (event: DragEvent<HTMLElement>) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
+        setDropTargetKey((current) => (current === targetKey ? null : current));
+      },
+      onDrop: (event: DragEvent<HTMLElement>) => {
+        if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+        setDropTargetKey(null);
+        const resolved = readDraggedKeys(event.dataTransfer, draggingKeysRef.current);
+        draggingKeysRef.current = null;
+        if (resolved.length === 0 || !canDrop(group, folderId, resolved)) return;
+        event.preventDefault();
+        if (stopNested) event.stopPropagation();
+        if (group.id === activeGroupId) onMove(resolved, folderId);
+        else onDropOnGroup(resolved, group, folderId);
+      },
+    };
+  };
 
   const handleFolderDragStart = useCallback(
     (folderId: number, event: DragEvent<HTMLElement>) => {
       const key = folderKey(folderId);
       draggingKeysRef.current = [key];
-      event.dataTransfer.setData('text/plain', key);
-      event.dataTransfer.setData(FILE_CARD_DRAG, key);
-      event.dataTransfer.effectAllowed = activeIsOwner ? 'copyMove' : 'copy';
+      writeDraggedKeys(event.dataTransfer, [key], activeIsOwner ? 'copyMove' : 'copy');
     },
     [activeIsOwner, draggingKeysRef],
   );
@@ -598,93 +521,6 @@ export function FileGroupSidebar({
       draggingKeysRef.current = null;
     });
   }, [draggingKeysRef]);
-
-  const handleFolderDragEnter = useCallback(
-    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      const currentKeys = draggingKeysRef.current ?? [];
-      if (
-        !canDropKeysOnFolder(
-          group,
-          folderId,
-          currentKeys,
-          activeGroupId,
-          activeIsOwner,
-          activeFolders ?? [],
-        )
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      setDropTargetKey(`f:${group.id}:${folderId}`);
-    },
-    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving],
-  );
-
-  const handleFolderDragOver = useCallback(
-    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      const currentKeys = draggingKeysRef.current ?? [];
-      if (
-        !canDropKeysOnFolder(
-          group,
-          folderId,
-          currentKeys,
-          activeGroupId,
-          activeIsOwner,
-          activeFolders ?? [],
-        )
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      event.dataTransfer.dropEffect =
-        group.id === activeGroupId || activeIsOwner ? 'move' : 'copy';
-      setDropTargetKey(`f:${group.id}:${folderId}`);
-    },
-    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving],
-  );
-
-  const handleFolderDragLeave = useCallback(
-    (groupId: number, folderId: number, event: DragEvent<HTMLElement>) => {
-      const next = event.relatedTarget;
-      if (next instanceof Node && event.currentTarget.contains(next)) return;
-      const targetKey = `f:${groupId}:${folderId}`;
-      setDropTargetKey((current) => (current === targetKey ? null : current));
-    },
-    [],
-  );
-
-  const handleFolderDrop = useCallback(
-    (group: FileGroupSummary, folderId: number, event: DragEvent<HTMLElement>) => {
-      if (isMoving || !event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
-      setDropTargetKey(null);
-      const resolved = readDraggedKeys(event, draggingKeysRef);
-      if (
-        resolved.length === 0 ||
-        !canDropKeysOnFolder(
-          group,
-          folderId,
-          resolved,
-          activeGroupId,
-          activeIsOwner,
-          activeFolders ?? [],
-        )
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (group.id === activeGroupId) {
-        onMove(resolved, folderId);
-      } else {
-        onDropOnGroup(resolved, group, folderId);
-      }
-    },
-    [activeFolders, activeGroupId, activeIsOwner, draggingKeysRef, isMoving, onDropOnGroup, onMove],
-  );
 
   const renderFolderNodes = (
     group: FileGroupSummary,
@@ -726,13 +562,10 @@ export function FileGroupSidebar({
                   handleSidebarFolderContextMenu(group, nodeFolderId, node.name, hasChildren, event)
                 }
                 onDragEnd={canDragFolder ? handleFolderDragEnd : undefined}
-                onDragEnter={(event) => handleFolderDragEnter(group, nodeFolderId, event)}
-                onDragLeave={(event) => handleFolderDragLeave(group.id, nodeFolderId, event)}
-                onDragOver={(event) => handleFolderDragOver(group, nodeFolderId, event)}
                 onDragStart={
                   canDragFolder ? (event) => handleFolderDragStart(nodeFolderId, event) : undefined
                 }
-                onDrop={(event) => handleFolderDrop(group, nodeFolderId, event)}
+                {...dropTargetHandlers(group, nodeFolderId)}
               >
                 {hasChildren ? (
                   <button
@@ -762,11 +595,8 @@ export function FileGroupSidebar({
                   title={node.name}
                   type="button"
                   onClick={() => {
-                    if (isActiveGroup) {
-                      onSelectFolder(nodeFolderId);
-                    } else {
-                      onSelectGroupFolder(group, nodeFolderId);
-                    }
+                    if (isActiveGroup) onSelectFolder(nodeFolderId);
+                    else onSelectGroupFolder(group, nodeFolderId);
                     onMobileShowContent();
                   }}
                 >
@@ -797,10 +627,10 @@ export function FileGroupSidebar({
     if (!expandedGroupIds.has(group.id)) return null;
 
     const isActive = group.id === activeGroupId;
-    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const isLoadingFolders = !isActive && Boolean(foldersLoadingByGroup[group.id]);
     const folders = isActive
       ? (activeFolders ?? undefined)
-      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+      : (foldersByGroup[group.id] ?? detailsById[group.id]?.folders ?? undefined);
 
     if (!folders) {
       if (isLoadingFolders) {
@@ -811,10 +641,28 @@ export function FileGroupSidebar({
           </div>
         );
       }
+      if (!isActive && foldersErrorByGroup[group.id]) {
+        return (
+          <div className="flex items-center gap-2 py-1 pl-8 text-xs">
+            <span className="text-danger">Не удалось загрузить</span>
+            <button
+              className="text-accent hover:underline"
+              type="button"
+              onClick={() =>
+                void dispatch(fetchFileGroupFoldersThunk(group.id, { force: true })).catch(
+                  () => undefined,
+                )
+              }
+            >
+              Повторить
+            </button>
+          </div>
+        );
+      }
       return null;
     }
 
-    const treeNodes = buildFolderTree([...folders]);
+    const treeNodes = buildFolderTree(folders);
     if (treeNodes.length === 0) {
       if (isActive) return null;
       return <p className="text-muted/80 py-1 pl-8 text-[11px]">Папок нет</p>;
@@ -827,12 +675,12 @@ export function FileGroupSidebar({
     const isActive = group.id === activeGroupId;
     const isRootSelected = isActive && panelFolderId === null;
     const isExpanded = expandedGroupIds.has(group.id);
-    const isLoadingFolders = !isActive && loadingGroupIds.has(group.id);
+    const isLoadingFolders = !isActive && Boolean(foldersLoadingByGroup[group.id]);
     const isDropTarget = dropTargetKey === `g:${group.id}`;
     const isContextActive = contextMenuModel?.targetKey === `g:${group.id}`;
     const folders = isActive
       ? (activeFolders ?? undefined)
-      : (foldersByGroup[group.id] ?? getCachedFileGroupFolders(group.id) ?? undefined);
+      : (foldersByGroup[group.id] ?? detailsById[group.id]?.folders ?? undefined);
     const knownFolderCount = folders?.length ?? group.folderCount;
     const showChevron = knownFolderCount === undefined || knownFolderCount > 0;
     const subtitle = group.personal
@@ -857,10 +705,7 @@ export function FileGroupSidebar({
             isDropTarget && 'bg-accent/15 ring-accent ring-2',
           )}
           onContextMenu={(event) => handleGroupContextMenu(group, showChevron, event)}
-          onDragEnter={(event) => handleGroupRootDragEnter(group, event)}
-          onDragLeave={(event) => handleGroupRootDragLeave(group.id, event)}
-          onDragOver={(event) => handleGroupRootDragOver(group, event)}
-          onDrop={(event) => handleGroupRootDrop(group, event)}
+          {...dropTargetHandlers(group, null)}
         >
           {showChevron ? (
             <button
@@ -889,11 +734,8 @@ export function FileGroupSidebar({
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
             type="button"
             onClick={() => {
-              if (isActive) {
-                onSelectFolder(null);
-              } else {
-                onSelectGroup(group);
-              }
+              if (isActive) onSelectFolder(null);
+              else onSelectGroup(group);
               onMobileShowContent();
             }}
           >
@@ -945,72 +787,22 @@ export function FileGroupSidebar({
             <div
               className={cn(
                 'shrink-0 transition-opacity',
-                isActive ? 'opacity-100' : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100',
+                isActive || isContextActive
+                  ? 'opacity-100'
+                  : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100',
               )}
               onClick={(event) => event.stopPropagation()}
             >
-              <Dropdown>
-                <ButtonIcon
-                  className="size-6 min-h-6 min-w-6"
-                  label={`Действия с каталогом «${group.name}»`}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <EllipsisVertical className="size-3.5" />
-                </ButtonIcon>
-                <Dropdown.Popover placement="bottom end" className="min-w-[210px]">
-                  <Dropdown.Menu
-                    aria-label={`Действия с каталогом «${group.name}»`}
-                    onAction={(key) => {
-                      if (key === 'rename') onRenameGroup(group);
-                      if (key === 'members') onMembersGroup(group);
-                      if (key === 'copy-link') {
-                        void copyTextToClipboard(
-                          `${window.location.origin}${fileGroupBasePath(group)}`,
-                          'Ссылка на каталог скопирована',
-                        );
-                      }
-                      if (key === 'delete') onDeleteGroup(group);
-                      if (key === 'leave') onLeaveGroup(group);
-                    }}
-                  >
-                    {group.isOwner ? (
-                      <>
-                        <Dropdown.Item id="rename" textValue="Переименовать">
-                          <Pencil className="text-muted size-4 shrink-0" />
-                          <Label>Переименовать</Label>
-                        </Dropdown.Item>
-                        <Dropdown.Item id="members" textValue="Участники">
-                          <Persons className="text-muted size-4 shrink-0" />
-                          <Label>Участники</Label>
-                        </Dropdown.Item>
-                        <Separator />
-                        <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                          <Link className="text-muted size-4 shrink-0" />
-                          <Label>Копировать ссылку</Label>
-                        </Dropdown.Item>
-                        <Separator />
-                        <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
-                          <TrashBin className="text-danger size-4 shrink-0" />
-                          <Label>Удалить каталог</Label>
-                        </Dropdown.Item>
-                      </>
-                    ) : (
-                      <>
-                        <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                          <Link className="text-muted size-4 shrink-0" />
-                          <Label>Копировать ссылку</Label>
-                        </Dropdown.Item>
-                        <Separator />
-                        <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
-                          <PersonXmark className="text-danger size-4 shrink-0" />
-                          <Label>Покинуть каталог</Label>
-                        </Dropdown.Item>
-                      </>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown.Popover>
-              </Dropdown>
+              <ButtonIcon
+                className="size-6 min-h-6 min-w-6"
+                data-context-menu-trigger="true"
+                label={`Действия с каталогом «${group.name}»`}
+                size="sm"
+                variant="ghost"
+                onPress={(event) => handleGroupMenuPress(group, showChevron, event.target)}
+              >
+                <EllipsisVertical className="size-3.5" />
+              </ButtonIcon>
             </div>
           )}
         </div>
@@ -1043,6 +835,15 @@ export function FileGroupSidebar({
             <Skeleton className="mt-3 h-4 w-28 rounded-full" />
             <Skeleton className="h-12 rounded-xl" />
             <Skeleton className="h-12 rounded-xl" />
+          </div>
+        ) : groupsError && groups.length === 0 ? (
+          <div className="border-separator/60 mx-1 flex flex-col items-start gap-2 rounded-xl border border-dashed px-3 py-3 text-xs">
+            <p className="text-danger">Не удалось загрузить список каталогов.</p>
+            {onRetryGroups ? (
+              <Button size="sm" variant="secondary" onPress={onRetryGroups}>
+                Повторить
+              </Button>
+            ) : null}
           </div>
         ) : (
           <div className="flex flex-col gap-5">
@@ -1129,8 +930,9 @@ export function FileGroupSidebar({
         )}
       </div>
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuModel?.actions ?? []}
+        anchorRect={contextMenu?.anchorRect ?? null}
         isOpen={contextMenu !== null && contextMenuModel !== null}
         position={contextMenu?.position ?? null}
         title={contextMenuModel?.title}

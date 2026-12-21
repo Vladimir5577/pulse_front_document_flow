@@ -1,9 +1,9 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { AppAside } from '@/features/AppSidebar/AppAside';
 import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedCitizenAppeal } from '@/redux/citizenAppeals/citizenAppealsSlice';
@@ -11,13 +11,6 @@ import { setSelectedCitizenAppeal } from '@/redux/citizenAppeals/citizenAppealsS
 import { CitizenAppealDetailPanel } from './CitizenAppealDetailPanel';
 import { CitizenAppealDetailPanelToggle } from './components/CitizenAppealDetailPanelToggle';
 import { CitizenAppealsList } from './CitizenAppealsList';
-import {
-  CITIZEN_APPEAL_DETAIL_MIN_SIZE,
-  CITIZEN_APPEAL_DETAIL_PANEL_ID,
-  CITIZEN_APPEAL_LIST_PANEL_ID,
-  CITIZEN_APPEAL_RESIZABLE_AUTO_SAVE_ID,
-} from './utils';
-import { useCitizenAppealLayout } from './hooks/useCitizenAppealLayout';
 
 function parseAppealId(value: string | null): number | null {
   if (!value) return null;
@@ -35,8 +28,17 @@ export default function CitizenAppeals() {
   const canViewAppeals =
     userRoles.includes('ROLE_CITIZEN_APPEAL') || userRoles.includes('ROLE_ADMIN');
 
-  const { detailDefaultSize, detailMaxSize, isLg, isReady, listDefaultSize } =
-    useCitizenAppealLayout();
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   const syncUrl = useCallback(
     (appealId: number | null) => {
@@ -65,10 +67,6 @@ export default function CitizenAppeals() {
     syncUrl(null);
   }, [syncUrl]);
 
-  const detailPanelToggle = (
-    <CitizenAppealDetailPanelToggle onClose={handleCloseDetail} />
-  );
-
   useEffect(() => {
     const appealFromUrl = parseAppealId(searchParams.get('appeal'));
     if (appealFromUrl === selectedAppealId) return;
@@ -95,78 +93,35 @@ export default function CitizenAppeals() {
     return null;
   }
 
-  // Below lg: one pane at a time — list or full-screen detail (no cramped split).
-  // List: natural page scroll (no fixed viewport shell). Detail: keep fill-height + internal scroll.
-  if (!isLg) {
-    if (selectedAppealId) {
-      return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel app-scrollbar rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
-            <CitizenAppealDetailPanel
-              appealId={selectedAppealId}
-              detailPanelToggle={detailPanelToggle}
-            />
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <CitizenAppealsList
-        selectedAppealId={selectedAppealId}
-        onSelectAppeal={handleSelectAppeal}
-      />
-    );
-  }
-
-  if (!selectedAppealId) {
+  if (!isLg && selectedAppealId) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <CitizenAppealsList
-          selectedAppealId={selectedAppealId}
-          onSelectAppeal={handleSelectAppeal}
-        />
+        <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+          <CitizenAppealDetailPanel
+            appealId={selectedAppealId}
+            onBack={handleCloseDetail}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={CITIZEN_APPEAL_RESIZABLE_AUTO_SAVE_ID}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={CITIZEN_APPEAL_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={listDefaultSize}
-          minSize={100 - detailMaxSize}
-        >
-          <CitizenAppealsList
-            selectedAppealId={selectedAppealId}
-            onSelectAppeal={handleSelectAppeal}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели обращения"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={CITIZEN_APPEAL_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel app-scrollbar rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={detailDefaultSize}
-          maxSize={detailMaxSize}
-          minSize={CITIZEN_APPEAL_DETAIL_MIN_SIZE}
-        >
-          <CitizenAppealDetailPanel
-            appealId={selectedAppealId}
-            detailPanelToggle={detailPanelToggle}
-          />
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      <CitizenAppealsList
+        selectedAppealId={selectedAppealId}
+        onSelectAppeal={handleSelectAppeal}
+      />
+      {isLg && selectedAppealId ? (
+        <AppAside widthKey="app-layout:aside-width:citizen-appeals">
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <CitizenAppealDetailPanel
+              appealId={selectedAppealId}
+              detailPanelToggle={<CitizenAppealDetailPanelToggle onClose={handleCloseDetail} />}
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

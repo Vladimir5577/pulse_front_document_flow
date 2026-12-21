@@ -1,11 +1,12 @@
 'use client';
 
 import { Button, Checkbox, Modal } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-
-import { saveFileGroupWriters, type FileGroupDetail, type FileGroupFileItem } from './api';
+import { saveFileGroupWritersThunk } from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type { FileGroupDetail, FileGroupFileItem } from '@/types/features/fileGroups';
 
 type FileGroupWritersDialogProps = {
   file: FileGroupFileItem | null;
@@ -13,7 +14,6 @@ type FileGroupWritersDialogProps = {
   folderId?: number;
   detail: FileGroupDetail;
   onOpenChange: (open: boolean) => void;
-  onSaved: (next: FileGroupDetail) => void;
 };
 
 /** Кто из участников каталога может править офисный файл. */
@@ -23,23 +23,41 @@ export function FileGroupWritersDialog({
   folderId,
   detail,
   onOpenChange,
-  onSaved,
 }: FileGroupWritersDialogProps) {
+  const dispatch = useAppDispatch();
   const [picked, setPicked] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
+  const membersRef = useRef(detail.members);
+
+  useLayoutEffect(() => {
+    membersRef.current = detail.members;
+  }, [detail.members]);
 
   useEffect(() => {
-    const ids = file?.writers.map((writer) => writer.id) ?? [];
-    if (file?.authorId != null && !ids.includes(file.authorId)) ids.push(file.authorId);
+    const memberIds = new Set(membersRef.current.map((member) => member.id));
+    const ids = (file?.writers.map((writer) => writer.id) ?? []).filter((id) => memberIds.has(id));
+    if (file?.authorId != null && memberIds.has(file.authorId) && !ids.includes(file.authorId)) {
+      ids.push(file.authorId);
+    }
     setPicked(ids);
     setSaving(false);
   }, [file]);
 
+  useEffect(() => {
+    const memberIds = new Set(detail.members.map((member) => member.id));
+    setPicked((prev) => {
+      const next = prev.filter((id) => memberIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [detail.members]);
+
   const handleSave = async () => {
     if (!file) return;
+    const memberIds = new Set(detail.members.map((member) => member.id));
+    const validUserIds = picked.filter((id) => memberIds.has(id));
     setSaving(true);
     try {
-      onSaved(await saveFileGroupWriters(groupId, file.id, picked, folderId));
+      await dispatch(saveFileGroupWritersThunk(groupId, file.id, validUserIds, folderId));
       toast.success('Права записи обновлены');
       onOpenChange(false);
     } catch {

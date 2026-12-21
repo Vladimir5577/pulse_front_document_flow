@@ -6,15 +6,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
-import {
-  checkOutgoingDocumentFileName,
-  renameOutgoingDocumentAttachment,
-} from '@/features/DocumentsFlow/documentAttachmentUtils';
 import { useAppDispatch } from '@/redux/hooks';
 import { publishDraftOutgoingDocument } from '@/redux/documentsFlow/documentsFlowThunk';
 import {
+  checkOutgoingDocumentFileName,
   fetchDocumentFileEditorStatus,
   openDocumentFileEditor,
+  renameOutgoingDocumentAttachment,
   saveDocumentFileEditor,
 } from '@/redux/documentsFlow/documentsFlowThunkAttachments';
 import {
@@ -233,10 +231,8 @@ export function DocumentFileEditor({
       if (!isComment) {
         let availability: { available: boolean; suggested: string } | null = null;
         try {
-          availability = await checkOutgoingDocumentFileName(
-            documentId,
-            fileId,
-            current.config.document.title,
+          availability = await dispatch(
+            checkOutgoingDocumentFileName(documentId, fileId, current.config.document.title),
           );
         } catch {
           // Проверка имени не должна блокировать сохранение.
@@ -252,7 +248,9 @@ export function DocumentFileEditor({
           if (nextName == null) {
             return;
           }
-          const renamed = await renameOutgoingDocumentAttachment(documentId, fileId, nextName);
+          const renamed = await dispatch(
+            renameOutgoingDocumentAttachment(documentId, fileId, nextName),
+          );
           current.config.document.title = renamed.filename;
         }
       }

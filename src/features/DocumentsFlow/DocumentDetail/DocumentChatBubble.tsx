@@ -23,6 +23,7 @@ type DocumentChatBubbleProps = {
   isOwn: boolean;
   onUpdate: (commentId: number, body: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
+  onFilePreview?: (fileId: number) => void;
 };
 
 export function DocumentChatBubble({
@@ -32,6 +33,7 @@ export function DocumentChatBubble({
   isOwn,
   onUpdate,
   onDelete,
+  onFilePreview,
 }: DocumentChatBubbleProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -160,6 +162,7 @@ export function DocumentChatBubble({
                   disabled={isBusy}
                   documentId={documentId}
                   file={file}
+                  onPreview={onFilePreview ? () => onFilePreview(file.id) : undefined}
                 />
               </li>
             ))}

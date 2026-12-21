@@ -48,15 +48,3 @@ export const VACANCY_PUBLISHED_TAB_CHOICES: readonly VacancyChoice[] = [
 ] as const;
 
 export const DEFAULT_VACANCY_PAGE_SIZE = 20;
-
-/** Минимальная ширина панели вакансии (% от группы Resizable). */
-export const VACANCY_DETAIL_MIN_SIZE = 30;
-
-export const VACANCY_DETAIL_DEFAULT_SIZE_LG = 50;
-export const VACANCY_DETAIL_DEFAULT_SIZE_XL = 50;
-export const VACANCY_DETAIL_MAX_SIZE_LG = 80;
-export const VACANCY_DETAIL_MAX_SIZE_XL = 80;
-
-export const VACANCY_RESIZABLE_AUTO_SAVE_ID = 'vacancies:detail';
-export const VACANCY_LIST_PANEL_ID = 'vacancies-list';
-export const VACANCY_DETAIL_PANEL_ID = 'vacancies-detail';

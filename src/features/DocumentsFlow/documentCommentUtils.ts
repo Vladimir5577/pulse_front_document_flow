@@ -3,8 +3,8 @@ import { store } from '@/redux/store';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
 import { documentsFlowUrl } from './documentsFlowApi';
 
-/** Лимит размера файла в комментарии (25 МБ), как на бэкенде. */
-export const MAX_DOCUMENT_COMMENT_FILE_SIZE_BYTES = 25 * 1024 * 1024;
+/** Лимит размера файла в комментарии (100 МБ), как на бэкенде. */
+export const MAX_DOCUMENT_COMMENT_FILE_SIZE_BYTES = 100 * 1024 * 1024;
 
 export function documentCommentsPath(documentId: number): string {
   return documentsFlowUrl(`/documents/${documentId}/comments`);
@@ -30,27 +30,6 @@ export function documentCommentFileDownloadPath(
 
 export function getOversizedDocumentCommentFiles(files: File[]): File[] {
   return files.filter((file) => file.size > MAX_DOCUMENT_COMMENT_FILE_SIZE_BYTES);
-}
-
-export function renameDocumentCommentFile(
-  documentId: number,
-  fileId: number,
-  filename: string,
-): Promise<DocumentCommentFileDto> {
-  const accessToken = store.getState().auth.accessToken;
-
-  return apiFetch<DocumentCommentFileDto>(
-    documentsFlowUrl(`/documents/${documentId}/comments/files/${fileId}`),
-    {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: {
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ filename }),
-    },
-  );
 }
 
 export async function downloadDocumentCommentFile(

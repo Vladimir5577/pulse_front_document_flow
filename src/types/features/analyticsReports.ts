@@ -1,4 +1,4 @@
-/** Тип аналитики для `GET /spa/api/analytics/<type>/reports/list`. */
+/** Тип аналитики для фильтров дашбордов. */
 export const AnalyticsReportType = {
   Summary: 'summary',
   Hr: 'hr',
@@ -11,36 +11,172 @@ export const AnalyticsReportType = {
 
 export type AnalyticsReportTypeValue = (typeof AnalyticsReportType)[keyof typeof AnalyticsReportType];
 
-/** Ответ `GET /spa/api/analytics/<type>/reports/list`. */
-export interface AnalyticsReportsListApiResponse {
-  items: AnalyticsReportsListItem[];
-  page: number;
-  perPage: number;
-  total: number;
+export type AnalyticsReportStatus = 'draft' | 'confirmed';
+
+export interface AnalyticsReportBoardInfo {
+  id: number;
+  name: string;
+  periodType: string;
+  periodTypeLabel: string;
 }
 
-export interface AnalyticsReportsListItem {
+export interface AnalyticsReportPeriod {
+  id: number;
+  humanLabel: string;
+  displayLabel: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface AnalyticsReportAvailablePeriod extends AnalyticsReportPeriod {
+  isTaken: boolean;
+}
+
+export interface AnalyticsReportUserInfo {
+  id: number;
+  fullName: string;
+}
+
+export interface AnalyticsReportListItem {
+  id: number;
+  board: AnalyticsReportBoardInfo | null;
+  period: AnalyticsReportPeriod | null;
+  versionNumber: number | null;
+  status: AnalyticsReportStatus;
+  createdBy: AnalyticsReportUserInfo | null;
+  approvedBy: AnalyticsReportUserInfo | null;
+  approvedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  canConfirm: boolean;
+  canDelete: boolean;
+}
+
+export interface AnalyticsReportListPagination {
+  current_page: number;
+  total_pages: number;
+  total_items: number;
+  items_per_page: number;
+}
+
+export interface AnalyticsReportFilterOption {
+  id: number;
+  name: string;
+}
+
+export interface AnalyticsReportListFilterOptions {
+  boards: AnalyticsReportFilterOption[];
+}
+
+export interface AnalyticsReportListFilters {
+  boardId: number | null;
+  status: AnalyticsReportStatus | '';
+}
+
+export interface AnalyticsReportsListApiResponse {
+  items: AnalyticsReportListItem[];
+  pagination: AnalyticsReportListPagination;
+  filters: AnalyticsReportListFilterOptions;
+}
+
+export interface AnalyticsAvailableBoardItem {
   id: number;
   boardId: number;
-  boardVersionId: number;
-  organization: {
+  boardName: string;
+  versionNumber: number;
+  periodType: string;
+  periodTypeLabel: string;
+}
+
+export interface AnalyticsAvailableBoardsApiResponse {
+  items: AnalyticsAvailableBoardItem[];
+}
+
+export interface AnalyticsReportMetricItem {
+  versionMetricId: number;
+  metricId: number;
+  name: string;
+  type: string;
+  unit: string;
+  isRequired: boolean;
+  depth: number;
+}
+
+export interface AnalyticsMetricNoteNode {
+  key: string;
+  value: string;
+  children: AnalyticsMetricNoteNode[];
+}
+
+export interface AnalyticsReportTemplateApiResponse {
+  board: AnalyticsReportBoardInfo;
+  boardVersion: {
     id: number;
-    name: string;
+    versionNumber: number;
   };
-  period: {
-    startDate: string;
-    endDate: string;
-  };
-  status: string;
-  createdAt: string;
-  updatedAt: string;
+  currentPeriod: AnalyticsReportPeriod | null;
+  currentPeriodLabel: string;
+  metrics: AnalyticsReportMetricItem[];
+}
+
+export interface AnalyticsReportDetailApiResponse {
+  id: number;
+  board: AnalyticsReportBoardInfo | null;
+  boardVersion: {
+    id: number;
+    versionNumber: number;
+  } | null;
+  period: AnalyticsReportPeriod | null;
+  status: AnalyticsReportStatus;
+  createdBy: AnalyticsReportUserInfo | null;
+  approvedBy: AnalyticsReportUserInfo | null;
+  approvedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  canConfirm: boolean;
+  canDelete: boolean;
+  canChangePeriod: boolean;
+  metrics: AnalyticsReportMetricItem[];
+  values: Record<string, string>;
+  notes: Record<string, AnalyticsMetricNoteNode[]>;
+  availablePeriods: AnalyticsReportAvailablePeriod[];
+}
+
+export interface AnalyticsReportCreateApiResponse {
+  id: number;
+  report: AnalyticsReportListItem;
+}
+
+export interface AnalyticsReportUpdateApiResponse {
+  report: AnalyticsReportListItem;
+}
+
+export interface AnalyticsReportChangePeriodApiResponse {
+  period: AnalyticsReportPeriod;
+  availablePeriods: AnalyticsReportAvailablePeriod[];
+}
+
+export interface AnalyticsReportConfirmApiResponse {
+  report: AnalyticsReportListItem;
+}
+
+export interface AnalyticsReportDeleteApiResponse {
+  deleted: boolean;
 }
 
 export interface AnalyticsReportsState {
-  reportType: AnalyticsReportTypeValue;
-  reportsList: AnalyticsReportsListApiResponse | null;
+  items: AnalyticsReportListItem[];
+  pagination: AnalyticsReportListPagination;
+  filterOptions: AnalyticsReportListFilterOptions;
+  filters: AnalyticsReportListFilters;
   page: number;
   pageSize: number;
   loading: boolean;
   error: string | null;
+  availableBoards: AnalyticsAvailableBoardItem[];
+  availableBoardsLoading: boolean;
+  availableBoardsError: string | null;
+  actionBusyIds: Record<number, boolean>;
 }

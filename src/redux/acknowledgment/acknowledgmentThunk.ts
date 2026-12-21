@@ -35,6 +35,9 @@ import {
   ackMyFetchError,
   ackMyFetched,
   ackPendingCountFetched,
+  ackPreviewDocumentFetch,
+  ackPreviewDocumentFetchError,
+  ackPreviewDocumentFetched,
   ackReportFetch,
   ackReportFetchError,
   ackReportFetched,
@@ -114,6 +117,38 @@ export const fetchAckDocument = (id: number) =>
       // неполными данными. Ошибку показываем, превью подставляет сама панель.
       dispatch(ackDocumentFetchError({ id, message: errorMessage(error) }));
       throw error;
+    }
+  };
+
+/** Read-only снимок документа ознакомления без перезаписи `document` / `adminDocument` правой панели. */
+export const fetchAckDocumentSnapshot = (
+  id: number,
+  options: { signal?: AbortSignal; silent?: boolean } = {},
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<AckDocument> =>
+    apiFetch<AckDocument>(`${BASE}/documents/${id}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+      signal: options.signal,
+      isCustomErrorHandler: options.silent === true,
+    });
+
+/** Быстрый просмотр карточки в модалке: отдельный слот `previewDocument`, без влияния на правую панель. */
+export const fetchAckPreviewDocument = (id: number, signal?: AbortSignal) =>
+  async (dispatch: AppDispatch) => {
+    dispatch(ackPreviewDocumentFetch(id));
+    try {
+      const data = await dispatch(fetchAckDocumentSnapshot(id, { signal, silent: true }));
+      if (signal?.aborted) return null;
+      dispatch(ackPreviewDocumentFetched(data));
+      return data;
+    } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+        return null;
+      }
+      dispatch(ackPreviewDocumentFetchError(id));
+      return null;
     }
   };
 

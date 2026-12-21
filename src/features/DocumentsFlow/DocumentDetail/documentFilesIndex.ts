@@ -1,3 +1,4 @@
+import type { FilePreviewKind } from '@/components/DialogFilesPreviewer';
 import type {
   DocumentAttachmentDto,
   DocumentCommentDto,
@@ -84,14 +85,33 @@ export function isDocumentPptxFile(file: FileKindInput): boolean {
   return getFileExtension(file.filename) === 'pptx';
 }
 
+export function isDocumentAudioFile(file: FileKindInput): boolean {
+  if (file.contentType === 'audio/mpeg' || file.contentType === 'audio/mp3') return true;
+  return getFileExtension(file.filename) === 'mp3';
+}
+
+export function isEditableDocumentOfficeFile(filename: string): boolean {
+  const ext = getFileExtension(filename);
+  return ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
+}
+
+export type DocumentFilePreviewKind = 'image' | 'pdf' | 'docx' | 'xlsx' | 'pptx';
+
+export function getDocumentFilePreviewKind(file: FileKindInput): DocumentFilePreviewKind | null {
+  if (isDocumentImageFile(file)) return 'image';
+  if (isDocumentPdfFile(file)) return 'pdf';
+  if (isDocumentDocxFile(file)) return 'docx';
+  if (isDocumentXlsxFile(file)) return 'xlsx';
+  if (isDocumentPptxFile(file)) return 'pptx';
+  return null;
+}
+
+export function resolveDocumentFilePreviewKind(file: FileKindInput): FilePreviewKind {
+  return getDocumentFilePreviewKind(file) ?? (isDocumentAudioFile(file) ? 'audio' : 'unsupported');
+}
+
 export function canPreviewDocumentFile(file: FileKindInput): boolean {
-  return (
-    isDocumentImageFile(file) ||
-    isDocumentPdfFile(file) ||
-    isDocumentDocxFile(file) ||
-    isDocumentXlsxFile(file) ||
-    isDocumentPptxFile(file)
-  );
+  return getDocumentFilePreviewKind(file) !== null;
 }
 
 const EXT_BADGE_COLORS = [

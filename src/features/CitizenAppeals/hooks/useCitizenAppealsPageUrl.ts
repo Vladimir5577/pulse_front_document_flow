@@ -39,7 +39,7 @@ export const EMPTY_CITIZEN_APPEAL_FILTERS: CitizenAppealFilters = {
   dateTo: '',
 };
 
-export function parseCitizenAppealsPage(value: string | null): number {
+function parseCitizenAppealsPage(value: string | null): number {
   if (!value) return 1;
   const page = Number.parseInt(value, 10);
   if (!Number.isFinite(page) || page < 1) return 1;
@@ -56,7 +56,7 @@ function parseDate(value: string | null): string {
   return value;
 }
 
-export function parseCitizenAppealFiltersFromUrl(
+function parseCitizenAppealFiltersFromUrl(
   params: URLSearchParams,
 ): CitizenAppealFilters {
   return {
@@ -134,7 +134,6 @@ export function useCitizenAppealsPageUrl() {
       if (
         filtersEqual(parseCitizenAppealFiltersFromUrl(searchParams), filters)
         && parseCitizenAppealsPage(searchParams.get('page')) === page
-        && searchParams.get('appeal') === appealId
       ) {
         return;
       }

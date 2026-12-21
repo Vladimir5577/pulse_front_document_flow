@@ -42,6 +42,10 @@ const initialState: AcknowledgmentState = {
   adminDocumentLoading: false,
   adminDocumentError: null,
 
+  previewDocument: null,
+  previewDocumentRequestedId: null,
+  previewDocumentLoading: false,
+
   reportItems: [],
   reportTotal: 0,
   reportPage: 1,
@@ -117,7 +121,9 @@ const acknowledgmentSlice = createSlice({
 
     ackStatusSet: (state, action: PayloadAction<AckDocument>) => {
       const doc = action.payload;
-      state.document = doc;
+      if (state.document?.id === doc.id || state.documentRequestedId === doc.id) {
+        state.document = doc;
+      }
       state.actionLoading = false;
       const isFinal = doc.myStatus === 'ACKNOWLEDGED' || doc.myStatus === 'DISAGREED';
       if (isFinal) {
@@ -188,6 +194,27 @@ const acknowledgmentSlice = createSlice({
       state.reportItems = [];
       state.reportTotal = 0;
     },
+    ackPreviewDocumentFetch: (state, action: PayloadAction<number>) => {
+      state.previewDocumentLoading = true;
+      state.previewDocumentRequestedId = action.payload;
+      if (state.previewDocument && state.previewDocument.id !== action.payload) {
+        state.previewDocument = null;
+      }
+    },
+    ackPreviewDocumentFetched: (state, action: PayloadAction<AckDocument>) => {
+      if (state.previewDocumentRequestedId !== action.payload.id) return;
+      state.previewDocumentLoading = false;
+      state.previewDocument = action.payload;
+    },
+    ackPreviewDocumentFetchError: (state, action: PayloadAction<number>) => {
+      if (state.previewDocumentRequestedId !== action.payload) return;
+      state.previewDocumentLoading = false;
+    },
+    ackPreviewDocumentCleared: (state) => {
+      state.previewDocument = null;
+      state.previewDocumentRequestedId = null;
+      state.previewDocumentLoading = false;
+    },
     ackAdminDocumentReplaced: (state, action: PayloadAction<AckDocument>) => {
       replaceAdminItem(state, action.payload);
       state.actionLoading = false;
@@ -206,20 +233,28 @@ const acknowledgmentSlice = createSlice({
     ackAdminFileAdded: (state, action: PayloadAction<AckFile>) => {
       if (!state.adminDocument) return;
       const files = [...(state.adminDocument.files ?? []), action.payload];
+      const updatedId = state.adminDocument.id;
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
+      state.adminItems = state.adminItems.map((row) =>
+        row.id === updatedId ? { ...row, filesCount: files.length } : row,
+      );
     },
     ackAdminFileRemoved: (state, action: PayloadAction<number>) => {
       if (!state.adminDocument) return;
       const files = (state.adminDocument.files ?? []).filter((file) => file.id !== action.payload);
+      const updatedId = state.adminDocument.id;
       state.adminDocument = {
         ...state.adminDocument,
         files,
         filesCount: files.length,
       };
+      state.adminItems = state.adminItems.map((row) =>
+        row.id === updatedId ? { ...row, filesCount: files.length } : row,
+      );
     },
 
     ackReportFetch: (state) => {
@@ -279,6 +314,10 @@ export const {
   ackAdminDocumentFetched,
   ackAdminDocumentFetchError,
   ackAdminDocumentCleared,
+  ackPreviewDocumentFetch,
+  ackPreviewDocumentFetched,
+  ackPreviewDocumentFetchError,
+  ackPreviewDocumentCleared,
   ackAdminDocumentReplaced,
   ackAdminDocumentRemoved,
   ackAdminFileAdded,

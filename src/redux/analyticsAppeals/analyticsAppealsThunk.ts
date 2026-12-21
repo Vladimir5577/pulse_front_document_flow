@@ -1,9 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import {
-  CitizenAppealsRootMetricKey,
-  type AnalyticsCitizenAppealsMetricNode,
-  type AnalyticsCitizenAppealsReportsApiResponse,
-} from '@/types/features/analyticsAppeals';
+import type { AnalyticsCitizenAppealsReportsApiResponse } from '@/types/features/analyticsAppeals';
 import type { AppDispatch, RootState } from '../store';
 import {
   appealsDashboardDataFetch,
@@ -12,45 +8,8 @@ import {
 } from './analyticsAppealsSlice';
 
 interface AppealsDashboardParams {
-  orgId?: number;
-  scale?: string;
   limit?: number;
   offset?: number;
-}
-
-const DEFAULT_ORG_ID = 20;
-const DEFAULT_SCALE = 'week';
-
-function ensureComplaintTotalMetric(
-  data: AnalyticsCitizenAppealsReportsApiResponse,
-): AnalyticsCitizenAppealsReportsApiResponse {
-  const metricKey = CitizenAppealsRootMetricKey.ComplaintTotal;
-
-  return {
-    ...data,
-    weeks: data.weeks.map((week, weekIndex) => {
-      const hasMetric = week.reports.some((node) => node.metric_key === metricKey);
-      if (hasMetric) {
-        return week;
-      }
-
-      return {
-        ...week,
-        reports: [...week.reports, createFakeComplaintTotalMetric(weekIndex)],
-      };
-    }),
-  };
-
-  function createFakeComplaintTotalMetric(weekIndex: number): AnalyticsCitizenAppealsMetricNode {
-    return {
-      metric_key: CitizenAppealsRootMetricKey.ComplaintTotal,
-      name: 'Жалобы',
-      unit: 'шт.',
-      valueNumber: 8 - weekIndex * 4,
-      valueJSON: null,
-      children: [],
-    };
-  }
 }
 
 export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =>
@@ -58,13 +17,8 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
     try {
       dispatch(appealsDashboardDataFetch());
 
-      const orgId = params.orgId ?? DEFAULT_ORG_ID;
-      const scale = params.scale ?? DEFAULT_SCALE;
       const accessToken = getState().auth.accessToken;
-      const query = new URLSearchParams({
-        org_id: String(orgId),
-        scale,
-      });
+      const query = new URLSearchParams();
 
       if (params.limit !== undefined) {
         query.set('limit', String(params.limit));
@@ -73,8 +27,9 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
         query.set('offset', String(params.offset));
       }
 
+      const qs = query.toString();
       const responseData = await apiFetch<AnalyticsCitizenAppealsReportsApiResponse>(
-        `/spa/api/analytics/citizen-appeals/reports?${query.toString()}`,
+        `/spa/api/analytics/citizen-appeals/reports${qs ? `?${qs}` : ''}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -82,10 +37,8 @@ export const fetchAppealsDashboardData = (params: AppealsDashboardParams = {}) =
         },
       );
 
-      const dataWithComplaintTotal = ensureComplaintTotalMetric(responseData);
-
-      dispatch(appealsDashboardDataFetched(dataWithComplaintTotal));
-      return dataWithComplaintTotal;
+      dispatch(appealsDashboardDataFetched(responseData));
+      return responseData;
     } catch (e: unknown) {
       if (e instanceof Error) {
         dispatch(appealsDashboardDataFetchError(e.message));

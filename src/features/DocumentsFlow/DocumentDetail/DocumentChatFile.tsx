@@ -6,20 +6,16 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import {
+  ContextMenu,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import {
   documentCommentFileDownloadPath,
   documentCommentFileEditPath,
   downloadDocumentCommentFile,
 } from '@/features/DocumentsFlow/documentCommentUtils';
-import {
-  DocumentRowContextMenu,
-  type ContextMenuAnchorRect,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
 import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { cn, formatFileSize } from '@/lib/utils';
 import type { DocumentCommentFileDto } from '@/types/features/documentsFlow';
@@ -29,14 +25,10 @@ import {
   readTriggerAnchorRect,
 } from './buildDocumentFileContextMenu';
 import {
-  canPreviewDocumentFile,
   getExtensionBadgeClass,
   getFileExtension,
-  isDocumentDocxFile,
-  isDocumentImageFile,
-  isDocumentPdfFile,
-  isDocumentPptxFile,
-  isDocumentXlsxFile,
+  isEditableDocumentOfficeFile,
+  resolveDocumentFilePreviewKind,
 } from './documentFilesIndex';
 
 type DocumentChatFileProps = {
@@ -45,12 +37,9 @@ type DocumentChatFileProps = {
   direction: 'incoming' | 'outgoing';
   canEdit?: boolean;
   disabled?: boolean;
+  /** Если передан, открывает общую карусель файлов обсуждения в родителе. */
+  onPreview?: () => void;
 };
-
-function isEditableOfficeFile(filename: string): boolean {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  return ext === 'docx' || ext === 'xlsx' || ext === 'pptx' || ext === 'pdf';
-}
 
 type ActiveChatFileMenu =
   | { source: 'context'; position: { x: number; y: number } }
@@ -62,6 +51,7 @@ export function DocumentChatFile({
   direction,
   canEdit = false,
   disabled = false,
+  onPreview,
 }: DocumentChatFileProps) {
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -70,13 +60,8 @@ export function DocumentChatFile({
   const [activeMenu, setActiveMenu] = useState<ActiveChatFileMenu | null>(null);
 
   const ext = getFileExtension(file.filename) || 'file';
-  const isImage = isDocumentImageFile(file);
-  const isPdf = isDocumentPdfFile(file);
-  const isDocx = isDocumentDocxFile(file);
-  const isXlsx = isDocumentXlsxFile(file);
-  const isPptx = isDocumentPptxFile(file);
-  const canPreview = canPreviewDocumentFile(file);
-  const canOpenEditor = canEdit && isEditableOfficeFile(file.filename);
+  const previewKind = resolveDocumentFilePreviewKind(file);
+  const canOpenEditor = canEdit && isEditableDocumentOfficeFile(file.filename);
   const busy = disabled || isDownloading || isSavingPersonal;
   const isMenuOpen = activeMenu !== null;
   const keepQuickActionsVisible = isMenuOpen || isDownloading;
@@ -161,22 +146,23 @@ export function DocumentChatFile({
     }
   };
 
-  const handleOpenRow = () => {
-    if (canPreview) {
-      setIsPreviewOpen(true);
+  const openPreview = () => {
+    setActiveMenu(null);
+    if (onPreview) {
+      onPreview();
       return;
     }
-    void handleDownload();
+    setIsPreviewOpen(true);
   };
 
   const activeMenuActions = activeMenu
     ? buildDocumentFileContextMenuActions({
       filename: file.filename,
-      canPreview,
+      canPreview: true,
       canOpenEditor,
       editorUrl: canOpenEditor ? editUrl : null,
       disabled: busy,
-      onPreview: () => setIsPreviewOpen(true),
+      onPreview: openPreview,
       onEdit: () => router.push(editUrl),
       onDownload: () => void handleDownload(),
       onSaveToPersonal: () => void handleSaveToPersonal(),
@@ -196,7 +182,7 @@ export function DocumentChatFile({
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
           disabled={busy}
           type="button"
-          onClick={handleOpenRow}
+          onClick={openPreview}
         >
           <span
             className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
@@ -204,9 +190,7 @@ export function DocumentChatFile({
             {ext.slice(0, 4)}
           </span>
           <span className="min-w-0 flex-1">
-            <span
-              className={`text-foreground block truncate text-sm font-medium${canPreview ? ' underline-offset-2 hover:underline' : ''}`}
-            >
+            <span className="text-foreground block truncate text-sm font-medium underline-offset-2 hover:underline">
               {file.filename}
             </span>
             {meta ? <span className="text-muted block truncate text-xs">{meta}</span> : null}
@@ -277,66 +261,20 @@ export function DocumentChatFile({
         </div>
       </div>
 
-      {isImage ? (
-        <DialogImagePreview
-          downloadUrl={downloadUrl}
-          filename={file.filename}
-          isOpen={isPreviewOpen}
-          url={viewUrl}
-          onOpenChange={setIsPreviewOpen}
-          onSaveToPersonal={handleSaveToPersonal}
-        />
-      ) : null}
-
-      {isDocx ? (
-        <DialogDocxPreview
+      {!onPreview && isPreviewOpen ? (
+        <DialogFilesPreviewer
           actions={previewEditAction}
           downloadUrl={downloadUrl}
           filename={file.filename}
-          isOpen={isPreviewOpen}
+          isOpen
+          kind={previewKind}
           url={viewUrl}
           onOpenChange={setIsPreviewOpen}
           onSaveToPersonal={handleSaveToPersonal}
         />
       ) : null}
 
-      {isPdf ? (
-        <DialogPdfPreview
-          actions={previewEditAction}
-          downloadUrl={downloadUrl}
-          filename={file.filename}
-          isOpen={isPreviewOpen}
-          url={viewUrl}
-          onOpenChange={setIsPreviewOpen}
-          onSaveToPersonal={handleSaveToPersonal}
-        />
-      ) : null}
-
-      {isXlsx ? (
-        <DialogXlsxPreview
-          actions={previewEditAction}
-          downloadUrl={downloadUrl}
-          filename={file.filename}
-          isOpen={isPreviewOpen}
-          url={viewUrl}
-          onOpenChange={setIsPreviewOpen}
-          onSaveToPersonal={handleSaveToPersonal}
-        />
-      ) : null}
-
-      {isPptx ? (
-        <DialogPptxPreview
-          actions={previewEditAction}
-          downloadUrl={downloadUrl}
-          filename={file.filename}
-          isOpen={isPreviewOpen}
-          url={viewUrl}
-          onOpenChange={setIsPreviewOpen}
-          onSaveToPersonal={handleSaveToPersonal}
-        />
-      ) : null}
-
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={activeMenuActions}
         anchorRect={activeMenu?.source === 'button' ? activeMenu.anchorRect : null}
         isOpen={isMenuOpen}

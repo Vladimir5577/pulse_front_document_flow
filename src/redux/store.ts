@@ -8,6 +8,7 @@ import analyticsTkoSlice from '@/redux/analyticsTko/analyticsTkoSlice';
 import analyticsTransportSlice from '@/redux/analyticsTransport/analyticsTransportSlice';
 import analyticsClientsDepartmentSlice from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentSlice';
 import analyticsReportsSlice from '@/redux/analyticsReports/analyticsReportsSlice';
+import analyticsSettingsSlice from '@/redux/analyticsSettings/analyticsSettingsSlice';
 import analyticsFiltersSlice from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import organizationsSlice from '@/redux/organizations/organizationsSlice';
 import usersSlice from '@/redux/users/usersSlice';
@@ -29,6 +30,7 @@ import voicemailSlice from '@/redux/voicemail/voicemailSlice';
 import restGamesSlice from '@/redux/restGames/restGamesSlice';
 import polygonsSlice from '@/redux/polygons/polygonsSlice';
 import tkoFillSlice from '@/redux/tkoFill/tkoFillSlice';
+import fileGroupsSlice from '@/redux/fileGroups/fileGroupsSlice';
 import { authStorageMiddleware } from '@/redux/middleware/authStorageListener';
 
 const appReducer = combineReducers({
@@ -41,6 +43,7 @@ const appReducer = combineReducers({
   analyticsTransport: analyticsTransportSlice,
   analyticsClientsDepartment: analyticsClientsDepartmentSlice,
   analyticsReports: analyticsReportsSlice,
+  analyticsSettings: analyticsSettingsSlice,
   analyticsFilters: analyticsFiltersSlice,
   organizations: organizationsSlice,
   users: usersSlice,
@@ -62,6 +65,7 @@ const appReducer = combineReducers({
   restGames: restGamesSlice,
   polygons: polygonsSlice,
   tkoFill: tkoFillSlice,
+  fileGroups: fileGroupsSlice,
 });
 
 // при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».

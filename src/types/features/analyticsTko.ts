@@ -12,12 +12,21 @@ export type AnalyticsTkoPolygon = {
   name: string;
 };
 
+/** Строка вида техники в недельной сетке. */
+export type AnalyticsTkoMachineryRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+};
+
 /** Один день недели в сетке. */
 export type AnalyticsTkoDay = {
   date: string;
   dow: string;
   short: string;
   values: Record<string, string>;
+  machineryValues?: Record<string, string>;
 };
 
 /** Узел reports: метрика с разбивкой по полигонам. */
@@ -74,7 +83,7 @@ export const TKO_KPI_DEFINITIONS: {
   { metricKey: TkoRootMetricKey.VegetationVolume, title: 'Растительные' },
   { metricKey: TkoRootMetricKey.ConstructionVolume, title: 'Строительные' },
   { metricKey: TkoRootMetricKey.TerminalVolume, title: 'Терминал' },
-  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники', dataNotActual: true },
+  { metricKey: TkoRootMetricKey.MachineryWork, title: 'Работа техники' },
   { metricKey: TkoRootMetricKey.FireCondition, title: 'Возгорания' },
 ];
 
@@ -93,6 +102,7 @@ export type AnalyticsTkoWeekApiResponse = {
   prevWeek: string;
   nextWeek: string;
   metrics: AnalyticsTkoMetric[];
+  machineryRows?: AnalyticsTkoMachineryRow[];
   days: AnalyticsTkoDay[];
 };
 
@@ -135,6 +145,7 @@ export type AnalyticsTkoCustomPeriodApiResponse = {
   endDate: string;
   periodLabel: string;
   metrics: AnalyticsTkoMetric[];
+  machineryRows?: AnalyticsTkoMachineryRow[];
   days: AnalyticsTkoDay[];
 };
 

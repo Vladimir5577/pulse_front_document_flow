@@ -52,7 +52,7 @@ function PurchaseFileZone({
       if (oversized.length > 0) {
         const names = oversized.map((file) => `«${file.name}»`).join(', ');
         toast.error('Файл слишком большой', {
-          description: `${names} больше 10 МБ. Загрузка отменена.`,
+          description: `${names} больше 100 МБ. Загрузка отменена.`,
         });
         return;
       }

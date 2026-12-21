@@ -20,12 +20,23 @@ type PreviewHeaderActionsProps = {
   onSaveToPersonal?: () => void | Promise<unknown>;
 };
 
+type HeaderButtonSpec = {
+  key: string;
+  label: string;
+  shortLabel: string;
+  buttonClass: string;
+  labelClass: string;
+  icon: ReactNode;
+  isDisabled: boolean;
+  onPress: () => void;
+};
+
 export function PreviewHeaderActions({
   filename,
   downloadUrl,
   blob,
   actions,
-  actionsAlign = 'end',
+  actionsAlign = 'start',
   hideDownload = false,
   hidePrint = false,
   isPrintDisabled,
@@ -36,6 +47,7 @@ export function PreviewHeaderActions({
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
 
   const handleDownload = async () => {
+    if (isDownloading) return;
     if (!downloadUrl) {
       if (blob) triggerBrowserDownload(blob, filename);
       return;
@@ -43,6 +55,8 @@ export function PreviewHeaderActions({
     setIsDownloading(true);
     try {
       await downloadAuthedFile(downloadUrl, filename);
+    } catch {
+      // apiFetch показывает тост ошибки
     } finally {
       setIsDownloading(false);
     }
@@ -53,62 +67,50 @@ export function PreviewHeaderActions({
     setIsSavingPersonal(true);
     try {
       await onSaveToPersonal();
+    } catch {
+      // ошибка обрабатывается вызывающей стороной / apiFetch
     } finally {
       setIsSavingPersonal(false);
     }
   };
 
-  const downloadDisabled = isDownloading || (!downloadUrl && !blob);
-
-  const downloadButton = (
-    <Button
-      aria-label="Скачать"
-      className="max-sm:px-2"
-      isDisabled={downloadDisabled}
-      size="sm"
-      variant="outline"
-      onPress={() => void handleDownload()}
-    >
-      {isDownloading ? (
-        <Spinner color="current" size="sm" />
-      ) : (
-        <ArrowDownToLine className="size-4" />
-      )}
-      <span className="hidden sm:inline">Скачать</span>
-    </Button>
-  );
-
-  const savePersonalButton = (
-    <Button
-      aria-label="Сохранить в Мои файлы"
-      className="max-md:px-2"
-      isDisabled={isSavingPersonal}
-      size="sm"
-      variant="outline"
-      onPress={() => void handleSaveToPersonal()}
-    >
-      {isSavingPersonal ? (
-        <Spinner color="current" size="sm" />
-      ) : (
-        <FolderPlus className="size-4" />
-      )}
-      <span className="hidden md:inline">В Мои файлы</span>
-    </Button>
-  );
-
-  const printButton = (
-    <Button
-      aria-label="Распечатать"
-      className="max-lg:px-2"
-      isDisabled={isPrintDisabled}
-      size="sm"
-      variant="outline"
-      onPress={onPrint}
-    >
-      <Printer className="size-4" />
-      <span className="hidden lg:inline">Распечатать</span>
-    </Button>
-  );
+  const buttons: HeaderButtonSpec[] = [];
+  if (!hideDownload) {
+    buttons.push({
+      key: 'download',
+      label: 'Скачать',
+      shortLabel: 'Скачать',
+      buttonClass: 'max-sm:w-9 max-sm:px-0 max-sm:rounded-full',
+      labelClass: 'hidden sm:inline',
+      icon: isDownloading ? <Spinner color="current" size="sm" /> : <ArrowDownToLine className="size-4" />,
+      isDisabled: isDownloading || (!downloadUrl && !blob),
+      onPress: () => void handleDownload(),
+    });
+  }
+  if (onSaveToPersonal) {
+    buttons.push({
+      key: 'save-personal',
+      label: 'Сохранить в Мои файлы',
+      shortLabel: 'В Мои файлы',
+      buttonClass: 'max-md:w-9 max-md:px-0 max-md:rounded-full',
+      labelClass: 'hidden md:inline',
+      icon: isSavingPersonal ? <Spinner color="current" size="sm" /> : <FolderPlus className="size-4" />,
+      isDisabled: isSavingPersonal,
+      onPress: () => void handleSaveToPersonal(),
+    });
+  }
+  if (!hidePrint) {
+    buttons.push({
+      key: 'print',
+      label: 'Распечатать',
+      shortLabel: 'Распечатать',
+      buttonClass: 'max-md:w-9 md:max-lg:w-8 max-lg:px-0 max-lg:rounded-full',
+      labelClass: 'hidden lg:inline',
+      icon: <Printer className="size-4" />,
+      isDisabled: isPrintDisabled,
+      onPress: onPrint,
+    });
+  }
 
   return (
     <div
@@ -118,28 +120,22 @@ export function PreviewHeaderActions({
       )}
     >
       {actions}
-      {!hideDownload ? (
-        <Tooltip delay={400}>
-          {downloadDisabled ? <span className="inline-flex">{downloadButton}</span> : downloadButton}
-          <Tooltip.Content>Скачать</Tooltip.Content>
+      {buttons.map((item) => (
+        <Tooltip key={item.key} delay={400}>
+          <Button
+            aria-label={item.label}
+            className={item.buttonClass}
+            isDisabled={item.isDisabled}
+            size="sm"
+            variant="outline"
+            onPress={item.onPress}
+          >
+            {item.icon}
+            <span className={item.labelClass}>{item.shortLabel}</span>
+          </Button>
+          <Tooltip.Content>{item.label}</Tooltip.Content>
         </Tooltip>
-      ) : null}
-      {onSaveToPersonal ? (
-        <Tooltip delay={400}>
-          {isSavingPersonal ? (
-            <span className="inline-flex">{savePersonalButton}</span>
-          ) : (
-            savePersonalButton
-          )}
-          <Tooltip.Content>Сохранить в Мои файлы</Tooltip.Content>
-        </Tooltip>
-      ) : null}
-      {!hidePrint ? (
-        <Tooltip delay={400}>
-          {isPrintDisabled ? <span className="inline-flex">{printButton}</span> : printButton}
-          <Tooltip.Content>Распечатать</Tooltip.Content>
-        </Tooltip>
-      ) : null}
+      ))}
     </div>
   );
 }

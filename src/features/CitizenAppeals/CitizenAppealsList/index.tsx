@@ -7,7 +7,6 @@ import { Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { Pagination } from '@/components/Pagination';
-import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   citizenAppealFiltersChanged,
@@ -26,8 +25,6 @@ import { Filters } from './Filters';
 import { ListSkeleton } from './ListSkeleton';
 
 const STATUS_ALL_KEY = 'all';
-
-let lastCitizenAppealListKey = '';
 
 const STATUS_TABS = [
   { value: STATUS_ALL_KEY, label: 'Все' },
@@ -96,10 +93,6 @@ export function CitizenAppealsList({
 
   useEffect(() => {
     const nextFilters = JSON.parse(filtersKey) as typeof filtersFromUrl;
-    const key = `${filtersKey}|${pageFromUrl}`;
-    // list remounts when the detail pane opens/closes; skip the same query
-    if (key === lastCitizenAppealListKey) return;
-    lastCitizenAppealListKey = key;
     dispatch(citizenAppealFiltersChanged(nextFilters));
     void dispatch(fetchCitizenAppealList({ page: pageFromUrl, filters: nextFilters }));
   }, [dispatch, filtersKey, pageFromUrl]);
@@ -268,18 +261,8 @@ export function CitizenAppealsList({
   ]);
 
   return (
-    <div
-      className={cn(
-        'flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:pl-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-        selectedAppealId != null ? 'pr-0' : 'md:pr-6',
-      )}
-    >
-      <Widget
-        className={cn(
-          'flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden',
-          selectedAppealId != null && 'rounded-e-none',
-        )}
-      >
+    <div className="flex w-full min-w-0 flex-col px-2 pt-3 pb-0 md:px-6 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+      <Widget className="flex w-full min-w-0 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         <Filters
           searchDraft={searchDraft}
           onSearchDraftChange={setSearchDraft}

@@ -1,3 +1,5 @@
+import type { OrganizationListItem } from './organizations';
+
 /** GET /spa/api/documents-flow/types */
 export interface DocumentTypeDto {
   id: number;
@@ -335,6 +337,12 @@ export type DocumentsFlowPickerState = {
   orgTreeNodes: DocumentOrganizationTreeNodeDto[];
 };
 
+export type DocumentsFlowSenderOrganizationsState = {
+  loading: boolean;
+  loaded: boolean;
+  items: OrganizationListItem[];
+};
+
 export type DocumentsFlowDetailState<T> = {
   loading: boolean;
   error: string | null;
@@ -345,12 +353,15 @@ export type DocumentsFlowState = {
   documentTypes: DocumentsFlowDocumentTypesState;
   create: DocumentsFlowCreateState;
   picker: DocumentsFlowPickerState;
+  /** Список организаций для выбора отправителя (админ). */
+  senderOrganizations: DocumentsFlowSenderOrganizationsState;
   /** Входящие со статусом получателя «Новый». Бейдж в меню. */
   newIncomingCount: number;
   inDocuments: DocumentsFlowInDocumentsState;
   outDocuments: DocumentsFlowOutDocumentsState;
   incomingDetail: DocumentsFlowDetailState<IncomingDocumentDetailResponse>;
   outgoingDetail: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
+  outgoingQuickPreview: DocumentsFlowDetailState<OutgoingDocumentDetailResponse>;
   documentHistory: DocumentsFlowDetailState<DocumentRecipientHistoryResponse>;
 };
 

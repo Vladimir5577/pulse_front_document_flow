@@ -8,6 +8,7 @@ import { Comment, Check, Copy } from '@gravity-ui/icons';
 
 import { toast } from '@/components/Toast';
 import { apiFetch } from '@/lib/api';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { acknowledgeNews } from '@/redux/news/newsThunk';
@@ -138,9 +139,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
 
   const handleShare = useCallback(() => {
     const shareUrl = `${window.location.origin}/news/${item.id}`;
-    void navigator.clipboard.writeText(shareUrl).then(() => {
-      toast.success('Ссылка скопирована', { description: 'Ссылка на публикацию скопирована в буфер обмена.' });
-    });
+    void copyTextToClipboard(shareUrl, 'Ссылка на публикацию скопирована');
   }, [item.id]);
 
   return (

@@ -20,29 +20,47 @@ import {
   Persons,
   PersonXmark,
   Picture,
-  Plus,
+  Play,
   SquareCheck,
   Text,
   TrashBin,
 } from '@gravity-ui/icons';
+import type { ComponentType } from 'react';
 
-import {
-  copyTextToClipboard,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
-
+import type { ContextMenuAction, ContextMenuAnchorRect } from '@/components/ContextMenu';
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import type {
   FileGroupCreatableFormat,
   FileGroupFileItem,
   FileGroupFolderItem,
   FileGroupSummary,
-} from './api';
-import { DiagramIcon } from './DiagramIcon';
+} from '@/types/features/fileGroups';
+
 import {
+  isAudioFile,
   isEditableFile,
   isImageFile,
   isPreviewableOfficeFile,
 } from './fileGroupUtils';
+
+export const CREATABLE_FILE_SPECS: readonly {
+  format: FileGroupCreatableFormat;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  iconClass: string;
+}[] = [
+  { format: 'excalidraw', label: 'Схема (.excalidraw)', icon: DiagramIcon, iconClass: 'text-violet-600' },
+  { format: 'docx', label: 'Документ Word (.docx)', icon: FileLetterW, iconClass: 'text-blue-600' },
+  { format: 'xlsx', label: 'Таблица Excel (.xlsx)', icon: FileLetterX, iconClass: 'text-emerald-600' },
+  { format: 'pptx', label: 'Презентация PowerPoint (.pptx)', icon: FileLetterP, iconClass: 'text-orange-500' },
+  { format: 'pdf', label: 'Документ PDF (.pdf)', icon: FileText, iconClass: 'text-danger' },
+];
+
+export function readAnchorRect(target: Element): ContextMenuAnchorRect {
+  const { left, right, top, bottom } = target.getBoundingClientRect();
+  return { left, right, top, bottom };
+}
 
 export function fileGroupBasePath(group: { id: number; personal?: boolean }): string {
   return group.personal ? '/file-groups' : `/file-groups/${group.id}`;
@@ -68,12 +86,23 @@ export function fileGroupFileLinkUrl(
 }
 
 function absoluteUrl(path: string): string {
-  if (typeof window === 'undefined') return path;
-  return `${window.location.origin}${path}`;
+  return typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
 }
 
 function openInNewTab(path: string) {
   window.open(path, '_blank', 'noopener,noreferrer');
+}
+
+function copyLinkAction(path: string, toastMessage: string, label = 'Копировать ссылку', id = 'copy-link'): ContextMenuAction {
+  return {
+    id,
+    label,
+    icon: Link,
+    section: 'secondary',
+    onSelect: () => {
+      void copyTextToClipboard(absoluteUrl(path), toastMessage);
+    },
+  };
 }
 
 export function buildFileContextMenuActions(params: {
@@ -82,7 +111,7 @@ export function buildFileContextMenuActions(params: {
   owner: boolean;
   personal: boolean;
   personalGroupAvailable: boolean;
-  canCopyFiles: boolean;
+  canCopy: boolean;
   canPick: boolean;
   isPicked: boolean;
   isTransferring: boolean;
@@ -96,14 +125,14 @@ export function buildFileContextMenuActions(params: {
   onWriters: () => void;
   onTogglePick: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     file,
     owner,
     personal,
     personalGroupAvailable,
-    canCopyFiles,
+    canCopy,
     canPick,
     isPicked,
     isTransferring,
@@ -121,6 +150,7 @@ export function buildFileContextMenuActions(params: {
 
   const editable = isEditableFile(file.name);
   const image = isImageFile(file.name);
+  const audio = isAudioFile(file.name);
   const canPreviewOffice = isPreviewableOfficeFile(file.name);
   const canRename = owner || file.canRename === true;
   const primaryIsEdit = editable && file.canWrite;
@@ -128,21 +158,18 @@ export function buildFileContextMenuActions(params: {
   const editorUrl = `/file-groups/${group.id}/files/${file.id}/edit${folderQuery}`;
   const fileUrl = fileGroupFileLinkUrl(group, file);
 
-  const actions: DocumentContextMenuAction[] = [];
-
-  if (canPreviewOffice) {
-    actions.push({
-      id: 'preview',
-      label: 'Просмотреть',
-      description: 'Быстрый просмотр',
-      icon: Eye,
-      section: 'primary',
-      onSelect: onPreview,
-    });
-  }
+  const actions: ContextMenuAction[] = [];
 
   if (editable) {
     actions.push(
+      {
+        id: 'preview',
+        label: 'Просмотреть',
+        description: canPreviewOffice ? 'Быстрый просмотр' : undefined,
+        icon: Eye,
+        section: 'primary',
+        onSelect: onPreview,
+      },
       {
         id: 'open',
         label: primaryIsEdit ? 'Редактировать' : 'Открыть в редакторе',
@@ -164,7 +191,23 @@ export function buildFileContextMenuActions(params: {
       label: 'Просмотреть',
       icon: Picture,
       section: 'primary',
-      onSelect: onOpen,
+      onSelect: onPreview,
+    });
+  } else if (audio) {
+    actions.push({
+      id: 'preview-audio',
+      label: 'Слушать',
+      icon: Play,
+      section: 'primary',
+      onSelect: onPreview,
+    });
+  } else {
+    actions.push({
+      id: 'preview',
+      label: 'Просмотреть',
+      icon: Eye,
+      section: 'primary',
+      onSelect: onPreview,
     });
   }
 
@@ -186,8 +229,7 @@ export function buildFileContextMenuActions(params: {
       onSelect: onToPersonal,
     });
   }
-
-  if (canCopyFiles && onCopy) {
+  if (canCopy && onCopy) {
     actions.push({
       id: 'copy-to',
       label: 'Копировать в…',
@@ -197,7 +239,6 @@ export function buildFileContextMenuActions(params: {
       onSelect: onCopy,
     });
   }
-
   if (owner && onMove) {
     actions.push({
       id: 'move-to',
@@ -208,7 +249,6 @@ export function buildFileContextMenuActions(params: {
       onSelect: onMove,
     });
   }
-
   if (canRename) {
     actions.push({
       id: 'rename',
@@ -219,7 +259,6 @@ export function buildFileContextMenuActions(params: {
       onSelect: onRename,
     });
   }
-
   if (owner && !personal && editable) {
     actions.push({
       id: 'writers',
@@ -229,7 +268,6 @@ export function buildFileContextMenuActions(params: {
       onSelect: onWriters,
     });
   }
-
   if (canPick) {
     actions.push({
       id: 'toggle-pick',
@@ -239,19 +277,9 @@ export function buildFileContextMenuActions(params: {
       onSelect: onTogglePick,
     });
   }
-
   if (!personal) {
-    actions.push({
-      id: 'copy-link',
-      label: 'Копировать ссылку',
-      icon: Link,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(absoluteUrl(fileUrl), 'Ссылка на файл скопирована');
-      },
-    });
+    actions.push(copyLinkAction(fileUrl, 'Ссылка на файл скопирована'));
   }
-
   if (owner) {
     actions.push({
       id: 'delete',
@@ -273,7 +301,7 @@ export function buildFolderContextMenuActions(params: {
   owner: boolean;
   personal: boolean;
   personalGroupAvailable: boolean;
-  canCopyFolders: boolean;
+  canCopy: boolean;
   canPick: boolean;
   isPicked: boolean;
   isCreating: boolean;
@@ -286,14 +314,14 @@ export function buildFolderContextMenuActions(params: {
   onRename: () => void;
   onTogglePick: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     folder,
     owner,
     personal,
     personalGroupAvailable,
-    canCopyFolders,
+    canCopy,
     canPick,
     isPicked,
     isCreating,
@@ -309,15 +337,8 @@ export function buildFolderContextMenuActions(params: {
   } = params;
 
   const folderUrl = fileGroupFolderUrl(group, folder.id);
-
-  const actions: DocumentContextMenuAction[] = [
-    {
-      id: 'open',
-      label: 'Открыть',
-      icon: FolderOpen,
-      section: 'primary',
-      onSelect: onOpen,
-    },
+  const actions: ContextMenuAction[] = [
+    { id: 'open', label: 'Открыть', icon: FolderOpen, section: 'primary', onSelect: onOpen },
     {
       id: 'open-new-tab',
       label: 'Открыть в новой вкладке',
@@ -337,7 +358,6 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onCreateSubfolder,
     });
   }
-
   if (!personal && personalGroupAvailable && onToPersonal) {
     actions.push({
       id: 'to-personal',
@@ -348,8 +368,7 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onToPersonal,
     });
   }
-
-  if (canCopyFolders && onCopy) {
+  if (canCopy && onCopy) {
     actions.push({
       id: 'copy-to',
       label: 'Копировать в…',
@@ -359,7 +378,6 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onCopy,
     });
   }
-
   if (owner && onMove) {
     actions.push({
       id: 'move-to',
@@ -370,7 +388,6 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onMove,
     });
   }
-
   if (owner) {
     actions.push({
       id: 'rename',
@@ -381,7 +398,6 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onRename,
     });
   }
-
   if (canPick) {
     actions.push({
       id: 'toggle-pick',
@@ -391,19 +407,9 @@ export function buildFolderContextMenuActions(params: {
       onSelect: onTogglePick,
     });
   }
-
   if (!personal) {
-    actions.push({
-      id: 'copy-link',
-      label: 'Копировать ссылку',
-      icon: Link,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(absoluteUrl(folderUrl), 'Ссылка на папку скопирована');
-      },
-    });
+    actions.push(copyLinkAction(folderUrl, 'Ссылка на папку скопирована'));
   }
-
   if (owner) {
     actions.push({
       id: 'delete',
@@ -421,26 +427,17 @@ export function buildFolderContextMenuActions(params: {
 
 export function buildSelectionContextMenuActions(params: {
   owner: boolean;
-  canCopySelection: boolean;
+  canCopy: boolean;
   isTransferring: boolean;
   onCopy: () => void;
   onMove: () => void;
   onClearSelection: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
-  const {
-    owner,
-    canCopySelection,
-    isTransferring,
-    onCopy,
-    onMove,
-    onClearSelection,
-    onDelete,
-  } = params;
+}): ContextMenuAction[] {
+  const { owner, canCopy, isTransferring, onCopy, onMove, onClearSelection, onDelete } = params;
+  const actions: ContextMenuAction[] = [];
 
-  const actions: DocumentContextMenuAction[] = [];
-
-  if (canCopySelection) {
+  if (canCopy) {
     actions.push({
       id: 'copy-selected',
       label: 'Копировать в…',
@@ -450,7 +447,6 @@ export function buildSelectionContextMenuActions(params: {
       onSelect: onCopy,
     });
   }
-
   if (owner) {
     actions.push({
       id: 'move-selected',
@@ -461,7 +457,6 @@ export function buildSelectionContextMenuActions(params: {
       onSelect: onMove,
     });
   }
-
   actions.push({
     id: 'clear-selection',
     label: 'Снять выделение',
@@ -469,7 +464,6 @@ export function buildSelectionContextMenuActions(params: {
     section: 'secondary',
     onSelect: onClearSelection,
   });
-
   if (owner) {
     actions.push({
       id: 'delete-selected',
@@ -503,7 +497,7 @@ export function buildCanvasContextMenuActions(params: {
   onGoUp: () => void;
   onRefresh: () => void;
   onToggleSelectAll: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     panelFolderId,
@@ -525,7 +519,7 @@ export function buildCanvasContextMenuActions(params: {
   } = params;
 
   const currentUrl = fileGroupFolderUrl(group, panelFolderId);
-  const actions: DocumentContextMenuAction[] = [];
+  const actions: ContextMenuAction[] = [];
 
   if (canUpload) {
     actions.push({
@@ -537,7 +531,6 @@ export function buildCanvasContextMenuActions(params: {
       onSelect: onUpload,
     });
   }
-
   if (owner) {
     actions.push({
       id: 'create-folder',
@@ -548,53 +541,19 @@ export function buildCanvasContextMenuActions(params: {
       onSelect: onCreateFolder,
     });
   }
-
   if (canUpload) {
     const createDisabled = isCreating || isTransferring;
-    actions.push(
-      {
-        id: 'create-docx',
-        label: 'Документ Word (.docx)',
-        icon: FileLetterW,
+    for (const spec of CREATABLE_FILE_SPECS) {
+      actions.push({
+        id: `create-${spec.format}`,
+        label: spec.label,
+        icon: spec.icon,
         section: 'domain',
         disabled: createDisabled,
-        onSelect: () => onCreateFile('docx'),
-      },
-      {
-        id: 'create-xlsx',
-        label: 'Таблица Excel (.xlsx)',
-        icon: FileLetterX,
-        section: 'domain',
-        disabled: createDisabled,
-        onSelect: () => onCreateFile('xlsx'),
-      },
-      {
-        id: 'create-pptx',
-        label: 'Презентация PowerPoint (.pptx)',
-        icon: FileLetterP,
-        section: 'domain',
-        disabled: createDisabled,
-        onSelect: () => onCreateFile('pptx'),
-      },
-      {
-        id: 'create-excalidraw',
-        label: 'Схема (.excalidraw)',
-        icon: DiagramIcon,
-        section: 'domain',
-        disabled: createDisabled,
-        onSelect: () => onCreateFile('excalidraw'),
-      },
-      {
-        id: 'create-pdf',
-        label: 'Документ PDF (.pdf)',
-        icon: FileText,
-        section: 'domain',
-        disabled: createDisabled,
-        onSelect: () => onCreateFile('pdf'),
-      },
-    );
+        onSelect: () => onCreateFile(spec.format),
+      });
+    }
   }
-
   if (canGoUp) {
     actions.push({
       id: 'go-up',
@@ -604,7 +563,6 @@ export function buildCanvasContextMenuActions(params: {
       onSelect: onGoUp,
     });
   }
-
   actions.push({
     id: 'refresh',
     label: 'Обновить',
@@ -613,7 +571,6 @@ export function buildCanvasContextMenuActions(params: {
     disabled: isRefreshing || isTransferring,
     onSelect: onRefresh,
   });
-
   if (canSelectAll) {
     actions.push({
       id: 'toggle-select-all',
@@ -623,41 +580,38 @@ export function buildCanvasContextMenuActions(params: {
       onSelect: onToggleSelectAll,
     });
   }
-
   if (!group.personal) {
-    actions.push({
-      id: 'copy-current-link',
-      label: panelFolderId != null ? 'Копировать ссылку на папку' : 'Копировать ссылку на каталог',
-      icon: Link,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(
-          absoluteUrl(currentUrl),
-          panelFolderId != null ? 'Ссылка на папку скопирована' : 'Ссылка на каталог скопирована',
-        );
-      },
-    });
+    actions.push(
+      copyLinkAction(
+        currentUrl,
+        panelFolderId != null ? 'Ссылка на папку скопирована' : 'Ссылка на каталог скопирована',
+        panelFolderId != null ? 'Копировать ссылку на папку' : 'Копировать ссылку на каталог',
+        'copy-current-link',
+      ),
+    );
   }
 
   return actions;
 }
 
 export function buildSidebarGroupContextMenuActions(params: {
-  group: FileGroupSummary;
-  showChevron: boolean;
-  isExpanded: boolean;
-  onOpen: () => void;
-  onToggleExpand: () => void;
-  onCreateFolder: () => void;
+  group: Pick<FileGroupSummary, 'id' | 'personal' | 'isOwner'>;
+  includeNavigation?: boolean;
+  showChevron?: boolean;
+  isExpanded?: boolean;
+  onOpen?: () => void;
+  onToggleExpand?: () => void;
+  onCreateFolder?: () => void;
   onRename: () => void;
   onMembers: () => void;
   onDelete: () => void;
   onLeave: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
-    showChevron,
-    isExpanded,
+    includeNavigation = true,
+    showChevron = false,
+    isExpanded = false,
     onOpen,
     onToggleExpand,
     onCreateFolder,
@@ -668,74 +622,50 @@ export function buildSidebarGroupContextMenuActions(params: {
   } = params;
 
   const path = fileGroupBasePath(group);
-  const actions: DocumentContextMenuAction[] = [
-    {
-      id: 'open-group',
-      label: 'Открыть',
-      icon: FolderOpen,
-      section: 'primary',
-      onSelect: onOpen,
-    },
-    {
-      id: 'open-group-tab',
-      label: 'Открыть в новой вкладке',
-      icon: ArrowUpRightFromSquare,
-      section: 'primary',
-      onSelect: () => openInNewTab(path),
-    },
-  ];
+  const actions: ContextMenuAction[] = [];
 
-  if (showChevron) {
-    actions.push({
-      id: 'toggle-expand',
-      label: isExpanded ? 'Свернуть папки' : 'Раскрыть папки',
-      icon: ChevronRight,
-      section: 'primary',
-      onSelect: onToggleExpand,
-    });
-  }
-
-  if (group.personal || group.isOwner) {
-    actions.push({
-      id: 'create-folder',
-      label: 'Новая папка',
-      icon: FolderPlus,
-      section: 'domain',
-      onSelect: onCreateFolder,
-    });
+  if (includeNavigation) {
+    if (onOpen) {
+      actions.push(
+        { id: 'open-group', label: 'Открыть', icon: FolderOpen, section: 'primary', onSelect: onOpen },
+        {
+          id: 'open-group-tab',
+          label: 'Открыть в новой вкладке',
+          icon: ArrowUpRightFromSquare,
+          section: 'primary',
+          onSelect: () => openInNewTab(path),
+        },
+      );
+    }
+    if (showChevron && onToggleExpand) {
+      actions.push({
+        id: 'toggle-expand',
+        label: isExpanded ? 'Свернуть папки' : 'Раскрыть папки',
+        icon: ChevronRight,
+        section: 'primary',
+        onSelect: onToggleExpand,
+      });
+    }
+    if ((group.personal || group.isOwner) && onCreateFolder) {
+      actions.push({
+        id: 'create-folder',
+        label: 'Новая папка',
+        icon: FolderPlus,
+        section: 'domain',
+        onSelect: onCreateFolder,
+      });
+    }
   }
 
   if (!group.personal && group.isOwner) {
     actions.push(
-      {
-        id: 'rename',
-        label: 'Переименовать',
-        icon: Pencil,
-        section: 'domain',
-        onSelect: onRename,
-      },
-      {
-        id: 'members',
-        label: 'Участники',
-        icon: Persons,
-        section: 'domain',
-        onSelect: onMembers,
-      },
+      { id: 'rename', label: 'Переименовать', icon: Pencil, section: 'domain', onSelect: onRename },
+      { id: 'members', label: 'Участники', icon: Persons, section: 'domain', onSelect: onMembers },
     );
   }
-
   if (!group.personal) {
-    actions.push({
-      id: 'copy-link',
-      label: 'Копировать ссылку',
-      icon: Link,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(absoluteUrl(path), 'Ссылка на каталог скопирована');
-      },
-    });
+    actions.push(copyLinkAction(path, 'Ссылка на каталог скопирована'));
   }
-
   if (!group.personal && group.isOwner) {
     actions.push({
       id: 'delete',
@@ -762,7 +692,6 @@ export function buildSidebarGroupContextMenuActions(params: {
 export function buildSidebarFolderContextMenuActions(params: {
   group: FileGroupSummary;
   folderId: number;
-  name: string;
   hasChildren: boolean;
   isExpanded: boolean;
   onOpen: () => void;
@@ -770,11 +699,10 @@ export function buildSidebarFolderContextMenuActions(params: {
   onCreateSubfolder: () => void;
   onRename: () => void;
   onDelete: () => void;
-}): DocumentContextMenuAction[] {
+}): ContextMenuAction[] {
   const {
     group,
     folderId,
-    name,
     hasChildren,
     isExpanded,
     onOpen,
@@ -787,14 +715,8 @@ export function buildSidebarFolderContextMenuActions(params: {
   const canManage = Boolean(group.personal || group.isOwner);
   const folderUrl = fileGroupFolderUrl(group, folderId);
 
-  const actions: DocumentContextMenuAction[] = [
-    {
-      id: 'open-folder',
-      label: 'Открыть',
-      icon: FolderOpen,
-      section: 'primary',
-      onSelect: onOpen,
-    },
+  const actions: ContextMenuAction[] = [
+    { id: 'open-folder', label: 'Открыть', icon: FolderOpen, section: 'primary', onSelect: onOpen },
     {
       id: 'open-folder-tab',
       label: 'Открыть в новой вкладке',
@@ -813,7 +735,6 @@ export function buildSidebarFolderContextMenuActions(params: {
       onSelect: onToggleExpand,
     });
   }
-
   if (canManage) {
     actions.push(
       {
@@ -823,28 +744,12 @@ export function buildSidebarFolderContextMenuActions(params: {
         section: 'domain',
         onSelect: onCreateSubfolder,
       },
-      {
-        id: 'rename',
-        label: 'Переименовать',
-        icon: Pencil,
-        section: 'domain',
-        onSelect: onRename,
-      },
+      { id: 'rename', label: 'Переименовать', icon: Pencil, section: 'domain', onSelect: onRename },
     );
   }
-
   if (!group.personal) {
-    actions.push({
-      id: 'copy-link',
-      label: 'Копировать ссылку',
-      icon: Link,
-      section: 'secondary',
-      onSelect: () => {
-        void copyTextToClipboard(absoluteUrl(folderUrl), 'Ссылка на папку скопирована');
-      },
-    });
+    actions.push(copyLinkAction(folderUrl, 'Ссылка на папку скопирована'));
   }
-
   if (canManage) {
     actions.push({
       id: 'delete',
@@ -857,18 +762,4 @@ export function buildSidebarFolderContextMenuActions(params: {
   }
 
   return actions;
-}
-
-export function buildSidebarEmptyContextMenuActions(params: {
-  onCreateGroup: () => void;
-}): DocumentContextMenuAction[] {
-  return [
-    {
-      id: 'create-group',
-      label: 'Создать общий каталог',
-      icon: Plus,
-      section: 'primary',
-      onSelect: params.onCreateGroup,
-    },
-  ];
 }

@@ -12,10 +12,7 @@ import {
   Copy,
   CrownDiamond,
   EllipsisVertical,
-  FileLetterP,
   FileLetterW,
-  FileLetterX,
-  FileText,
   Folder,
   FolderArrowRight,
   FolderOpen,
@@ -25,11 +22,9 @@ import {
   LayoutCellsLarge,
   LayoutHeaderCells,
   LayoutList,
-  Link,
   Lock,
   Pencil,
   Persons,
-  PersonXmark,
   Plus,
   SquareCheck,
   TrashBin,
@@ -39,14 +34,11 @@ import {
   Checkbox,
   Chip,
   Dropdown,
-  Input,
   Label,
-  Modal,
   SearchField,
   Separator,
   Skeleton,
   Spinner,
-  TextField,
 } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
@@ -64,36 +56,38 @@ import {
 
 import { AvatarWithNameLetters } from '@/components/AvatarWithNameLetters';
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogPptxPreview } from '@/components/DialogPptxPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
-import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import {
-  copyTextToClipboard,
-  DocumentRowContextMenu,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+  ContextMenu,
+  type ContextMenuAction,
+  type ContextMenuAnchorRect,
+} from '@/components/ContextMenu';
+import { usePrompt } from '@/components/Dialog';
+import {
+  DialogFilesPreviewer,
+  type FilePreviewKind,
+  type PreviewFileItem,
+} from '@/components/DialogFilesPreviewer';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import { cn } from '@/lib/utils';
 import type { DocumentOfficeTemplate } from '@/types/features/documentsFlow';
+import type {
+  FileGroupCreatableFormat,
+  FileGroupFileItem,
+  FileGroupFolderItem,
+  FileGroupSummary,
+  FileGroupTransferMode,
+} from '@/types/features/fileGroups';
 
+import { fileGroupFileContentUrl } from './api';
 import {
-  fileGroupFileContentUrl,
-  type FileGroupCreatableFormat,
-  type FileGroupFileItem,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-  type FileGroupTransferMode,
-} from './api';
-import {
+  CREATABLE_FILE_SPECS,
   buildCanvasContextMenuActions,
   buildFileContextMenuActions,
   buildFolderContextMenuActions,
   buildSelectionContextMenuActions,
-  fileGroupBasePath,
+  buildSidebarGroupContextMenuActions,
+  readAnchorRect,
 } from './buildFileGroupContextMenu';
-import { DiagramIcon } from './DiagramIcon';
 import { FileGroupContent } from './FileGroupContent';
 import { FileGroupMembersDialog } from './FileGroupMembersDialog';
 import { FileGroupMoveDialog } from './FileGroupMoveDialog';
@@ -101,6 +95,7 @@ import {
   ACCEPTED_EXTENSIONS,
   FILE_CARD_DRAG,
   buildFolderPathMap,
+  collectDescendantFolderIds,
   eligibleTransferGroups,
   fileIdFromKey,
   fileKey,
@@ -110,13 +105,17 @@ import {
   folderKey,
   foldersLabel,
   formatFileGroupSort,
+  formatItemsSubject,
+  isAudioFile,
   isEditableFile,
   isImageFile,
   isPreviewableOfficeFile,
+  readDraggedKeys,
   readFileGroupContentView,
   readFileGroupSort,
   sortFileGroupFiles,
   sortFileGroupFolders,
+  writeDraggedKeys,
   type FileGroupContentView,
   type FileGroupSort,
   type FileGroupSortKey,
@@ -131,16 +130,9 @@ import {
 
 const TEMPLATE_AUTOFILL_STORAGE_KEY = 'documents-flow:template-autofill';
 
-const OFFICE_TEMPLATES: readonly { id: DocumentOfficeTemplate; label: string }[] = [
-  { id: 'order', label: 'Приказ' },
-  { id: 'protocol', label: 'Протокол' },
-  { id: 'directive', label: 'Распоряжение' },
-  { id: 'decision', label: 'Решение' },
-  { id: 'contract', label: 'Договор' },
-  { id: 'letter', label: 'Письмо' },
-  { id: 'service-note', label: 'Служебная записка' },
-  { id: 'report-note', label: 'Докладная записка' },
-];
+const OFFICE_TEMPLATES = (
+  Object.entries(TEMPLATE_LABEL) as [DocumentOfficeTemplate, string][]
+).map(([id, label]) => ({ id, label }));
 
 const CONTENT_VIEW_OPTIONS: { id: FileGroupContentView; label: string }[] = [
   { id: 'list', label: 'Список' },
@@ -169,26 +161,40 @@ function readAutofillPreference(): boolean {
 
 function transferSubject(transfer: ActiveTransfer): string {
   if (transfer.names.length <= 1) return transfer.names[0] ?? 'файл';
-  const parts: string[] = [];
-  if (transfer.folderIds.length > 0) parts.push(foldersLabel(transfer.folderIds.length));
-  if (transfer.fileIds.length > 0) parts.push(filesLabel(transfer.fileIds.length));
-  return parts.join(' и ');
+  return formatItemsSubject(transfer.folderIds.length, transfer.fileIds.length, 'файл');
 }
 
 function selectionSubject(keys: readonly string[]): string {
   const folderCount = keys.filter((key) => folderIdFromKey(key) != null).length;
   const fileCount = keys.filter((key) => fileIdFromKey(key) != null).length;
-  const parts: string[] = [];
-  if (folderCount > 0) parts.push(foldersLabel(folderCount));
-  if (fileCount > 0) parts.push(filesLabel(fileCount));
-  return parts.join(' и ') || 'элементы';
+  return formatItemsSubject(folderCount, fileCount, 'элементы');
+}
+
+function filePreviewKind(name: string): FilePreviewKind {
+  if (isImageFile(name)) return 'image';
+  if (isAudioFile(name)) return 'audio';
+  if (isPreviewableOfficeFile(name)) {
+    const kind = fileKind(name);
+    if (kind === 'word') return 'docx';
+    if (kind === 'excel') return 'xlsx';
+    if (kind === 'slides') return 'pptx';
+    return 'pdf';
+  }
+  return 'unsupported';
 }
 
 type BrowserContextTarget =
+  | { kind: 'group' }
   | { kind: 'file'; fileId: number }
   | { kind: 'folder'; folderId: number }
   | { kind: 'selection' }
   | { kind: 'canvas' };
+
+type BrowserContextMenuState = {
+  target: BrowserContextTarget;
+  position?: { x: number; y: number } | null;
+  anchorRect?: ContextMenuAnchorRect | null;
+};
 
 type FileGroupBrowserProps = {
   catalog: ReturnType<typeof useFileGroupCatalog>;
@@ -210,7 +216,9 @@ export function FileGroupBrowser({
   onFallbackToPersonal,
 }: FileGroupBrowserProps) {
   const router = useRouter();
+  const promptDialog = usePrompt();
   const {
+    groupId: requestedGroupId,
     detail,
     loading,
     refreshing,
@@ -225,9 +233,7 @@ export function FileGroupBrowser({
     canGoForward,
     canGoUp,
     selectedFileId,
-    setSelectedFileId,
     templateTargetName,
-    apply,
     refresh,
     navigateFolder,
     goHistory,
@@ -255,9 +261,6 @@ export function FileGroupBrowser({
   const [previewFile, setPreviewFile] = useState<FileGroupFileItem | null>(null);
   const [templatePreview, setTemplatePreview] = useState<DocumentOfficeTemplate | null>(null);
   const [autofill, setAutofill] = useState<boolean>(readAutofillPreference);
-  const [groupNameOpen, setGroupNameOpen] = useState(false);
-  const [groupNameDraft, setGroupNameDraft] = useState('');
-  const [renaming, setRenaming] = useState(false);
   const [transferDialog, setTransferDialog] = useState<{
     mode: FileGroupTransferMode;
     keys: string[];
@@ -272,25 +275,19 @@ export function FileGroupBrowser({
   const [pickedKeys, setPickedKeys] = useState<Set<string>>(() => new Set());
   const [dropCrumbKey, setDropCrumbKey] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [contextMenu, setContextMenu] = useState<{
-    target: BrowserContextTarget;
-    position: { x: number; y: number };
-  } | null>(null);
+  const [contextMenu, setContextMenu] = useState<BrowserContextMenuState | null>(null);
 
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
 
-  const closeContextMenu = useCallback(() => {
-    setContextMenu(null);
-  }, []);
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
   const hasOpenModal =
     membersOpen ||
     writersFor !== null ||
     previewFile !== null ||
     templatePreview !== null ||
-    groupNameOpen ||
     transferDialog !== null;
 
   useEffect(() => {
@@ -307,7 +304,27 @@ export function FileGroupBrowser({
     setMultiSelect(false);
     setPickedKeys(new Set());
     setContextMenu(null);
-  }, [groupId]);
+    setMembersOpen(false);
+    setWritersFor(null);
+    setPreviewFile(null);
+    setTemplatePreview(null);
+    setTransferDialog(null);
+    setDropCrumbKey(null);
+    setIsDragging(false);
+    dragDepth.current = 0;
+  }, [requestedGroupId]);
+
+  useEffect(() => {
+    const clearDrag = () => {
+      dragDepth.current = 0;
+      setIsDragging(false);
+      setDropCrumbKey(null);
+    };
+    window.addEventListener('dragend', clearDrag);
+    return () => {
+      window.removeEventListener('dragend', clearDrag);
+    };
+  }, []);
 
   useEffect(() => {
     setPickedKeys(new Set());
@@ -378,11 +395,8 @@ export function FileGroupBrowser({
       let changed = false;
       const next = new Set<string>();
       for (const key of prev) {
-        if (validKeys.has(key)) {
-          next.add(key);
-        } else {
-          changed = true;
-        }
+        if (validKeys.has(key)) next.add(key);
+        else changed = true;
       }
       return changed ? next : prev;
     });
@@ -407,15 +421,7 @@ export function FileGroupBrowser({
     [groups],
   );
 
-  const canCopyFiles = useMemo(
-    () => eligibleTransferGroups(groups, { mode: 'copy', hasFolders: false }).length > 0,
-    [groups],
-  );
-
-  const canCopyFolders = useMemo(
-    () => eligibleTransferGroups(groups, { mode: 'copy', hasFolders: true }).length > 0,
-    [groups],
-  );
+  const canCopy = useMemo(() => eligibleTransferGroups(groups).length > 0, [groups]);
 
   const effectiveCurrentFolderId = useMemo<number | null | undefined>(() => {
     if (!transferDialog || !detail) return panelFolderId;
@@ -433,10 +439,7 @@ export function FileGroupBrowser({
         if (file) locations.add(file.folderId ?? null);
       }
     }
-    if (locations.size === 1) {
-      return [...locations][0];
-    }
-    return undefined;
+    return locations.size === 1 ? [...locations][0] : undefined;
   }, [detail, panelFolderId, transferDialog]);
 
   const togglePicked = useCallback((key: string) => {
@@ -490,19 +493,32 @@ export function FileGroupBrowser({
   const openFile = useCallback(
     (file: FileGroupFileItem) => {
       if (groupId == null) return;
-      if (isImageFile(file.name)) {
+      if (!isEditableFile(file.name)) {
         setPreviewFile(file);
         return;
       }
-      if (!isEditableFile(file.name)) {
-        downloadFile(file);
-        return;
-      }
-      const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
+      const folderQuery = file.folderId != null ? `?folder=${file.folderId}` : '';
       router.push(`/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`);
     },
-    [downloadFile, groupId, panelFolderId, router],
+    [groupId, router],
   );
+
+  const openRenameGroupDialog = useCallback(async () => {
+    if (!detail) return;
+    const value = await promptDialog({
+      title: 'Название каталога',
+      label: 'Название',
+      defaultValue: detail.group.name,
+      required: true,
+      confirmLabel: 'Сохранить',
+    });
+    if (!value) return;
+    try {
+      await handleRenameGroup(value);
+    } catch {
+      // apiFetch показывает причину
+    }
+  }, [detail, handleRenameGroup, promptDialog]);
 
   const handleFileContextMenu = useCallback(
     (file: FileGroupFileItem, event: MouseEvent<HTMLElement>) => {
@@ -514,10 +530,7 @@ export function FileGroupBrowser({
         multiSelect && pickedKeys.size > 1 && pickedKeys.has(key)
           ? { kind: 'selection' }
           : { kind: 'file', fileId: file.id };
-      setContextMenu({
-        target,
-        position: { x: event.clientX, y: event.clientY },
-      });
+      setContextMenu({ target, position: { x: event.clientX, y: event.clientY } });
     },
     [hasOpenModal, multiSelect, pickedKeys],
   );
@@ -532,12 +545,46 @@ export function FileGroupBrowser({
         multiSelect && pickedKeys.size > 1 && pickedKeys.has(key)
           ? { kind: 'selection' }
           : { kind: 'folder', folderId: folder.id };
-      setContextMenu({
-        target,
-        position: { x: event.clientX, y: event.clientY },
-      });
+      setContextMenu({ target, position: { x: event.clientX, y: event.clientY } });
     },
     [hasOpenModal, multiSelect, pickedKeys],
+  );
+
+  const handleFileMenuPress = useCallback(
+    (file: FileGroupFileItem, anchorRect: ContextMenuAnchorRect) => {
+      if (hasOpenModal) return;
+      setContextMenu((prev) =>
+        prev?.target.kind === 'file' && prev.target.fileId === file.id && prev.anchorRect
+          ? null
+          : { target: { kind: 'file', fileId: file.id }, anchorRect },
+      );
+    },
+    [hasOpenModal],
+  );
+
+  const handleFolderMenuPress = useCallback(
+    (folder: FileGroupFolderItem, anchorRect: ContextMenuAnchorRect) => {
+      if (hasOpenModal) return;
+      setContextMenu((prev) =>
+        prev?.target.kind === 'folder' && prev.target.folderId === folder.id && prev.anchorRect
+          ? null
+          : { target: { kind: 'folder', folderId: folder.id }, anchorRect },
+      );
+    },
+    [hasOpenModal],
+  );
+
+  const handleGroupMenuPress = useCallback(
+    (targetEl: Element) => {
+      if (hasOpenModal) return;
+      const anchorRect = readAnchorRect(targetEl);
+      setContextMenu((prev) =>
+        prev?.target.kind === 'group' && prev.anchorRect
+          ? null
+          : { target: { kind: 'group' }, anchorRect },
+      );
+    },
+    [hasOpenModal],
   );
 
   const handleCanvasContextMenu = useCallback(
@@ -559,9 +606,17 @@ export function FileGroupBrowser({
     [hasOpenModal],
   );
 
+  const copyToPersonal = useCallback(
+    (key: string) => {
+      if (!personalGroup) return undefined;
+      return handleTransfer('copy', [key], personalGroup.id, null, personalGroup.name);
+    },
+    [handleTransfer, personalGroup],
+  );
+
   const contextMenuModel = useMemo<{
-    title: string;
-    actions: DocumentContextMenuAction[];
+    title?: string;
+    actions: ContextMenuAction[];
     targetKey: string | null;
   } | null>(() => {
     if (!contextMenu || !detail) return null;
@@ -571,16 +626,31 @@ export function FileGroupBrowser({
     const isPersonalGroup = group.personal === true;
     const canUploadInGroup = group.canUpload;
     const hasPersonalGroup = personalGroup !== null && !isPersonalGroup;
-    const canPick = isOwner || canCopyFiles || canCopyFolders;
+    const canPick = isOwner || canCopy;
     const isTransferring = transferring !== null;
+    const isFromButton = Boolean(contextMenu.anchorRect);
     const { target } = contextMenu;
+
+    if (target.kind === 'group') {
+      return {
+        targetKey: null,
+        actions: buildSidebarGroupContextMenuActions({
+          group,
+          includeNavigation: false,
+          onRename: () => void openRenameGroupDialog(),
+          onMembers: () => setMembersOpen(true),
+          onDelete: () => void handleDeleteGroup(),
+          onLeave: () => void handleLeaveGroup(),
+        }),
+      };
+    }
 
     if (target.kind === 'file') {
       const file = detail.files.find((item) => item.id === target.fileId);
       if (!file) return null;
       const key = fileKey(file.id);
       return {
-        title: file.name,
+        title: isFromButton ? undefined : file.name,
         targetKey: key,
         actions: buildFileContextMenuActions({
           group,
@@ -588,23 +658,14 @@ export function FileGroupBrowser({
           owner: isOwner,
           personal: isPersonalGroup,
           personalGroupAvailable: hasPersonalGroup,
-          canCopyFiles,
+          canCopy,
           canPick,
           isPicked: multiSelect && pickedKeys.has(key),
           isTransferring,
           onPreview: () => setPreviewFile(file),
           onOpen: () => openFile(file),
           onDownload: () => downloadFile(file),
-          onToPersonal: personalGroup
-            ? () =>
-              void handleTransfer(
-                'copy',
-                [key],
-                personalGroup.id,
-                null,
-                personalGroup.name,
-              )
-            : undefined,
+          onToPersonal: personalGroup ? () => void copyToPersonal(key) : undefined,
           onCopy: () =>
             setTransferDialog({
               mode: 'copy',
@@ -632,7 +693,7 @@ export function FileGroupBrowser({
       if (!folder) return null;
       const key = folderKey(folder.id);
       return {
-        title: folder.name,
+        title: isFromButton ? undefined : folder.name,
         targetKey: key,
         actions: buildFolderContextMenuActions({
           group,
@@ -640,7 +701,7 @@ export function FileGroupBrowser({
           owner: isOwner,
           personal: isPersonalGroup,
           personalGroupAvailable: hasPersonalGroup,
-          canCopyFolders,
+          canCopy,
           canPick,
           isPicked: multiSelect && pickedKeys.has(key),
           isCreating: creating,
@@ -650,16 +711,7 @@ export function FileGroupBrowser({
             navigateFolder(folder.id);
           },
           onCreateSubfolder: () => void handleCreateFolder(folder.id),
-          onToPersonal: personalGroup
-            ? () =>
-              void handleTransfer(
-                'copy',
-                [key],
-                personalGroup.id,
-                null,
-                personalGroup.name,
-              )
-            : undefined,
+          onToPersonal: personalGroup ? () => void copyToPersonal(key) : undefined,
           onCopy: () =>
             setTransferDialog({
               mode: 'copy',
@@ -684,14 +736,13 @@ export function FileGroupBrowser({
     if (target.kind === 'selection') {
       const selectedKeys = [...pickedKeys];
       if (selectedKeys.length === 0) return null;
-      const hasFolders = selectedKeys.some((key) => folderIdFromKey(key) != null);
       const subject = selectionSubject(selectedKeys);
       return {
         title: `Выбрано: ${subject}`,
         targetKey: null,
         actions: buildSelectionContextMenuActions({
           owner: isOwner,
-          canCopySelection: hasFolders ? canCopyFolders : canCopyFiles,
+          canCopy,
           isTransferring,
           onCopy: () =>
             setTransferDialog({
@@ -752,10 +803,10 @@ export function FileGroupBrowser({
   }, [
     allVisibleKeys.length,
     allVisibleSelected,
-    canCopyFiles,
-    canCopyFolders,
+    canCopy,
     canGoUp,
     contextMenu,
+    copyToPersonal,
     creating,
     detail,
     downloadFile,
@@ -764,13 +815,15 @@ export function FileGroupBrowser({
     handleCreateFolder,
     handleDeleteFile,
     handleDeleteFolder,
+    handleDeleteGroup,
     handleDeletePicked,
+    handleLeaveGroup,
     handleRenameFile,
     handleRenameFolder,
-    handleTransfer,
     multiSelect,
     navigateFolder,
     openFile,
+    openRenameGroupDialog,
     panelFolderId,
     parentFolderId,
     path,
@@ -793,28 +846,42 @@ export function FileGroupBrowser({
     }
   }, []);
 
-  const submitRenameGroup = useCallback(async () => {
-    setRenaming(true);
-    try {
-      const closed = await handleRenameGroup(groupNameDraft);
-      if (closed) setGroupNameOpen(false);
-    } catch {
-      // apiFetch показывает причину
-    } finally {
-      setRenaming(false);
-    }
-  }, [groupNameDraft, handleRenameGroup]);
-
   const isInternalDrag = (event: DragEvent<HTMLElement>) =>
     event.dataTransfer.types.includes(FILE_CARD_DRAG);
 
+  const canMoveKeysIntoFolder = useCallback(
+    (targetFolderId: number | null, keys: readonly string[]): boolean => {
+      if (targetFolderId === null) return true;
+      const folders = detail?.folders ?? [];
+      for (const key of keys) {
+        const draggedFolderId = folderIdFromKey(key);
+        if (draggedFolderId == null) continue;
+        if (collectDescendantFolderIds(folders, draggedFolderId).has(targetFolderId)) {
+          return false;
+        }
+      }
+      return true;
+    },
+    [detail],
+  );
+
+  const dropInternalKeys = useCallback(
+    (targetFolderId: number | null, event: DragEvent<HTMLElement>) => {
+      const resolved = readDraggedKeys(event.dataTransfer, draggingKeysRef.current);
+      draggingKeysRef.current = null;
+      if (resolved.length > 0) void handleMove(resolved, targetFolderId);
+    },
+    [draggingKeysRef, handleMove],
+  );
+
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
     if (isInternalDrag(event)) {
-      if (!detail?.group.isOwner) return;
+      if (!detail?.group.isOwner || transferring !== null) return;
+      if (!canMoveKeysIntoFolder(panelFolderId, draggingKeysRef.current ?? [])) return;
       event.preventDefault();
       return;
     }
-    if (!detail?.group.canUpload) return;
+    if (!detail?.group.canUpload || uploading > 0) return;
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     dragDepth.current += 1;
@@ -825,9 +892,7 @@ export function FileGroupBrowser({
     if (dragDepth.current === 0) return;
     event.preventDefault();
     dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) {
-      setIsDragging(false);
-    }
+    if (dragDepth.current === 0) setIsDragging(false);
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -835,69 +900,54 @@ export function FileGroupBrowser({
     setIsDragging(false);
 
     if (event.dataTransfer.types.includes('Files')) {
-      if (!detail?.group.canUpload) return;
+      if (!detail?.group.canUpload || uploading > 0) return;
       event.preventDefault();
       void uploadFiles(Array.from(event.dataTransfer.files));
       return;
     }
 
-    if (!detail?.group.isOwner || !isInternalDrag(event)) return;
+    if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
     event.preventDefault();
-    const raw =
-      event.dataTransfer.getData(FILE_CARD_DRAG) ||
-      event.dataTransfer.getData('text/plain');
-    const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
-    const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
-    draggingKeysRef.current = null;
-    if (resolved.length === 0) return;
-    void handleMove(resolved, panelFolderId);
+    dropInternalKeys(panelFolderId, event);
   };
+
+  const handleCrumbDragHover = useCallback(
+    (
+      targetFolderId: number | null,
+      crumbKey: string,
+      event: DragEvent<HTMLElement>,
+      setMoveEffect: boolean,
+    ) => {
+      if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
+      if (!canMoveKeysIntoFolder(targetFolderId, draggingKeysRef.current ?? [])) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (setMoveEffect) event.dataTransfer.dropEffect = 'move';
+      setDropCrumbKey(crumbKey);
+    },
+    [canMoveKeysIntoFolder, detail?.group.isOwner, draggingKeysRef, transferring],
+  );
+
+  const handleCrumbDragLeave = useCallback((crumbKey: string, event: DragEvent<HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setDropCrumbKey((current) => (current === crumbKey ? null : current));
+  }, []);
 
   const handleCrumbDrop = useCallback(
     (targetFolderId: number | null, event: DragEvent<HTMLElement>) => {
-      if (!event.dataTransfer.types.includes(FILE_CARD_DRAG)) return;
+      if (!detail?.group.isOwner || transferring !== null || !isInternalDrag(event)) return;
       event.preventDefault();
       event.stopPropagation();
       setDropCrumbKey(null);
-      const raw =
-        event.dataTransfer.getData(FILE_CARD_DRAG) ||
-        event.dataTransfer.getData('text/plain');
-      const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
-      const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
-      draggingKeysRef.current = null;
-      if (resolved.length > 0) void handleMove(resolved, targetFolderId);
+      dropInternalKeys(targetFolderId, event);
     },
-    [draggingKeysRef, handleMove],
+    [detail?.group.isOwner, dropInternalKeys, transferring],
   );
-
-  const crumbDropProps = (targetFolderId: number | null, crumbKey: string) => {
-    if (!detail?.group.isOwner || transferring !== null) return {};
-    return {
-      onDragEnter: (event: DragEvent<HTMLElement>) => {
-        if (!isInternalDrag(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setDropCrumbKey(crumbKey);
-      },
-      onDragOver: (event: DragEvent<HTMLElement>) => {
-        if (!isInternalDrag(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = 'move';
-        setDropCrumbKey(crumbKey);
-      },
-      onDragLeave: (event: DragEvent<HTMLElement>) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && event.currentTarget.contains(next)) return;
-        setDropCrumbKey((current) => (current === crumbKey ? null : current));
-      },
-      onDrop: (event: DragEvent<HTMLElement>) => handleCrumbDrop(targetFolderId, event),
-    };
-  };
 
   if (
     (loading || groupsLoading) &&
-    (!detail || (groupId != null && detail.group.id !== groupId))
+    (!detail || (requestedGroupId != null && detail.group.id !== requestedGroupId))
   ) {
     return (
       <div className="bg-surface flex h-full min-h-0 flex-col">
@@ -958,13 +1008,10 @@ export function FileGroupBrowser({
   const isPersonal = detail.group.personal === true;
   const canUpload = detail.group.canUpload;
   const personalGroupAvailable = personalGroup !== null && !isPersonal;
-  const canCopyAny = canCopyFiles || canCopyFolders;
   const isEmpty = sortedFolders.length === 0 && sortedFiles.length === 0;
   const currentTitle = panelFolderId ? (path.at(-1)?.name ?? detail.group.name) : detail.group.name;
   const hasAnyInCatalog = detail.folders.length > 0 || detail.files.length > 0;
   const pickedArray = [...pickedKeys];
-  const pickedHasFolders = pickedArray.some((key) => folderIdFromKey(key) != null);
-  const canCopySelection = pickedHasFolders ? canCopyFolders : canCopyFiles;
 
   const panelContentsLabel = isSearching
     ? `Найдено: ${sortedFolders.length + sortedFiles.length}`
@@ -981,7 +1028,7 @@ export function FileGroupBrowser({
     if (!(target instanceof Element)) return;
     if (
       target.closest(
-        'button, a, input, label, [role="checkbox"], [role="row"], [data-slot="item-card"], li',
+        'button, a, input, label, [role="checkbox"], [role="row"], [data-slot="item-card"], li, tr',
       )
     ) {
       return;
@@ -990,68 +1037,53 @@ export function FileGroupBrowser({
     setPickedKeys(new Set());
   };
 
-  const groupMenu = isPersonal ? null : (
-    <Dropdown>
-      <ButtonIcon label="Действия с каталогом" size="sm" variant="ghost">
-        <EllipsisVertical className="size-4" />
-      </ButtonIcon>
-      <Dropdown.Popover placement="bottom end" className="min-w-[210px]">
-        <Dropdown.Menu
-          aria-label="Действия с каталогом"
-          onAction={(key) => {
-            if (key === 'members') setMembersOpen(true);
-            if (key === 'rename') {
-              setGroupNameDraft(detail.group.name);
-              setGroupNameOpen(true);
-            }
-            if (key === 'copy-link') {
-              void copyTextToClipboard(
-                `${window.location.origin}${fileGroupBasePath(detail.group)}`,
-                'Ссылка на каталог скопирована',
-              );
-            }
-            if (key === 'delete') void handleDeleteGroup();
-            if (key === 'leave') void handleLeaveGroup();
-          }}
-        >
-          {owner ? (
-            <>
-              <Dropdown.Item id="rename" textValue="Переименовать каталог">
-                <Pencil className="text-muted size-4 shrink-0" />
-                <Label>Переименовать</Label>
-              </Dropdown.Item>
-              <Dropdown.Item id="members" textValue="Участники">
-                <Persons className="text-muted size-4 shrink-0" />
-                <Label>Участники</Label>
-              </Dropdown.Item>
-              <Separator />
-              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                <Link className="text-muted size-4 shrink-0" />
-                <Label>Копировать ссылку</Label>
-              </Dropdown.Item>
-              <Separator />
-              <Dropdown.Item id="delete" textValue="Удалить каталог" variant="danger">
-                <TrashBin className="text-danger size-4 shrink-0" />
-                <Label>Удалить каталог</Label>
-              </Dropdown.Item>
-            </>
-          ) : (
-            <>
-              <Dropdown.Item id="copy-link" textValue="Копировать ссылку">
-                <Link className="text-muted size-4 shrink-0" />
-                <Label>Копировать ссылку</Label>
-              </Dropdown.Item>
-              <Separator />
-              <Dropdown.Item id="leave" textValue="Покинуть каталог" variant="danger">
-                <PersonXmark className="text-danger size-4 shrink-0" />
-                <Label>Покинуть каталог</Label>
-              </Dropdown.Item>
-            </>
-          )}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
-  );
+  const startItemDrag = (key: string, event: DragEvent<HTMLElement>) => {
+    const keys = multiSelect && pickedKeys.has(key) ? [...pickedKeys] : [key];
+    draggingKeysRef.current = keys;
+    writeDraggedKeys(event.dataTransfer, keys, owner ? 'copyMove' : 'copy');
+  };
+
+  const toPreviewItem = (file: FileGroupFileItem): PreviewFileItem => {
+    const kind = filePreviewKind(file.name);
+    const url = fileGroupFileContentUrl(groupId, file.id);
+    return {
+      id: file.id,
+      kind,
+      filename: file.name,
+      url,
+      downloadUrl: url,
+      actions:
+        file.canWrite && isEditableFile(file.name) ? (
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={() => {
+              const folderQuery = file.folderId != null ? `?folder=${file.folderId}` : '';
+              setPreviewFile(null);
+              router.push(`/file-groups/${groupId}/files/${file.id}/edit${folderQuery}`);
+            }}
+          >
+            <Pencil className="size-4" />
+            Редактировать
+          </Button>
+        ) : undefined,
+      onSaveToPersonal:
+        personalGroupAvailable && personalGroup
+          ? () => copyToPersonal(fileKey(file.id))
+          : undefined,
+    };
+  };
+
+  let previewEntries: Array<{ file: FileGroupFileItem; item: PreviewFileItem }> = [];
+  let activePreviewIndex = -1;
+  if (previewFile) {
+    previewEntries = sortedFiles.map((file) => ({ file, item: toPreviewItem(file) }));
+    activePreviewIndex = previewEntries.findIndex((entry) => entry.file.id === previewFile.id);
+    if (activePreviewIndex === -1) {
+      previewEntries = [{ file: previewFile, item: toPreviewItem(previewFile) }];
+      activePreviewIndex = 0;
+    }
+  }
 
   return (
     <div
@@ -1059,12 +1091,15 @@ export function FileGroupBrowser({
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={(event) => {
-        if (owner && event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+        if (owner && transferring === null && event.dataTransfer.types.includes(FILE_CARD_DRAG)) {
+          if (!canMoveKeysIntoFolder(panelFolderId, draggingKeysRef.current ?? [])) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = 'move';
           return;
         }
-        if (canUpload && event.dataTransfer.types.includes('Files')) event.preventDefault();
+        if (canUpload && uploading === 0 && event.dataTransfer.types.includes('Files')) {
+          event.preventDefault();
+        }
       }}
       onDrop={onDrop}
     >
@@ -1087,14 +1122,19 @@ export function FileGroupBrowser({
           <CloudArrowUpIn className="text-accent size-8" />
           <p className="text-sm font-medium">Отпустите, чтобы загрузить</p>
           <p className="text-muted text-xs">
-            {panelFolderId ? `В папку «${currentTitle}»` : `В «${detail.group.name}»`} · до 10 МБ на файл
+            {panelFolderId ? `В папку «${currentTitle}»` : `В «${detail.group.name}»`} · до 100 МБ на файл
           </p>
         </div>
       ) : null}
 
       {/* Шапка активного пространства */}
-      <header className="border-separator/50 flex shrink-0 flex-col gap-2.5 border-b px-3 py-3 sm:flex-row sm:items-center sm:justify-between md:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="border-separator/50 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b px-3 py-3 md:px-4">
+        <div
+          className={cn(
+            'flex min-w-full flex-1 items-center gap-2.5',
+            owner ? 'sm:min-w-56' : 'sm:min-w-80',
+          )}
+        >
           {!isLg ? (
             <ButtonIcon
               className="-ml-1 shrink-0"
@@ -1109,7 +1149,7 @@ export function FileGroupBrowser({
           <div className="bg-accent/10 text-accent ring-accent/15 grid size-9 shrink-0 place-items-center rounded-xl ring-1">
             {isPersonal ? <Lock className="size-4" /> : <FolderOpen className="size-4" />}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
               <h1
                 className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg"
@@ -1117,7 +1157,17 @@ export function FileGroupBrowser({
               >
                 {detail.group.name}
               </h1>
-              {groupMenu}
+              {!isPersonal ? (
+                <ButtonIcon
+                  data-context-menu-trigger="true"
+                  label="Действия с каталогом"
+                  size="sm"
+                  variant="ghost"
+                  onPress={(event) => handleGroupMenuPress(event.target)}
+                >
+                  <EllipsisVertical className="size-4" />
+                </ButtonIcon>
+              ) : null}
               {!owner ? (
                 <Chip className="hidden shrink-0 sm:inline-flex" color="default" size="sm" variant="soft">
                   Доступ по приглашению
@@ -1250,26 +1300,12 @@ export function FileGroupBrowser({
                     </Dropdown.Item>
                   ) : null}
                   {owner ? <Separator /> : null}
-                  <Dropdown.Item id="excalidraw" textValue="Схема (.excalidraw)">
-                    <DiagramIcon className="size-4 shrink-0 text-violet-600" />
-                    <Label>Схема (.excalidraw)</Label>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="docx" textValue="Документ Word (.docx)">
-                    <FileLetterW className="size-4 shrink-0 text-blue-600" />
-                    <Label>Документ Word (.docx)</Label>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="xlsx" textValue="Таблица Excel (.xlsx)">
-                    <FileLetterX className="size-4 shrink-0 text-emerald-600" />
-                    <Label>Таблица Excel (.xlsx)</Label>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="pptx" textValue="Презентация PowerPoint (.pptx)">
-                    <FileLetterP className="size-4 shrink-0 text-orange-500" />
-                    <Label>Презентация PowerPoint (.pptx)</Label>
-                  </Dropdown.Item>
-                  <Dropdown.Item id="pdf" textValue="Документ PDF (.pdf)">
-                    <FileText className="text-danger size-4 shrink-0" />
-                    <Label>Документ PDF (.pdf)</Label>
-                  </Dropdown.Item>
+                  {CREATABLE_FILE_SPECS.map(({ format, label, icon: Icon, iconClass }) => (
+                    <Dropdown.Item key={format} id={format} textValue={label}>
+                      <Icon className={cn('size-4 shrink-0', iconClass)} />
+                      <Label>{label}</Label>
+                    </Dropdown.Item>
+                  ))}
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
@@ -1343,7 +1379,10 @@ export function FileGroupBrowser({
                 setSearchQuery('');
                 navigateFolder(null);
               }}
-              {...crumbDropProps(null, 'root')}
+              onDragEnter={(event) => handleCrumbDragHover(null, 'root', event, false)}
+              onDragLeave={(event) => handleCrumbDragLeave('root', event)}
+              onDragOver={(event) => handleCrumbDragHover(null, 'root', event, true)}
+              onDrop={(event) => handleCrumbDrop(null, event)}
             >
               <House className="size-3.5 shrink-0" />
               {panelFolderId === null ? <span>Все файлы</span> : null}
@@ -1373,7 +1412,10 @@ export function FileGroupBrowser({
                         setSearchQuery('');
                         navigateFolder(id ?? null);
                       }}
-                      {...crumbDropProps(id ?? null, node.id)}
+                      onDragEnter={(event) => handleCrumbDragHover(id ?? null, node.id, event, false)}
+                      onDragLeave={(event) => handleCrumbDragLeave(node.id, event)}
+                      onDragOver={(event) => handleCrumbDragHover(id ?? null, node.id, event, true)}
+                      onDrop={(event) => handleCrumbDrop(id ?? null, event)}
                     >
                       {node.name}
                     </button>
@@ -1407,7 +1449,7 @@ export function FileGroupBrowser({
             </div>
           ) : null}
 
-          {!isEmpty && (owner || canCopyAny) ? (
+          {!isEmpty && (owner || canCopy) ? (
             <ButtonIcon
               label={multiSelect ? 'Выключить выбор нескольких' : 'Выбрать несколько'}
               size="sm"
@@ -1491,7 +1533,7 @@ export function FileGroupBrowser({
       {multiSelect && pickedKeys.size > 0 ? (
         <div className="border-accent/20 bg-accent/8 flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs md:px-4">
           <span className="text-foreground font-medium">Выбрано: {pickedKeys.size}</span>
-          {canCopySelection ? (
+          {canCopy ? (
             <Button
               size="sm"
               variant="secondary"
@@ -1613,7 +1655,7 @@ export function FileGroupBrowser({
               </EmptyState.Title>
               <EmptyState.Description className="max-w-sm text-pretty">
                 {owner
-                  ? 'Загрузите файл или нажмите «Создать», чтобы добавить папку, схему Excalidraw или документ. Файлы до 10 МБ.'
+                  ? 'Загрузите файл или нажмите «Создать», чтобы добавить папку, схему Excalidraw или документ. Файлы до 100 МБ (схемы .excalidraw — до 10 МБ).'
                   : canUpload
                     ? 'Загрузите файл или создайте схему и документ через «Создать». Свои файлы сможете править сразу, папки создаёт владелец.'
                     : 'Создатель ещё не добавил сюда файлы. Как только появятся — увидите их здесь.'}
@@ -1627,7 +1669,7 @@ export function FileGroupBrowser({
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <CloudArrowUpIn className="size-5 shrink-0" />
-                  Перетащите файлы сюда или нажмите · до 10 МБ
+                  Перетащите файлы сюда или нажмите · до 100 МБ
                 </button>
               </EmptyState.Content>
             ) : null}
@@ -1635,7 +1677,6 @@ export function FileGroupBrowser({
         ) : (
           <div className="flex min-w-0 flex-col pb-4">
             <FileGroupContent
-              groupId={groupId}
               view={contentView}
               sort={contentSort}
               folders={sortedFolders}
@@ -1644,9 +1685,7 @@ export function FileGroupBrowser({
               folderPaths={folderPaths}
               owner={owner}
               personal={isPersonal}
-              personalGroupAvailable={personalGroupAvailable}
-              canCopyFiles={canCopyFiles}
-              canCopyFolders={canCopyFolders}
+              canCopy={canCopy}
               highlightedFileId={selectedFileId}
               contextTargetKey={contextMenuModel?.targetKey ?? null}
               multiSelect={multiSelect}
@@ -1654,106 +1693,32 @@ export function FileGroupBrowser({
               onPick={togglePicked}
               movingFileIds={transferring?.mode === 'move' ? transferring.fileIds : []}
               movingFolderIds={transferring?.mode === 'move' ? transferring.folderIds : []}
+              isTransferring={transferring !== null}
+              canDropOnFolder={(folderId) =>
+                canMoveKeysIntoFolder(folderId, draggingKeysRef.current ?? [])
+              }
               onSortKey={chooseSortKey}
               onOpenFolder={(id) => {
                 setSearchQuery('');
                 navigateFolder(id);
               }}
               onFolderContextMenu={handleFolderContextMenu}
-              onToPersonalFolder={(folder) => {
-                if (!personalGroup) return;
-                void handleTransfer(
-                  'copy',
-                  [folderKey(folder.id)],
-                  personalGroup.id,
-                  null,
-                  personalGroup.name,
-                );
-              }}
-              onCopyFolder={(folder) =>
-                setTransferDialog({
-                  mode: 'copy',
-                  keys: [folderKey(folder.id)],
-                  subjectLabel: `папку «${folder.name}»`,
-                  fromMultiSelect: false,
-                })
-              }
-              onMoveFolder={(folder) =>
-                setTransferDialog({
-                  mode: 'move',
-                  keys: [folderKey(folder.id)],
-                  subjectLabel: `папку «${folder.name}»`,
-                  fromMultiSelect: false,
-                })
-              }
-              onRenameFolder={(id, name) => void handleRenameFolder(id, name)}
-              onDeleteFolder={(id, name) => void handleDeleteFolder(id, name)}
+              onFolderMenuPress={handleFolderMenuPress}
               onOpenFile={openFile}
               onFileContextMenu={handleFileContextMenu}
+              onFileMenuPress={handleFileMenuPress}
               onPreviewFile={setPreviewFile}
               onDownloadFile={downloadFile}
-              onToPersonalFile={(file) => {
-                if (!personalGroup) return;
-                void handleTransfer(
-                  'copy',
-                  [fileKey(file.id)],
-                  personalGroup.id,
-                  null,
-                  personalGroup.name,
-                );
-              }}
-              onCopyFile={(file) =>
-                setTransferDialog({
-                  mode: 'copy',
-                  keys: [fileKey(file.id)],
-                  subjectLabel: `«${file.name}»`,
-                  fromMultiSelect: false,
-                })
-              }
-              onMoveFile={(file) =>
-                setTransferDialog({
-                  mode: 'move',
-                  keys: [fileKey(file.id)],
-                  subjectLabel: `«${file.name}»`,
-                  fromMultiSelect: false,
-                })
-              }
-              onRenameFile={(file) => void handleRenameFile(file)}
-              onDeleteFile={(file) => void handleDeleteFile(file)}
-              onWriters={setWritersFor}
-              onFileDragStart={(file, event) => {
-                const key = fileKey(file.id);
-                const keys = multiSelect && pickedKeys.has(key) ? [...pickedKeys] : [key];
-                draggingKeysRef.current = keys;
-                const payload = keys.join('\n');
-                event.dataTransfer.setData('text/plain', payload);
-                event.dataTransfer.setData(FILE_CARD_DRAG, payload);
-                event.dataTransfer.effectAllowed = owner ? 'copyMove' : 'copy';
-              }}
-              onFolderDragStart={(folder, event) => {
-                const key = folderKey(folder.id);
-                const keys = multiSelect && pickedKeys.has(key) ? [...pickedKeys] : [key];
-                draggingKeysRef.current = keys;
-                const payload = keys.join('\n');
-                event.dataTransfer.setData('text/plain', payload);
-                event.dataTransfer.setData(FILE_CARD_DRAG, payload);
-                event.dataTransfer.effectAllowed = owner ? 'copyMove' : 'copy';
-              }}
+              onFileDragStart={(file, event) => startItemDrag(fileKey(file.id), event)}
+              onFolderDragStart={(folder, event) => startItemDrag(folderKey(folder.id), event)}
               onFileDragEnd={() => {
                 requestAnimationFrame(() => {
                   draggingKeysRef.current = null;
                 });
               }}
               onDropOnFolder={(folderId, event) => {
-                const raw =
-                  event.dataTransfer.getData(FILE_CARD_DRAG) ||
-                  event.dataTransfer.getData('text/plain');
-                const keys = raw.split('\n').map((value) => value.trim()).filter(Boolean);
-                const resolved = keys.length > 0 ? keys : (draggingKeysRef.current ?? []);
-                draggingKeysRef.current = null;
-                const movable = resolved.filter((key) => folderIdFromKey(key) !== folderId);
-                if (movable.length === 0) return;
-                void handleMove(movable, folderId);
+                if (transferring !== null) return;
+                dropInternalKeys(folderId, event);
               }}
             />
           </div>
@@ -1766,7 +1731,6 @@ export function FileGroupBrowser({
         folderId={panelFolderId ?? undefined}
         groupId={groupId}
         isOpen={membersOpen}
-        onChanged={apply}
         onOpenChange={setMembersOpen}
       />
 
@@ -1778,14 +1742,12 @@ export function FileGroupBrowser({
         onOpenChange={(open) => {
           if (!open) setWritersFor(null);
         }}
-        onSaved={apply}
       />
 
       <FileGroupMoveDialog
         activeDetail={detail}
         currentFolderId={effectiveCurrentFolderId}
         groups={groups}
-        hasFiles={transferDialog?.keys.some((key) => fileIdFromKey(key) != null) ?? false}
         isOpen={transferDialog !== null}
         mode={transferDialog?.mode ?? 'move'}
         movingFolderIds={(transferDialog?.keys ?? [])
@@ -1793,11 +1755,11 @@ export function FileGroupBrowser({
           .filter((id): id is number => typeof id === 'number')}
         sourceGroupId={groupId}
         subjectLabel={transferDialog?.subjectLabel ?? ''}
-        onConfirm={(targetGroupId, targetFolderId, targetGroupName) => {
+        onConfirm={(targetGroupId, targetFolderId, targetGroupName, chosenMode) => {
           if (!transferDialog) return;
-          const { mode, keys, fromMultiSelect } = transferDialog;
+          const { keys, fromMultiSelect } = transferDialog;
           void handleTransfer(
-            mode,
+            chosenMode,
             keys,
             targetGroupId,
             targetFolderId,
@@ -1814,159 +1776,23 @@ export function FileGroupBrowser({
         }}
       />
 
-      <Modal.Backdrop isOpen={groupNameOpen} onOpenChange={setGroupNameOpen}>
-        <Modal.Container placement="center">
-          <Modal.Dialog className="max-w-md">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Название каталога</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <TextField className="w-full" name="file-group-rename">
-                <Label>Название</Label>
-                <Input
-                  autoFocus
-                  fullWidth
-                  maxLength={255}
-                  value={groupNameDraft}
-                  onChange={(event) => setGroupNameDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      void submitRenameGroup();
-                    }
-                  }}
-                />
-              </TextField>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" onPress={() => setGroupNameOpen(false)}>
-                Отмена
-              </Button>
-              <Button
-                variant="primary"
-                isDisabled={renaming || groupNameDraft.trim() === ''}
-                isPending={renaming}
-                onPress={() => void submitRenameGroup()}
-              >
-                Сохранить
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
-      {previewFile && isImageFile(previewFile.name) ? (
-        <DialogImagePreview
-          filename={previewFile.name}
+      {previewFile && activePreviewIndex >= 0 ? (
+        <DialogFilesPreviewer
+          activeIndex={activePreviewIndex}
+          files={previewEntries.map((entry) => entry.item)}
           isOpen
-          url={fileGroupFileContentUrl(groupId, previewFile.id)}
+          onActiveIndexChange={(nextIndex) => {
+            const nextFile = previewEntries[nextIndex]?.file;
+            if (nextFile) setPreviewFile(nextFile);
+          }}
           onOpenChange={(open) => {
             if (!open) setPreviewFile(null);
           }}
-          onSaveToPersonal={
-            personalGroupAvailable && personalGroup
-              ? () =>
-                handleTransfer(
-                  'copy',
-                  [fileKey(previewFile.id)],
-                  personalGroup.id,
-                  null,
-                  personalGroup.name,
-                )
-              : undefined
-          }
         />
       ) : null}
 
-      {previewFile && isPreviewableOfficeFile(previewFile.name)
-        ? (() => {
-          const previewUrl = fileGroupFileContentUrl(groupId, previewFile.id);
-          const kind = fileKind(previewFile.name);
-          const previewSaveToPersonal =
-            personalGroupAvailable && personalGroup
-              ? () =>
-                handleTransfer(
-                  'copy',
-                  [fileKey(previewFile.id)],
-                  personalGroup.id,
-                  null,
-                  personalGroup.name,
-                )
-              : undefined;
-          const previewEditAction = previewFile.canWrite && isEditableFile(previewFile.name) ? (
-            <Button
-              size="sm"
-              variant="primary"
-              onPress={() => {
-                const folderQuery = panelFolderId ? `?folder=${panelFolderId}` : '';
-                const target = `/file-groups/${groupId}/files/${previewFile.id}/edit${folderQuery}`;
-                setPreviewFile(null);
-                router.push(target);
-              }}
-            >
-              <Pencil className="size-4" />
-                Редактировать
-            </Button>
-          ) : undefined;
-          const handleClosePreview = (open: boolean) => {
-            if (!open) setPreviewFile(null);
-          };
-          if (kind === 'word') {
-            return (
-              <DialogDocxPreview
-                actions={previewEditAction}
-                downloadUrl={previewUrl}
-                filename={previewFile.name}
-                isOpen
-                url={previewUrl}
-                onOpenChange={handleClosePreview}
-                onSaveToPersonal={previewSaveToPersonal}
-              />
-            );
-          }
-          if (kind === 'excel') {
-            return (
-              <DialogXlsxPreview
-                actions={previewEditAction}
-                downloadUrl={previewUrl}
-                filename={previewFile.name}
-                isOpen
-                url={previewUrl}
-                onOpenChange={handleClosePreview}
-                onSaveToPersonal={previewSaveToPersonal}
-              />
-            );
-          }
-          if (kind === 'slides') {
-            return (
-              <DialogPptxPreview
-                actions={previewEditAction}
-                downloadUrl={previewUrl}
-                filename={previewFile.name}
-                isOpen
-                url={previewUrl}
-                onOpenChange={handleClosePreview}
-                onSaveToPersonal={previewSaveToPersonal}
-              />
-            );
-          }
-          return (
-            <DialogPdfPreview
-              actions={previewEditAction}
-              downloadUrl={previewUrl}
-              filename={previewFile.name}
-              isOpen
-              url={previewUrl}
-              onOpenChange={handleClosePreview}
-              onSaveToPersonal={previewSaveToPersonal}
-            />
-          );
-        })()
-        : null}
-
       {templatePreview ? (
-        <DialogDocxPreview
+        <DialogFilesPreviewer
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <label className="mr-1 flex cursor-pointer items-center gap-2 text-sm select-none">
@@ -2034,6 +1860,7 @@ export function FileGroupBrowser({
           }
           filename={`${TEMPLATE_LABEL[templatePreview]}.docx`}
           isOpen
+          kind="docx"
           url={documentsFlowUrl(`/office-templates/${templatePreview}?autofill=${autofill ? '1' : '0'}`)}
           onOpenChange={(open) => {
             if (!open) setTemplatePreview(null);
@@ -2041,8 +1868,9 @@ export function FileGroupBrowser({
         />
       ) : null}
 
-      <DocumentRowContextMenu
+      <ContextMenu
         actions={contextMenuModel?.actions ?? []}
+        anchorRect={contextMenu?.anchorRect ?? null}
         isOpen={contextMenu !== null && contextMenuModel !== null}
         position={contextMenu?.position ?? null}
         title={contextMenuModel?.title}

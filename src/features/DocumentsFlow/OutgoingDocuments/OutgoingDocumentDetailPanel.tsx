@@ -27,7 +27,7 @@ import { buildParticipantStatusMap } from '@/features/DocumentsFlow/DocumentDeta
 import { DocumentStatusChip } from '@/features/DocumentsFlow/DocumentDetail/DocumentStatusChip';
 import { buildDocumentFilesIndex } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { formatDocumentDeadline } from '@/features/DocumentsFlow/DocumentDetail/documentDetailUtils';
-import { DocumentSenderOrganizationField } from '@/features/DocumentsFlow/DocumentCreate/DocumentSenderOrganizationField';
+import { DocumentSenderOrganizationField } from './DocumentSenderOrganizationField';
 import {
   DocumentDetailClose,
   DocumentDetailPending,
@@ -35,24 +35,18 @@ import {
 import { DocumentUserPickerSection } from '@/features/DocumentsFlow/DocumentUserPicker/DocumentUserPickerSection';
 import { useDocumentOrgTree } from '@/features/DocumentsFlow/DocumentUserPicker/useDocumentOrgTree';
 import { resolveDocumentOfficeTemplate } from '@/features/DocumentsFlow/documentOfficeTemplate';
-import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetOutgoingDetail } from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   deleteOutgoingDocument,
+  fetchDocumentsFlowOrganizations,
   fetchOutgoingDocument,
   publishOutgoingDocument,
   updateOutgoingDocument,
   updateOutgoingRecipients,
 } from '@/redux/documentsFlow/documentsFlowThunk';
 import type { DocumentUserBriefDto } from '@/types/features/documentsFlow';
-import type {
-  OrganizationListItem,
-  OrganizationsListResponse,
-} from '@/types/features/organizations';
-
-const ORGANIZATIONS_PAGE_SIZE = 100;
 
 type OutgoingDocumentDetailPanelProps = {
   documentId: number;
@@ -86,18 +80,20 @@ export function OutgoingDocumentDetailPanel({
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data, loading, error } = useAppSelector(
     (state) => state.documentsFlow.outgoingDetail,
+  );
+  const organizations = useAppSelector(
+    (state) => state.documentsFlow.senderOrganizations.items,
+  );
+  const senderOrganizationsLoading = useAppSelector(
+    (state) => state.documentsFlow.senderOrganizations.loading,
   );
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [organizationId, setOrganizationId] = useState('');
   const [senderOrganizationLabel, setSenderOrganizationLabel] = useState('');
-  const [organizations, setOrganizations] = useState<OrganizationListItem[]>(
-    [],
-  );
   const [selectedOrgKey, setSelectedOrgKey] = useState<Key | null>(null);
   const [deadline, setDeadline] = useState('');
   const [executors, setExecutors] = useState<DocumentUserBriefDto[]>([]);
@@ -180,36 +176,8 @@ export function OutgoingDocumentDetailPanel({
 
   useEffect(() => {
     if (!canEdit || !isAdmin) return;
-
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const response = await apiFetch<OrganizationsListResponse>(
-          `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_PAGE_SIZE}`,
-          {
-            method: 'GET',
-            credentials: 'include',
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-
-        if (!cancelled) {
-          setOrganizations(response.organizations);
-        }
-      } catch {
-        if (!cancelled) {
-          setOrganizations([]);
-        }
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, canEdit, isAdmin]);
+    void dispatch(fetchDocumentsFlowOrganizations()).catch(() => undefined);
+  }, [canEdit, dispatch, isAdmin]);
 
   const handleOrganizationChange = (key: Key | null) => {
     setSelectedOrgKey(key);
@@ -625,7 +593,7 @@ export function OutgoingDocumentDetailPanel({
                 <DocumentSenderOrganizationField
                   disabled={busy}
                   isAdmin={isAdmin}
-                  loading={loadingOrgTree}
+                  loading={loadingOrgTree || senderOrganizationsLoading}
                   organizationLabel={senderOrganizationLabel}
                   organizations={organizations}
                   selectedOrgKey={selectedOrgKey}

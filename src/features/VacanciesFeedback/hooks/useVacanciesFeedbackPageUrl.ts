@@ -1,9 +1,9 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
-export function parseVacanciesFeedbackPage(value: string | null): number {
+function parseVacanciesFeedbackPage(value: string | null): number {
   if (!value) return 1;
   const page = Number.parseInt(value, 10);
   if (!Number.isFinite(page) || page < 1) return 1;
@@ -11,7 +11,6 @@ export function parseVacanciesFeedbackPage(value: string | null): number {
 }
 
 export function useVacanciesFeedbackPageUrl() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -29,11 +28,10 @@ export function useVacanciesFeedbackPageUrl() {
         params.delete('page');
       }
       const query = params.toString();
-      const current = searchParams.toString();
-      if (query === current) return;
-      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      if (query === searchParams.toString()) return;
+      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   return { pageFromUrl, setPageInUrl };

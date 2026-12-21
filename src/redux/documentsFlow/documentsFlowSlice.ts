@@ -20,6 +20,7 @@ import type {
   OutgoingDocumentsListResponse,
   DocumentsFlowPagination,
 } from '@/types/features/documentsFlow';
+import type { OrganizationListItem } from '@/types/features/organizations';
 
 function shrinkDocumentsPagination(
   pagination: DocumentsFlowPagination | null,
@@ -49,6 +50,11 @@ const initialState: DocumentsFlowState = {
     context: null,
     orgTreeNodes: [],
   },
+  senderOrganizations: {
+    loading: false,
+    loaded: false,
+    items: [],
+  },
   newIncomingCount: 0,
   inDocuments: {
     loading: false,
@@ -77,6 +83,11 @@ const initialState: DocumentsFlowState = {
     data: null,
   },
   outgoingDetail: {
+    loading: false,
+    error: null,
+    data: null,
+  },
+  outgoingQuickPreview: {
     loading: false,
     error: null,
     data: null,
@@ -135,12 +146,16 @@ const documentsFlowSlice = createSlice({
       state.picker.loading = false;
       state.picker.error = action.payload;
     },
-    resetPickerData: (state) => {
-      state.picker.loading = false;
-      state.picker.error = null;
-      state.picker.loaded = false;
-      state.picker.context = null;
-      state.picker.orgTreeNodes = [];
+    senderOrganizationsFetch: (state) => {
+      state.senderOrganizations.loading = true;
+    },
+    senderOrganizationsFetched: (state, action: PayloadAction<OrganizationListItem[]>) => {
+      state.senderOrganizations.loading = false;
+      state.senderOrganizations.loaded = true;
+      state.senderOrganizations.items = action.payload;
+    },
+    senderOrganizationsFetchError: (state) => {
+      state.senderOrganizations.loading = false;
     },
     incomingListFetch: (state) => {
       state.inDocuments.loading = true;
@@ -309,6 +324,27 @@ const documentsFlowSlice = createSlice({
       state.outgoingDetail.error = null;
       state.outgoingDetail.data = null;
     },
+    outgoingQuickPreviewFetch: (state) => {
+      state.outgoingQuickPreview.loading = true;
+      state.outgoingQuickPreview.error = null;
+      state.outgoingQuickPreview.data = null;
+    },
+    outgoingQuickPreviewFetched: (
+      state,
+      action: PayloadAction<OutgoingDocumentDetailResponse>,
+    ) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.data = action.payload;
+    },
+    outgoingQuickPreviewFetchError: (state, action: PayloadAction<string>) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.error = action.payload;
+    },
+    resetOutgoingQuickPreview: (state) => {
+      state.outgoingQuickPreview.loading = false;
+      state.outgoingQuickPreview.error = null;
+      state.outgoingQuickPreview.data = null;
+    },
     documentHistoryFetch: (state) => {
       state.documentHistory.loading = true;
       state.documentHistory.error = null;
@@ -339,7 +375,9 @@ export const {
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
-  resetPickerData,
+  senderOrganizationsFetch,
+  senderOrganizationsFetched,
+  senderOrganizationsFetchError,
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,
@@ -367,15 +405,16 @@ export const {
   outgoingDetailFetched,
   outgoingDetailFetchError,
   resetOutgoingDetail,
+  outgoingQuickPreviewFetch,
+  outgoingQuickPreviewFetched,
+  outgoingQuickPreviewFetchError,
+  resetOutgoingQuickPreview,
   documentHistoryFetch,
   documentHistoryFetched,
   documentHistoryFetchError,
   resetDocumentHistory,
 } = documentsFlowSlice.actions;
 
-export const {
-  actions: documentsFlowActions,
-  reducer: documentsFlowReducer,
-} = documentsFlowSlice;
+export const documentsFlowReducer = documentsFlowSlice.reducer;
 
 export default documentsFlowReducer;

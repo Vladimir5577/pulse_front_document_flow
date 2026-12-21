@@ -6,7 +6,7 @@ import { EmptyState } from '@heroui-pro/react';
 import { useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { DialogAudioPreview } from '@/components/DialogAudioPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import { formatDateTimeCompact, formatDateTimeHumanized } from '@/lib/utils';
 import type { VoicemailRow } from '@/types/features/voicemail';
 
@@ -168,7 +168,7 @@ export function VoicemailTable({
                         </ButtonIcon>
                       ) : null}
                     </Table.Cell>
-                    <Table.Cell className="w-[140px]">
+                    <Table.Cell className="w-[160px]">
                       <span className="block truncate font-medium" title={caller}>
                         {caller}
                       </span>
@@ -198,14 +198,17 @@ export function VoicemailTable({
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
-      <DialogAudioPreview
-        filename={previewRow ? voicemailDownloadName(previewRow) : ''}
-        isOpen={previewRow != null}
-        url={previewRow?.audioUrl ?? ''}
-        onOpenChange={(open) => {
-          if (!open) setPreviewRow(null);
-        }}
-      />
+      {previewRow ? (
+        <DialogFilesPreviewer
+          filename={voicemailDownloadName(previewRow)}
+          isOpen
+          kind="audio"
+          url={previewRow.audioUrl}
+          onOpenChange={(open) => {
+            if (!open) setPreviewRow(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

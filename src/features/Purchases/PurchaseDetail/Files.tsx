@@ -8,17 +8,16 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import { canPreviewDocumentFile } from '@/features/DocumentsFlow/DocumentDetail/documentFilesIndex';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
-import type { PurchaseDetail, PurchaseFile } from '@/types/features/purchases';
+import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { usePurchaseBindings } from '../modals/PurchaseDecisionModal/BindingDocuments';
 import { PurchaseColorPicker } from '../components/PurchaseColorPicker';
 import { isPurchaseContractFile, PURCHASE_CONTRACT_FILE_ACCEPT, PURCHASE_FILE_TYPE_CHOICES } from '../constants';
-import { FilePreview, fileKind } from './FilePreview';
+import { FilePreview } from './FilePreview';
 
 interface FilesProps {
   detail: PurchaseDetail;
@@ -29,7 +28,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [uploadPending, setUploadPending] = useState(false);
-  const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
+  const [previewFileId, setPreviewFileId] = useState<number | null>(null);
   /* «Все файлы» — список целиком. Конкретный тип и фильтрует, и уходит в загрузку.
      Пока тип не выбран, подставляем тот, которого ждёт активная задача: «Договор
      и документы» не закроется без CONTRACT, а «Прочее» её не закроет. */
@@ -54,6 +53,9 @@ export function Files({ detail, purchaseId }: FilesProps) {
   const visibleFiles = typeFilter === 'ALL'
     ? allFiles
     : allFiles.filter((file) => file.type.value === typeFilter);
+  const previewFile = previewFileId != null
+    ? (visibleFiles.find((file) => file.id === previewFileId) ?? null)
+    : null;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bindings = usePurchaseBindings(purchaseId);
   const canPickColor = detail.actions.canBindDocuments && !bindings.isBusy;
@@ -82,14 +84,6 @@ export function Files({ detail, purchaseId }: FilesProps) {
       }
     }
   }, [dispatch, purchaseId, effectiveUploadType]);
-
-  const openFile = (file: PurchaseFile) => {
-    if (canPreviewDocumentFile(fileKind(file))) {
-      setPreviewFile(file);
-      return;
-    }
-    void downloadAuthedFile(file.downloadUrl, file.originalName);
-  };
 
   return (
     <>
@@ -146,61 +140,64 @@ export function Files({ detail, purchaseId }: FilesProps) {
             <div className="text-muted text-sm">Файлов этого типа нет.</div>
           ) : (
             <ul className="space-y-2">
-              {visibleFiles.map((file) => {
-                const canPreview = canPreviewDocumentFile(fileKind(file));
-                return (
-                  <li key={file.id} className="flex items-center gap-2 text-sm">
+              {visibleFiles.map((file) => (
+                <li key={file.id} className="flex items-center gap-2 text-sm">
+                  <button
+                    type="button"
+                    className="text-foreground min-w-0 cursor-pointer truncate text-left hover:underline"
+                    onClick={() => setPreviewFileId(file.id)}
+                  >
+                    {file.originalName}
+                  </button>
+                  {file.type.value !== 'OTHER' ? (
+                    <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
+                      {file.type.label}
+                    </Chip>
+                  ) : null}
+                  <span className="text-muted min-w-0 truncate text-xs">
+                    {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-3">
+                    {file.extension === 'docx' && (file.purchaseId ?? purchaseId) === purchaseId ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => router.push(`/purchases/${purchaseId}/files/${file.id}/edit`)}
+                      >
+                        {file.canEdit ? 'Редактировать' : 'Просмотр'}
+                      </Button>
+                    ) : null}
                     <button
                       type="button"
-                      className={`min-w-0 cursor-pointer truncate text-left hover:underline ${canPreview ? 'text-foreground' : 'text-accent'}`}
-                      onClick={() => openFile(file)}
+                      title="Скачать файл"
+                      aria-label={`Сохранить ${file.originalName}`}
+                      className="text-muted hover:text-foreground cursor-pointer"
+                      onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
                     >
-                      {file.originalName}
+                      <ArrowDownToLine className="size-4" />
                     </button>
-                    {file.type.value !== 'OTHER' ? (
-                      <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
-                        {file.type.label}
-                      </Chip>
+                    {file.type.value === 'INVOICE' ? (
+                      <PurchaseColorPicker
+                        file={file}
+                        isDisabled={!canPickColor}
+                        onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
+                      />
                     ) : null}
-                    <span className="text-muted min-w-0 truncate text-xs">
-                      {file.uploadedBy?.name ?? '—'} · {formatDateTimeHumanized(file.createdAt ?? '')}
-                    </span>
-                    <span className="ml-auto flex shrink-0 items-center gap-3">
-                      {file.extension === 'docx' && (file.purchaseId ?? purchaseId) === purchaseId ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onPress={() => router.push(`/purchases/${purchaseId}/files/${file.id}/edit`)}
-                        >
-                          {file.canEdit ? 'Редактировать' : 'Просмотр'}
-                        </Button>
-                      ) : null}
-                      <button
-                        type="button"
-                        title="Скачать файл"
-                        aria-label={`Сохранить ${file.originalName}`}
-                        className="text-muted hover:text-foreground cursor-pointer"
-                        onClick={() => void downloadAuthedFile(file.downloadUrl, file.originalName)}
-                      >
-                        <ArrowDownToLine className="size-4" />
-                      </button>
-                      {file.type.value === 'INVOICE' ? (
-                        <PurchaseColorPicker
-                          file={file}
-                          isDisabled={!canPickColor}
-                          onPick={(color) => void bindings.save({ files: [{ id: file.id, color }] })}
-                        />
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
+                  </span>
+                </li>
+              ))}
             </ul>
           )}
         </Widget.Content>
       </Widget>
       {previewFile ? (
-        <FilePreview file={previewFile} purchaseId={purchaseId} onClose={() => setPreviewFile(null)} />
+        <FilePreview
+          file={previewFile}
+          files={visibleFiles}
+          purchaseId={purchaseId}
+          onClose={() => setPreviewFileId(null)}
+          onFileChange={(next) => setPreviewFileId(next.id)}
+        />
       ) : null}
     </>
   );

@@ -35,15 +35,6 @@ const EMPTY_FILTERS: VacancyFilters = {
   isPublished: '',
 };
 
-const ADVANCED_EMPTY: Pick<
-  VacancyFilters,
-  'city' | 'employmentType' | 'experience'
-> = {
-  city: '',
-  employmentType: '',
-  experience: '',
-};
-
 const STATUS_ALL_KEY = 'all';
 
 const STATUS_TABS = [
@@ -55,7 +46,7 @@ const STATUS_TABS = [
 ] as const;
 
 type FilterChip = {
-  key: keyof typeof ADVANCED_EMPTY;
+  key: 'city' | 'employmentType' | 'experience';
   label: string;
 };
 

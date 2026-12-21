@@ -1,14 +1,7 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/config';
 import { effectiveTextFilter } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { apiFetch } from '@/lib/api';
-import {
-  documentsFlowUrl,
-  mapOrganizationDetailToTreeNode,
-  mapWithConcurrency,
-  normalizeDocumentOrganizationTree,
-  normalizeDocumentUsers,
-  organizationTreeHasNestedChildren,
-} from '@/features/DocumentsFlow/documentsFlowApi';
+import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
 import type {
   CreateDocumentRequest,
   CreateDocumentResponse,
@@ -46,23 +39,33 @@ import {
   outgoingListFetchError,
   outgoingDetailFetch,
   outgoingDetailFetchError,
+  outgoingQuickPreviewFetch,
+  outgoingQuickPreviewFetched,
+  outgoingQuickPreviewFetchError,
   pickerDataFetch,
   pickerDataFetched,
   pickerDataFetchError,
+  senderOrganizationsFetch,
+  senderOrganizationsFetched,
+  senderOrganizationsFetchError,
   removeIncomingExecutorRow,
   removeOutgoingListDocument,
 } from './documentsFlowSlice';
-import type { OutgoingDocumentDetailRaw } from './normalizeOutgoingDetail';
+import {
+  prepareOutgoingDetailResponse,
+  type OutgoingDocumentDetailRaw,
+} from './normalizeOutgoingDetail';
 import {
   syncIncomingFromDetailResponse,
   syncOutgoingFromDetailResponse,
   syncOutgoingFromDocument,
 } from './syncDocumentState';
-import type { OrganizationViewResponse, OrganizationsListResponse } from '@/types/features/organizations';
-import type { UsersListResponse } from '@/types/features/users';
+import type {
+  OrganizationListItem,
+  OrganizationsListResponse,
+} from '@/types/features/organizations';
 
-const ORGANIZATIONS_FALLBACK_PAGE_SIZE = 100;
-const ORGANIZATION_DETAILS_CONCURRENCY = 8;
+const SENDER_ORGANIZATIONS_PAGE_SIZE = 100;
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
@@ -72,17 +75,14 @@ async function fetchDocumentsFlowContextRaw(
   getState: () => RootState,
 ): Promise<DocumentsFlowContextResponse> {
   const accessToken = getState().auth.accessToken;
-  const isAdminFromRoles = getState().auth.user?.roles.includes('ROLE_ADMIN') ?? false;
-  const raw = await apiFetch<
-    DocumentsFlowContextResponse & { is_admin?: boolean; organization?: DocumentsFlowContextResponse['organization'] }
-  >(documentsFlowUrl('/context'), {
+  const raw = await apiFetch<DocumentsFlowContextResponse>(documentsFlowUrl('/context'), {
     method: 'GET',
     credentials: 'include',
     headers: authHeaders(accessToken),
   });
 
   return {
-    isAdmin: raw.isAdmin ?? raw.is_admin ?? isAdminFromRoles,
+    isAdmin: raw.isAdmin,
     organization: raw.organization ?? null,
   };
 }
@@ -97,71 +97,10 @@ async function fetchOrganizationTreeFromDocumentsFlow(
       method: 'GET',
       credentials: 'include',
       headers: authHeaders(accessToken),
-      isCustomErrorHandler: true,
     },
   );
 
-  return normalizeDocumentOrganizationTree(data);
-}
-
-async function fetchOrganizationTreeFallback(
-  getState: () => RootState,
-): Promise<DocumentOrganizationTreeNodeDto[]> {
-  const accessToken = getState().auth.accessToken;
-  const headers = authHeaders(accessToken);
-
-  const listResponse = await apiFetch<OrganizationsListResponse>(
-    `/spa/api/organizations?page=1&page_size=${ORGANIZATIONS_FALLBACK_PAGE_SIZE}`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      headers,
-    },
-  );
-
-  if (listResponse.organizations.length === 0) {
-    return [];
-  }
-
-  const treeNodes = await mapWithConcurrency(
-    listResponse.organizations,
-    ORGANIZATION_DETAILS_CONCURRENCY,
-    async (org) => {
-      try {
-        const detail = await apiFetch<OrganizationViewResponse>(`/spa/api/organizations/${org.id}`, {
-          method: 'GET',
-          credentials: 'include',
-          headers,
-        });
-
-        return mapOrganizationDetailToTreeNode(detail.organization);
-      } catch {
-        return {
-          id: org.id,
-          name: org.name,
-          type: 'organization' as const,
-          children: [],
-        };
-      }
-    },
-  );
-
-  return treeNodes.sort((left, right) => left.name.localeCompare(right.name, 'ru'));
-}
-
-async function resolveDocumentsFlowOrganizationTree(
-  getState: () => RootState,
-): Promise<DocumentOrganizationTreeNodeDto[]> {
-  try {
-    const tree = await fetchOrganizationTreeFromDocumentsFlow(getState);
-    if (tree.length > 0 && organizationTreeHasNestedChildren(tree)) {
-      return tree;
-    }
-  } catch {
-    // fallback ниже
-  }
-
-  return fetchOrganizationTreeFallback(getState);
+  return data.organizations ?? [];
 }
 
 export const fetchDocumentTypes = () =>
@@ -179,6 +118,48 @@ export const fetchDocumentTypes = () =>
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(documentTypesFetchError(message));
+      throw e;
+    }
+  };
+
+/** Подсказка названия нового документа по типу — `GET /spa/api/documents-flow/types/{id}/default-name`. */
+export const fetchDocumentTypeDefaultName = (typeId: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    const accessToken = getState().auth.accessToken;
+    return apiFetch<{ name: string; nextNumber: number }>(
+      documentsFlowUrl(`/types/${typeId}/default-name`),
+      {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'include',
+        headers: accessToken ? authHeaders(accessToken) : undefined,
+        isCustomErrorHandler: true,
+      },
+    );
+  };
+
+/** Список организаций для выбора отправителя (админ) с кэшированием в `documentsFlow.senderOrganizations`. */
+export const fetchDocumentsFlowOrganizations = (force = false) =>
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<OrganizationListItem[]> => {
+    const current = getState().documentsFlow.senderOrganizations;
+    if (!force && (current.loaded || current.loading)) {
+      return current.items;
+    }
+    dispatch(senderOrganizationsFetch());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const data = await apiFetch<OrganizationsListResponse>(
+        `/spa/api/organizations?page=1&page_size=${SENDER_ORGANIZATIONS_PAGE_SIZE}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: authHeaders(accessToken),
+        },
+      );
+      dispatch(senderOrganizationsFetched(data.organizations));
+      return data.organizations;
+    } catch (e: unknown) {
+      dispatch(senderOrganizationsFetchError());
       throw e;
     }
   };
@@ -343,12 +324,7 @@ export const submitCreateDocument = (
 export const loadDocumentsFlowPickerData = (force = false) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const picker = getState().documentsFlow.picker;
-    const hasFlatCachedTree =
-      picker.loaded &&
-      picker.orgTreeNodes.length > 0 &&
-      !organizationTreeHasNestedChildren(picker.orgTreeNodes);
-    const needsReload =
-      force || (picker.loaded && picker.orgTreeNodes.length === 0) || hasFlatCachedTree;
+    const needsReload = force || (picker.loaded && picker.orgTreeNodes.length === 0);
 
     if (!needsReload && picker.loaded && !picker.loading) {
       return {
@@ -367,8 +343,10 @@ export const loadDocumentsFlowPickerData = (force = false) =>
     dispatch(pickerDataFetch());
 
     try {
-      const context = await fetchDocumentsFlowContextRaw(getState);
-      const orgTreeNodes = await resolveDocumentsFlowOrganizationTree(getState);
+      const [context, orgTreeNodes] = await Promise.all([
+        fetchDocumentsFlowContextRaw(getState),
+        fetchOrganizationTreeFromDocumentsFlow(getState),
+      ]);
 
       dispatch(pickerDataFetched({ context, orgTreeNodes }));
 
@@ -383,72 +361,29 @@ export const loadDocumentsFlowPickerData = (force = false) =>
 export const fetchOrganizationUsersForDocument = (organizationId: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    const headers = authHeaders(accessToken);
+    const data = await apiFetch<DocumentUsersListResponse>(
+      documentsFlowUrl(`/organizations/${organizationId}/users`),
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(accessToken),
+      },
+    );
 
-    try {
-      const data = await apiFetch<DocumentUsersListResponse>(
-        documentsFlowUrl(`/organizations/${organizationId}/users`),
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers,
-        },
-      );
-
-      const users = normalizeDocumentUsers(data.users);
-      if (users.length > 0) {
-        return { users };
-      }
-    } catch {
-      // fallback ниже
-    }
-
-    const detail = await apiFetch<OrganizationViewResponse>(`/spa/api/organizations/${organizationId}`, {
-      method: 'GET',
-      credentials: 'include',
-      headers,
-    });
-
-    return { users: normalizeDocumentUsers(detail.users) };
+    return { users: data.users ?? [] };
   };
 
 export const searchDocumentUsers = (query: string) =>
   async (_dispatch: AppDispatch, getState: () => RootState) => {
     const accessToken = getState().auth.accessToken;
-    const headers = authHeaders(accessToken);
     const q = new URLSearchParams({ query });
-
-    try {
-      const data = await apiFetch<DocumentUsersListResponse>(documentsFlowUrl('/users/search', q), {
-        method: 'GET',
-        credentials: 'include',
-        headers,
-      });
-
-      const users = normalizeDocumentUsers(data.users);
-      if (users.length > 0) {
-        return { users };
-      }
-    } catch {
-      // fallback ниже
-    }
-
-    const fallbackQuery = new URLSearchParams({
-      page: '1',
-      page_size: '50',
-      search: query.trim(),
+    const data = await apiFetch<DocumentUsersListResponse>(documentsFlowUrl('/users/search', q), {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(accessToken),
     });
 
-    const usersResponse = await apiFetch<UsersListResponse>(
-      `/spa/api/users?${fallbackQuery.toString()}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers,
-      },
-    );
-
-    return { users: normalizeDocumentUsers(usersResponse.users) };
+    return { users: data.users ?? [] };
   };
 
 export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
@@ -478,6 +413,41 @@ export const fetchOutgoingDocument = (id: number, signal?: AbortSignal) =>
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(outgoingDetailFetchError(message));
       throw e;
+    }
+  };
+
+/** Read-only снимок исходящего без перезаписи однослотового `outgoingDetail` правой панели. */
+export const fetchOutgoingDocumentSnapshot = (
+  id: number,
+  options: { signal?: AbortSignal; silent?: boolean } = {},
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<OutgoingDocumentDetailResponse> => {
+    const raw = await apiFetch<OutgoingDocumentDetailRaw>(documentsFlowUrl(`/outgoing/${id}`), {
+      method: 'GET',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+      signal: options.signal,
+      isCustomErrorHandler: options.silent === true,
+    });
+    return prepareOutgoingDetailResponse(raw, null);
+  };
+
+/** Быстрый просмотр исходящего в модалке: отдельный слот `outgoingQuickPreview`, без влияния на правую панель. */
+export const fetchOutgoingQuickPreview = (id: number, signal?: AbortSignal) =>
+  async (dispatch: AppDispatch) => {
+    dispatch(outgoingQuickPreviewFetch());
+    try {
+      const normalized = await dispatch(
+        fetchOutgoingDocumentSnapshot(id, { signal, silent: true }),
+      );
+      if (signal?.aborted) return null;
+      dispatch(outgoingQuickPreviewFetched(normalized));
+      return normalized;
+    } catch (e: unknown) {
+      if (signal?.aborted || (e instanceof DOMException && e.name === 'AbortError')) return null;
+      const message = e instanceof Error ? e.message : 'An unknown error occurred';
+      dispatch(outgoingQuickPreviewFetchError(message));
+      return null;
     }
   };
 

@@ -1,29 +1,16 @@
 'use client';
 
-import { Resizable } from '@heroui-pro/react/resizable';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { AppAside } from '@/features/AppSidebar/AppAside';
+import '@/features/DocumentsFlow/documentsFlowResizable.css';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setSelectedApplication } from '@/redux/contractApplications/contractApplicationsSlice';
-import '@/features/DocumentsFlow/documentsFlowResizable.css';
 
 import { ContractApplicationDetailPanel } from './ContractApplicationDetailPanel';
 import { ContractApplicationDetailPanelToggle } from './components/ContractApplicationDetailPanelToggle';
-import {
-  CONTRACT_APPLICATION_DETAIL_DEFAULT_SIZE,
-  CONTRACT_APPLICATION_DETAIL_MAX_SIZE,
-  CONTRACT_APPLICATION_DETAIL_MIN_SIZE,
-  CONTRACT_APPLICATION_DETAIL_PANEL_ID,
-  CONTRACT_APPLICATION_LIST_PANEL_ID,
-  CONTRACT_APPLICATION_RESIZABLE_AUTO_SAVE_ID,
-} from './constants';
-import { useContractApplicationLayout } from './hooks/useContractApplicationLayout';
 import { ContractApplicationsList } from './ContractApplicationsList';
-
-const PANEL_LAYOUT_STORAGE_KEY = `react-resizable-panels:${CONTRACT_APPLICATION_RESIZABLE_AUTO_SAVE_ID}`;
-const LIST_DEFAULT_SIZE = 100 - CONTRACT_APPLICATION_DETAIL_DEFAULT_SIZE;
 
 function parseApplicationId(value: string | null): number | null {
   if (!value) return null;
@@ -44,30 +31,17 @@ export default function ContractApplications() {
     userRoles.includes('ROLE_CONTRACT_APPLICATION')
     || userRoles.includes('ROLE_ADMIN');
 
-  const { isLg, isReady } = useContractApplicationLayout();
-  const [getPanelLayout, setPanelLayout] = useLocalStorage<Record<string, number>>(
-    PANEL_LAYOUT_STORAGE_KEY,
-  );
+  const [isLg, setIsLg] = useState(false);
+  const [isReady, setReady] = useState(false);
 
-  const panelStorage = useMemo(
-    () => ({
-      getItem() {
-        const layout = getPanelLayout();
-        return layout == null ? null : JSON.stringify(layout);
-      },
-      setItem(_name: string, value: string) {
-        try {
-          const parsed = JSON.parse(value) as Record<string, unknown>;
-          if (Object.values(parsed).every((entry) => typeof entry === 'number')) {
-            setPanelLayout(parsed as Record<string, number>);
-          }
-        } catch {
-          // ignore malformed layout
-        }
-      },
-    }),
-    [getPanelLayout, setPanelLayout],
-  );
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsLg(query.matches);
+    sync();
+    setReady(true);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   const syncUrl = useCallback(
     (applicationId: number | null) => {
@@ -123,81 +97,37 @@ export default function ContractApplications() {
     return null;
   }
 
-  if (!isLg) {
-    if (selectedApplicationId) {
-      return (
-        <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-          <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
-            <ContractApplicationDetailPanel
-              applicationId={selectedApplicationId}
-              flushTop
-              onBack={handleCloseDetail}
-            />
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <ContractApplicationsList
-        selectedApplicationId={selectedApplicationId}
-        onSelectApplication={handleSelectApplication}
-      />
-    );
-  }
-
-  if (!selectedApplicationId) {
+  if (!isLg && selectedApplicationId) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-        <ContractApplicationsList
-          selectedApplicationId={selectedApplicationId}
-          onSelectApplication={handleSelectApplication}
-        />
+        <div className="documents-flow-detail-panel rounded-none flex min-h-0 flex-1 flex-col overflow-hidden">
+          <ContractApplicationDetailPanel
+            applicationId={selectedApplicationId}
+            onBack={handleCloseDetail}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden">
-      <Resizable
-        autoSaveId={CONTRACT_APPLICATION_RESIZABLE_AUTO_SAVE_ID}
-        storage={panelStorage}
-        className="documents-flow-resizable h-full min-h-0"
-        orientation="horizontal"
-      >
-        <Resizable.Panel
-          id={CONTRACT_APPLICATION_LIST_PANEL_ID}
-          className="flex min-h-0 min-w-0 flex-col"
-          defaultSize={LIST_DEFAULT_SIZE}
-          minSize={100 - CONTRACT_APPLICATION_DETAIL_MAX_SIZE}
-        >
-          <ContractApplicationsList
-            selectedApplicationId={selectedApplicationId}
-            onSelectApplication={handleSelectApplication}
-          />
-        </Resizable.Panel>
-
-        <Resizable.Handle
-          aria-label="Изменить ширину панели заявки"
-          type="line"
-          withIndicator
-        />
-        <Resizable.Panel
-          id={CONTRACT_APPLICATION_DETAIL_PANEL_ID}
-          className="documents-flow-detail-panel rounded-none border-separator flex min-h-0 min-w-0 flex-col overflow-hidden border-l shadow-sm"
-          defaultSize={CONTRACT_APPLICATION_DETAIL_DEFAULT_SIZE}
-          maxSize={CONTRACT_APPLICATION_DETAIL_MAX_SIZE}
-          minSize={CONTRACT_APPLICATION_DETAIL_MIN_SIZE}
-        >
-          <ContractApplicationDetailPanel
-            applicationId={selectedApplicationId}
-            flushTop
-            detailPanelToggle={
-              <ContractApplicationDetailPanelToggle onClose={handleCloseDetail} />
-            }
-          />
-        </Resizable.Panel>
-      </Resizable>
-    </div>
+    <>
+      <ContractApplicationsList
+        selectedApplicationId={selectedApplicationId}
+        onSelectApplication={handleSelectApplication}
+      />
+      {isLg && selectedApplicationId ? (
+        <AppAside widthKey="app-layout:aside-width:contract-applications">
+          <div className="documents-flow-detail-panel flex h-full min-h-0 flex-col">
+            <ContractApplicationDetailPanel
+              applicationId={selectedApplicationId}
+              detailPanelToggle={
+                <ContractApplicationDetailPanelToggle onClose={handleCloseDetail} />
+              }
+            />
+          </div>
+        </AppAside>
+      ) : null}
+    </>
   );
 }

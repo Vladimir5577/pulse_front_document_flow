@@ -132,7 +132,7 @@ export const updateCitizenAppeal = (appealId: number, payload: CitizenAppealUpda
       dispatch(citizenAppealUpdated(responseData.data));
       return responseData.data;
     } catch (e: unknown) {
-      dispatch(citizenAppealUpdateError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      dispatch(citizenAppealUpdateError());
       throw e;
     }
   };

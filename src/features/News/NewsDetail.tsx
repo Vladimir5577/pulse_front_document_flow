@@ -164,7 +164,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
   if (detailLoading && detail === null) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
+      <div className="flex h-dvh items-center justify-center">
         <Spinner size="lg" color="accent" />
       </div>
     );

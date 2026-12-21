@@ -6,16 +6,18 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
-
 import {
-  addFileGroupMember,
-  removeFileGroupMember,
-  searchFileGroupUsers,
-  setFileGroupMemberUpload,
-  type FileGroupDetail,
-  type FileGroupMember,
-  type FileGroupUser,
-} from './api';
+  addFileGroupMemberThunk,
+  removeFileGroupMemberThunk,
+  searchFileGroupUsersThunk,
+  setFileGroupMemberUploadThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type {
+  FileGroupDetail,
+  FileGroupMember,
+  FileGroupUser,
+} from '@/types/features/fileGroups';
 
 type FileGroupMembersDialogProps = {
   isOpen: boolean;
@@ -23,7 +25,6 @@ type FileGroupMembersDialogProps = {
   folderId?: number;
   detail: FileGroupDetail;
   onOpenChange: (open: boolean) => void;
-  onChanged: (next: FileGroupDetail) => void;
 };
 
 /** Участники каталога: приглашение по поиску сотрудников и исключение из каталога. */
@@ -33,8 +34,8 @@ export function FileGroupMembersDialog({
   folderId,
   detail,
   onOpenChange,
-  onChanged,
 }: FileGroupMembersDialogProps) {
+  const dispatch = useAppDispatch();
   // Приглашать и исключать может только создатель (бэк: manageable → canManage).
   const canManage = detail.group.isOwner;
   const [query, setQuery] = useState('');
@@ -56,7 +57,7 @@ export function FileGroupMembersDialog({
       return;
     }
     let cancelled = false;
-    void searchFileGroupUsers(text)
+    void dispatch(searchFileGroupUsersThunk(text))
       .then((users) => {
         if (!cancelled) setFound(users);
       })
@@ -66,7 +67,7 @@ export function FileGroupMembersDialog({
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [dispatch, query]);
 
   const memberIds = useMemo(() => new Set(detail.members.map((member) => member.id)), [detail.members]);
 
@@ -78,7 +79,7 @@ export function FileGroupMembersDialog({
   const handleAdd = async (user: FileGroupUser) => {
     setBusyId(user.id);
     try {
-      onChanged(await addFileGroupMember(groupId, user.id, folderId));
+      await dispatch(addFileGroupMemberThunk(groupId, user.id, folderId));
       setQuery('');
       setFound([]);
       toast.success(`${user.fullName} добавлен в каталог`);
@@ -93,7 +94,7 @@ export function FileGroupMembersDialog({
     if (member.canUpload === canUpload) return;
     setBusyId(member.id);
     try {
-      onChanged(await setFileGroupMemberUpload(groupId, member.id, canUpload, folderId));
+      await dispatch(setFileGroupMemberUploadThunk(groupId, member.id, canUpload, folderId));
     } catch {
       // apiFetch показывает причину
     } finally {
@@ -104,7 +105,7 @@ export function FileGroupMembersDialog({
   const handleRemove = async (member: FileGroupUser) => {
     setBusyId(member.id);
     try {
-      onChanged(await removeFileGroupMember(groupId, member.id, folderId));
+      await dispatch(removeFileGroupMemberThunk(groupId, member.id, folderId));
       toast.success(`${member.fullName} удалён из каталога`);
     } catch {
       // apiFetch показывает причину

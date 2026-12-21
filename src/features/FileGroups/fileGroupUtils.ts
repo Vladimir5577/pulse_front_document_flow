@@ -1,6 +1,9 @@
 import type { PromptOptions } from '@/components/Dialog/types';
-
-import type { FileGroupFileItem, FileGroupFolderItem, FileGroupSummary } from './api';
+import type {
+  FileGroupFileItem,
+  FileGroupFolderItem,
+  FileGroupSummary,
+} from '@/types/features/fileGroups';
 
 /** Свой тип переноса внутри каталога. Не `Files`, иначе панель примет его за загрузку с диска. */
 export const FILE_CARD_DRAG = 'application/x-file-group-file';
@@ -8,13 +11,17 @@ export const FILE_CARD_DRAG = 'application/x-file-group-file';
 /** Офисные форматы открываются в OnlyOffice, .excalidraw — в Excalidraw, остальные — скачиваются. */
 export const OFFICE_EXT = new Set(['docx', 'xlsx', 'pptx', 'pdf']);
 export const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+export const AUDIO_EXT = new Set(['mp3']);
 export const ARCHIVE_EXT = new Set(['zip', 'rar', '7z']);
 
 /** Серверный лимит `FileGroupStorage::MAX_BYTES`; больше — не отправляем. */
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+/** Серверный лимит `ExcalidrawFileCodec::MAX_BYTES` для схем `.excalidraw`. */
+export const MAX_EXCALIDRAW_BYTES = 10 * 1024 * 1024;
 
 export const ACCEPTED_EXTENSIONS =
-  '.excalidraw,.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
+  '.excalidraw,.docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png,.gif,.webp,.mp3,.txt,.csv,.zip,.rar,.7z,.doc,.xls,.ppt';
 
 export function fileExt(name: string): string {
   const dot = name.lastIndexOf('.');
@@ -29,6 +36,10 @@ export function isExcalidrawFile(name: string): boolean {
   return fileExt(name) === 'excalidraw';
 }
 
+export function maxFileBytesFor(name: string): number {
+  return isExcalidrawFile(name) ? MAX_EXCALIDRAW_BYTES : MAX_FILE_BYTES;
+}
+
 export function isEditableFile(name: string): boolean {
   return isOfficeFile(name) || isExcalidrawFile(name);
 }
@@ -37,14 +48,18 @@ export function isImageFile(name: string): boolean {
   return IMAGE_EXT.has(fileExt(name));
 }
 
-/** Быстрое превью в браузере (DialogDocxPreview / DialogXlsxPreview / DialogPdfPreview / DialogPptxPreview) без запуска OnlyOffice. */
+export function isAudioFile(name: string): boolean {
+  return AUDIO_EXT.has(fileExt(name));
+}
+
+/** Быстрое превью в браузере (DialogFilesPreviewer) без запуска OnlyOffice. */
 export function isPreviewableOfficeFile(name: string): boolean {
   const kind = fileKind(name);
   return kind === 'word' || kind === 'excel' || kind === 'pdf' || fileExt(name) === 'pptx';
 }
 
 /** Семейство файла: по нему выбираются иконка и её цвет. */
-export type FileKind = 'diagram' | 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'archive' | 'other';
+export type FileKind = 'diagram' | 'word' | 'excel' | 'slides' | 'pdf' | 'image' | 'audio' | 'archive' | 'other';
 
 export function fileKind(name: string): FileKind {
   const ext = fileExt(name);
@@ -54,6 +69,7 @@ export function fileKind(name: string): FileKind {
   if (ext === 'ppt' || ext === 'pptx') return 'slides';
   if (ext === 'pdf') return 'pdf';
   if (IMAGE_EXT.has(ext)) return 'image';
+  if (AUDIO_EXT.has(ext)) return 'audio';
   if (ARCHIVE_EXT.has(ext)) return 'archive';
   return 'other';
 }
@@ -62,13 +78,6 @@ export function formatFileSize(size: number): string {
   if (size < 1024) return `${size} Б`;
   if (size < 1024 * 1024) return `${Math.round(size / 1024)} КБ`;
   return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
-}
-
-/** Что произойдёт по клику: подпись кнопки в строке файла. */
-export function fileActionLabel(file: FileGroupFileItem): string {
-  if (isImageFile(file.name)) return 'Просмотреть';
-  if (!isEditableFile(file.name)) return 'Скачать';
-  return file.canWrite ? 'Редактировать' : 'Открыть';
 }
 
 /** Колонка «Тип»: расширение, без даты — её API не отдаёт. */
@@ -113,10 +122,6 @@ function compareNames(a: string, b: string): number {
   return a.localeCompare(b, 'ru', { sensitivity: 'base', numeric: true });
 }
 
-function withDirection(dir: FileGroupSortDir, value: number): number {
-  return dir === 'asc' ? value : -value;
-}
-
 function sortItems<T>(
   items: readonly T[],
   sort: FileGroupSort,
@@ -126,10 +131,11 @@ function sortItems<T>(
   return [...items].sort((a, b) => {
     const left = primary(a);
     const right = primary(b);
-    const byPrimary = typeof left === 'number' && typeof right === 'number'
-      ? left - right
-      : compareNames(String(left), String(right));
-    if (byPrimary !== 0) return withDirection(sort.dir, byPrimary);
+    const byPrimary =
+      typeof left === 'number' && typeof right === 'number'
+        ? left - right
+        : compareNames(String(left), String(right));
+    if (byPrimary !== 0) return sort.dir === 'asc' ? byPrimary : -byPrimary;
     return compareNames(name(a), name(b));
   });
 }
@@ -201,15 +207,25 @@ export function filesLabel(count: number): string {
   return `${count} ${plural(count, 'файл', 'файла', 'файлов')}`;
 }
 
-/** Узел дерева каталога: корень каталога, папка или файл. */
+/** Краткая подпись набора папок/файлов для диалогов и тостов («2 папки и 3 файла»). */
+export function formatItemsSubject(
+  folderCount: number,
+  fileCount: number,
+  fallback = 'выбранные элементы',
+): string {
+  const parts: string[] = [];
+  if (folderCount > 0) parts.push(foldersLabel(folderCount));
+  if (fileCount > 0) parts.push(filesLabel(fileCount));
+  return parts.join(' и ') || fallback;
+}
+
+/** Узел дерева каталога (корень или папка). */
 export type FileGroupTreeNode = {
-  /** Ключ для FileTree: `root`, `f<id>` для папки, `d<id>` для файла. */
+  /** Ключ: `root` для корня, `f<id>` для папки. */
   id: string;
   name: string;
-  kind: 'root' | 'folder' | 'file';
-  /** Папка, в которой лежит узел; у корня и папок верхнего уровня — null. */
+  kind: 'root' | 'folder';
   parentId: number | null;
-  file?: FileGroupFileItem;
   children?: FileGroupTreeNode[];
 };
 
@@ -240,70 +256,51 @@ export function fileIdFromKey(key: string): number | undefined {
   return Number.isFinite(id) && id > 0 ? id : undefined;
 }
 
-/**
- * Плоские списки папок и файлов → дерево с корнем-каталогом.
- * Дети идут в порядке сервера (по имени), папки перед файлами.
- */
-export function buildGroupTree(
-  groupName: string,
-  folders: FileGroupFolderItem[],
-  files: FileGroupFileItem[],
-): FileGroupTreeNode {
-  const foldersByParent = new Map<number | null, FileGroupFolderItem[]>();
+/** Записывает ключи перетаскиваемых папок/файлов в DataTransfer. */
+export function writeDraggedKeys(
+  dataTransfer: DataTransfer,
+  keys: readonly string[],
+  effectAllowed: DataTransfer['effectAllowed'] = 'copyMove',
+): void {
+  const payload = keys.join('\n');
+  dataTransfer.setData(FILE_CARD_DRAG, payload);
+  dataTransfer.setData('text/plain', payload);
+  dataTransfer.effectAllowed = effectAllowed;
+}
+
+/** Читает ключи перетаскиваемых папок/файлов из DataTransfer (с откатом на ref при dragover). */
+export function readDraggedKeys(
+  dataTransfer: DataTransfer,
+  fallbackKeys?: readonly string[] | null,
+): string[] {
+  const raw = dataTransfer.getData(FILE_CARD_DRAG) || dataTransfer.getData('text/plain');
+  const keys = raw
+    ? raw
+      .split('\n')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    : [];
+  return keys.length > 0 ? keys : [...(fallbackKeys ?? [])];
+}
+
+function groupFoldersByParent(
+  folders: readonly FileGroupFolderItem[],
+): Map<number | null, FileGroupFolderItem[]> {
+  const byParent = new Map<number | null, FileGroupFolderItem[]>();
   for (const folder of folders) {
-    const list = foldersByParent.get(folder.parentId);
+    const list = byParent.get(folder.parentId);
     if (list) list.push(folder);
-    else foldersByParent.set(folder.parentId, [folder]);
+    else byParent.set(folder.parentId, [folder]);
   }
-  const filesByParent = new Map<number | null, FileGroupFileItem[]>();
-  for (const file of files) {
-    const list = filesByParent.get(file.folderId);
-    if (list) list.push(file);
-    else filesByParent.set(file.folderId, [file]);
-  }
-
-  // ponytail: цикл в parent_id невозможен (бэк его не даёт), но без страховки битый
-  // ответ вешает рендер — seen отсекает повторный заход в ту же папку.
-  const seen = new Set<number>();
-  const build = (parentId: number | null): FileGroupTreeNode[] => {
-    const childFolders = (foldersByParent.get(parentId) ?? []).flatMap((folder) => {
-      if (seen.has(folder.id)) return [];
-      seen.add(folder.id);
-      return [
-        {
-          id: folderKey(folder.id),
-          name: folder.name,
-          kind: 'folder' as const,
-          parentId,
-          children: build(folder.id),
-        },
-      ];
-    });
-    const childFiles = (filesByParent.get(parentId) ?? []).map((file) => ({
-      id: fileKey(file.id),
-      name: file.name,
-      kind: 'file' as const,
-      parentId,
-      file,
-    }));
-    return [...childFolders, ...childFiles];
-  };
-
-  return { id: GROUP_ROOT_KEY, name: groupName, kind: 'root', parentId: null, children: build(null) };
+  return byParent;
 }
 
 /** Дерево только из папок (без файлов) для навигационной боковой панели. */
-export function buildFolderTree(folders: FileGroupFolderItem[]): FileGroupTreeNode[] {
-  const foldersByParent = new Map<number | null, FileGroupFolderItem[]>();
-  for (const folder of folders) {
-    const list = foldersByParent.get(folder.parentId);
-    if (list) list.push(folder);
-    else foldersByParent.set(folder.parentId, [folder]);
-  }
-
+export function buildFolderTree(folders: readonly FileGroupFolderItem[]): FileGroupTreeNode[] {
+  const byParent = groupFoldersByParent(folders);
   const seen = new Set<number>();
   const build = (parentId: number | null): FileGroupTreeNode[] =>
-    (foldersByParent.get(parentId) ?? []).flatMap((folder) => {
+    (byParent.get(parentId) ?? []).flatMap((folder) => {
       if (seen.has(folder.id)) return [];
       seen.add(folder.id);
       return [
@@ -316,7 +313,6 @@ export function buildFolderTree(folders: FileGroupFolderItem[]): FileGroupTreeNo
         },
       ];
     });
-
   return build(null);
 }
 
@@ -328,12 +324,7 @@ export type FlatFolderNode = {
 
 /** Плоский список папок с глубиной вложенности для списков выбора папки назначения. */
 export function flattenFolderList(folders: readonly FileGroupFolderItem[]): FlatFolderNode[] {
-  const byParent = new Map<number | null, FileGroupFolderItem[]>();
-  for (const folder of folders) {
-    const list = byParent.get(folder.parentId);
-    if (list) list.push(folder);
-    else byParent.set(folder.parentId, [folder]);
-  }
+  const byParent = groupFoldersByParent(folders);
   const result: FlatFolderNode[] = [];
   const seen = new Set<number>();
   const walk = (parentId: number | null, depth: number) => {
@@ -348,11 +339,29 @@ export function flattenFolderList(folders: readonly FileGroupFolderItem[]): Flat
   return result;
 }
 
+/** Цепочка папок от корня до указанной папки включительно. */
+export function buildFolderTrail(
+  folders: readonly FileGroupFolderItem[],
+  folderId: number | null,
+): FileGroupFolderItem[] {
+  if (folderId == null) return [];
+  const byId = new Map(folders.map((folder) => [folder.id, folder]));
+  const trail: FileGroupFolderItem[] = [];
+  const seen = new Set<number>();
+  let current: number | null = folderId;
+  while (current != null && !seen.has(current)) {
+    seen.add(current);
+    const node = byId.get(current);
+    if (!node) break;
+    trail.unshift(node);
+    current = node.parentId;
+  }
+  return trail;
+}
+
 /** Текстовый путь к каждой папке (`Договоры / 2026`) для отображения в результатах поиска. */
 export function buildFolderPathMap(folders: readonly FileGroupFolderItem[]): Map<number, string> {
-  const byId = new Map<number, FileGroupFolderItem>();
-  for (const folder of folders) byId.set(folder.id, folder);
-
+  const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const paths = new Map<number, string>();
   for (const folder of folders) {
     const parts: string[] = [];
@@ -375,21 +384,15 @@ export function collectDescendantFolderIds(
   folders: readonly FileGroupFolderItem[],
   rootFolderId: number,
 ): Set<number> {
-  const childrenByParent = new Map<number | null, number[]>();
-  for (const folder of folders) {
-    const list = childrenByParent.get(folder.parentId);
-    if (list) list.push(folder.id);
-    else childrenByParent.set(folder.parentId, [folder.id]);
-  }
-
+  const byParent = groupFoldersByParent(folders);
   const result = new Set<number>([rootFolderId]);
   const queue = [rootFolderId];
   while (queue.length > 0) {
     const current = queue.shift()!;
-    for (const childId of childrenByParent.get(current) ?? []) {
-      if (!result.has(childId)) {
-        result.add(childId);
-        queue.push(childId);
+    for (const child of byParent.get(current) ?? []) {
+      if (!result.has(child.id)) {
+        result.add(child.id);
+        queue.push(child.id);
       }
     }
   }
@@ -401,85 +404,10 @@ export function collectAncestorFolderIds(
   folders: readonly FileGroupFolderItem[],
   folderId: number,
 ): number[] {
-  const byId = new Map<number, FileGroupFolderItem>();
-  for (const folder of folders) byId.set(folder.id, folder);
-
-  const ancestors: number[] = [];
-  const seen = new Set<number>([folderId]);
-  let current = byId.get(folderId)?.parentId ?? null;
-  while (current != null && !seen.has(current)) {
-    seen.add(current);
-    const parent = byId.get(current);
-    if (!parent) break;
-    ancestors.push(parent.id);
-    current = parent.parentId;
-  }
-  return ancestors;
-}
-
-/** Фильтр по имени: оставляет совпадения и их предков, чтобы путь был виден. */
-export function filterGroupTree(nodes: FileGroupTreeNode[], query: string): FileGroupTreeNode[] {
-  const text = query.trim().toLowerCase();
-  if (!text) return nodes;
-  const walk = (node: FileGroupTreeNode): FileGroupTreeNode | null => {
-    const children = node.children ? filterGroupTree(node.children, text) : undefined;
-    const selfMatches = node.name.toLowerCase().includes(text);
-    if (!selfMatches && (!children || children.length === 0)) return null;
-    return children ? { ...node, children } : node;
-  };
-  return nodes.flatMap((node) => {
-    const filtered = walk(node);
-    return filtered ? [filtered] : [];
-  });
-}
-
-export function collectFolderKeys(nodes: FileGroupTreeNode[]): string[] {
-  return nodes.flatMap((node) =>
-    node.kind === 'file' ? [] : [node.id, ...collectFolderKeys(node.children ?? [])],
-  );
-}
-
-/** Путь от корня каталога до папки включительно; для `null` — только корень. */
-export function findTreePath(
-  root: FileGroupTreeNode,
-  folderId: number | null,
-): FileGroupTreeNode[] {
-  const target = folderId === null ? GROUP_ROOT_KEY : folderKey(folderId);
-  const walk = (node: FileGroupTreeNode, trail: FileGroupTreeNode[]): FileGroupTreeNode[] | null => {
-    const next = [...trail, node];
-    if (node.id === target) return next;
-    for (const child of node.children ?? []) {
-      const found = walk(child, next);
-      if (found) return found;
-    }
-    return null;
-  };
-  return walk(root, []) ?? [root];
-}
-
-export function findTreeNode(root: FileGroupTreeNode, key: string): FileGroupTreeNode | undefined {
-  if (root.id === key) return root;
-  for (const child of root.children ?? []) {
-    const found = findTreeNode(child, key);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-/**
- * Куда попадёт сброс на строку дерева: `number` — в папку, `null` — в корень каталога,
- * `undefined` — строка не из этого дерева.
- *
- * Порядок внутри папки задаёт сервер по имени, поэтому «на строку» и «между строками»
- * — одно и то же: папка принимает в себя, файл — в свою папку.
- */
-export function dropTargetFolderId(
-  node: FileGroupTreeNode | undefined,
-  _dropPosition: 'on' | 'before' | 'after',
-): number | null | undefined {
-  if (!node) return undefined;
-  if (node.kind === 'file') return node.parentId;
-  return folderIdFromKey(node.id);
+  return buildFolderTrail(folders, folderId)
+    .slice(0, -1)
+    .map((folder) => folder.id)
+    .reverse();
 }
 
 export function canGroupUpload(group: FileGroupSummary): boolean {
@@ -499,22 +427,16 @@ export function sortTransferTargetGroups(
   return [...groups].sort((a, b) => transferGroupTier(a) - transferGroupTier(b));
 }
 
-export function eligibleTransferGroups(
-  groups: readonly FileGroupSummary[],
-  _options?: { mode: 'copy' | 'move'; hasFolders: boolean },
-): FileGroupSummary[] {
+export function eligibleTransferGroups(groups: readonly FileGroupSummary[]): FileGroupSummary[] {
   return sortTransferTargetGroups(groups).filter(canGroupUpload);
 }
 
 export function canDropKeysOnGroup(
   targetGroup: FileGroupSummary,
-  _keys: readonly string[],
   activeGroupId: number | null,
   activeIsOwner: boolean,
 ): boolean {
-  if (targetGroup.id === activeGroupId) {
-    return activeIsOwner;
-  }
+  if (targetGroup.id === activeGroupId) return activeIsOwner;
   return canGroupUpload(targetGroup);
 }
 
@@ -526,12 +448,8 @@ export function canDropKeysOnFolder(
   activeIsOwner: boolean,
   activeFolders: readonly FileGroupFolderItem[],
 ): boolean {
-  if (!canDropKeysOnGroup(targetGroup, keys, activeGroupId, activeIsOwner)) {
-    return false;
-  }
-  if (targetGroup.id !== activeGroupId) {
-    return true;
-  }
+  if (!canDropKeysOnGroup(targetGroup, activeGroupId, activeIsOwner)) return false;
+  if (targetGroup.id !== activeGroupId) return true;
   for (const key of keys) {
     const draggedFolderId = folderIdFromKey(key);
     if (draggedFolderId == null) continue;
@@ -557,16 +475,12 @@ export function prepareTransferIds({
   folders: readonly FileGroupFolderItem[];
   files: readonly FileGroupFileItem[];
 }): { folderIds: number[]; fileIds: number[] } {
-  const rawFolderIds = [...new Set(
-    keys
-      .map(folderIdFromKey)
-      .filter((id): id is number => typeof id === 'number'),
-  )];
-  const rawFileIds = [...new Set(
-    keys
-      .map(fileIdFromKey)
-      .filter((id): id is number => typeof id === 'number'),
-  )];
+  const rawFolderIds = [
+    ...new Set(keys.map(folderIdFromKey).filter((id): id is number => typeof id === 'number')),
+  ];
+  const rawFileIds = [
+    ...new Set(keys.map(fileIdFromKey).filter((id): id is number => typeof id === 'number')),
+  ];
 
   const folderById = new Map(folders.map((folder) => [folder.id, folder]));
   const rawFolderSet = new Set(rawFolderIds);
@@ -596,7 +510,12 @@ export function prepareTransferIds({
 
   if (mode === 'move' && sameGroup) {
     topFolders = topFolders.filter((id) => {
-      if (id === targetFolderId) return false;
+      if (
+        targetFolderId !== null &&
+        collectDescendantFolderIds(folders, id).has(targetFolderId)
+      ) {
+        return false;
+      }
       const current = folderById.get(id);
       return !current || (current.parentId ?? null) !== targetFolderId;
     });
@@ -623,9 +542,7 @@ export function suggestNewFolderName(
       .map((folder) => folder.name.trim().toLowerCase()),
   );
 
-  if (!siblingNames.has(baseName.toLowerCase())) {
-    return baseName;
-  }
+  if (!siblingNames.has(baseName.toLowerCase())) return baseName;
 
   let index = 2;
   while (siblingNames.has(`${baseName} (${index})`.toLowerCase())) {
@@ -652,4 +569,18 @@ export function buildNewFolderPromptOptions(
   };
 }
 
-
+/** Проверяет дубликат имени папки среди соседей в том же родителе. */
+export function hasSiblingFolderDuplicate(
+  folders: readonly FileGroupFolderItem[],
+  parentId: number | null,
+  name: string,
+  excludeFolderId?: number,
+): boolean {
+  const lower = name.trim().toLowerCase();
+  return folders.some(
+    (folder) =>
+      folder.id !== excludeFolderId &&
+      (folder.parentId ?? null) === parentId &&
+      folder.name.trim().toLowerCase() === lower,
+  );
+}

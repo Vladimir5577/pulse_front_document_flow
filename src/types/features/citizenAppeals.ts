@@ -86,5 +86,4 @@ export interface CitizenAppealsState {
   detailLoading: boolean;
   detailError: string | null;
   updateLoading: boolean;
-  updateError: string | null;
 }

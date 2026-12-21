@@ -1,12 +1,16 @@
 import { apiFetch } from '@/lib/api';
 import { documentCommentsPath } from '@/features/DocumentsFlow/documentCommentUtils';
 import { documentsFlowUrl } from '@/features/DocumentsFlow/documentsFlowApi';
-import type { DocumentCommentDto, DocumentFileEditorOpen } from '@/types/features/documentsFlow';
+import type {
+  DocumentCommentDto,
+  DocumentCommentFileDto,
+  DocumentFileEditorOpen,
+} from '@/types/features/documentsFlow';
 import type { AppDispatch, RootState } from '../store';
 import { fetchIncomingDocument, fetchOutgoingDocument } from './documentsFlowThunk';
 
-function authHeaders(accessToken: string | null): HeadersInit {
-  return { Authorization: `Bearer ${accessToken}` };
+function authHeaders(accessToken: string | null): Record<string, string> {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
 async function refreshDocumentDetail(
@@ -143,3 +147,22 @@ export const saveDocumentCommentFileEditor = (
         token: session.token,
       }),
     });
+
+export const renameDocumentCommentFile = (
+  documentId: number,
+  fileId: number,
+  filename: string,
+) =>
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<DocumentCommentFileDto> =>
+    apiFetch<DocumentCommentFileDto>(
+      documentsFlowUrl(`/documents/${documentId}/comments/files/${fileId}`),
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          ...authHeaders(getState().auth.accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ filename }),
+      },
+    );

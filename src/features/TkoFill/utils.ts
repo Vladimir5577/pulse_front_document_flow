@@ -1,10 +1,3 @@
-import type { TkoExportLevel } from '@/types/features/tkoFill';
-
-export interface MachineryWorkRow {
-  name: string;
-  hours: string;
-}
-
 export interface TimedEventRow {
   text: string;
   from: string;
@@ -12,81 +5,6 @@ export interface TimedEventRow {
 }
 
 const MAX_TKO_NUMBER = 100_000_000_000; // 1e11 (граница NUMERIC(14, 3))
-
-const TKO_NUMBER_FORMATTER = new Intl.NumberFormat('ru-RU', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
-});
-
-/**
- * Разбирает строку поля «Работа техники» (`Трактор: 8 моточасов; ...`) в список строк для модалки.
- * Полностью повторяет логику legacy `fill_report.html.twig`.
- */
-export function parseMachineryWork(value: string): MachineryWorkRow[] {
-  const normalized = value.trim();
-  if (!normalized) {
-    return [];
-  }
-
-  const rows: MachineryWorkRow[] = [];
-  const parts = normalized
-    .split(/[;\n]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  for (const part of parts) {
-    const explicit = part.match(/^(.+?)\s*[:—]\s*([\d.,]+)\s*(?:моточас(?:а|ов)?|мч)?$/i);
-    if (explicit) {
-      rows.push({
-        name: explicit[1].trim(),
-        hours: explicit[2].replace(',', '.'),
-      });
-      continue;
-    }
-
-    const hyphenated = part.match(
-      /^(.+?)(?:\s+-\s*|\s*-\s+)([\d.,]+)\s*(?:моточас(?:а|ов)?|мч)?$|^(.+?)\s*-\s*([\d.,]+)\s*(?:моточас(?:а|ов)?|мч)$/i,
-    );
-    if (hyphenated) {
-      rows.push({
-        name: (hyphenated[1] ?? hyphenated[3] ?? '').trim(),
-        hours: (hyphenated[2] ?? hyphenated[4] ?? '').replace(',', '.'),
-      });
-      continue;
-    }
-
-    const hoursOnly = part.match(/^([\d.,]+)\s*(?:моточас(?:а|ов)?|мч)$/i);
-    if (hoursOnly) {
-      rows.push({
-        name: '',
-        hours: hoursOnly[1].replace(',', '.'),
-      });
-      continue;
-    }
-
-    rows.push({ name: part, hours: '' });
-  }
-
-  return rows;
-}
-
-/**
- * Сериализует строки модалки «Работа техники» в формат `Трактор: 8 моточасов; ...`.
- */
-export function serializeMachineryWork(rows: ReadonlyArray<MachineryWorkRow>): string {
-  return rows
-    .map((row) => {
-      const name = row.name.trim();
-      const hours = row.hours.trim();
-
-      if (!name && !hours) return null;
-      if (!hours) return name;
-      if (!name) return `${hours} моточасов`;
-      return `${name}: ${hours} моточасов`;
-    })
-    .filter((item): item is string => Boolean(item))
-    .join('; ');
-}
 
 /**
  * Разбирает строку интервальных событий (`Описание: 10:00–12:30; ...`) в строки для модалки.
@@ -171,72 +89,47 @@ export function parseTkoNumber(raw: string): { valid: boolean; value: number | n
   return { valid: true, value: num };
 }
 
+export const TKO_EXPORT_MAX_DAYS = 31;
+
 /**
- * Форматирует числовое значение ТКО для отображения: разделитель тысяч — пробел,
- * до 3 знаков после запятой без лишних нулей, `—` для пустых (и опционально нулевых) значений.
+ * Возвращает число календарных дней между `startDate` и `endDate` (`YYYY-MM-DD`) включительно.
+ * Возвращает `null`, если какая-либо из дат некорректна.
  */
-export function formatTkoNumber(
-  raw: string | number | null | undefined,
-  options?: { hideZero?: boolean },
-): string {
-  if (raw === null || raw === undefined) {
-    return '—';
-  }
+export function countCalendarDaysInclusive(startDate: string, endDate: string): number | null {
+  const parseIso = (raw: string): number | null => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const ms = Date.UTC(year, month - 1, day);
+    const check = new Date(ms);
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() + 1 !== month ||
+      check.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return ms;
+  };
 
-  if (typeof raw === 'number') {
-    if (!Number.isFinite(raw)) return '—';
-    if (options?.hideZero && raw === 0) return '—';
-    return TKO_NUMBER_FORMATTER.format(raw).replace(/[\u00A0\u202F]/g, ' ');
-  }
-
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return '—';
-  }
-
-  const parsed = parseTkoNumber(trimmed);
-  if (!parsed.valid || parsed.value === null) {
-    return trimmed;
-  }
-
-  if (options?.hideZero && parsed.value === 0) {
-    return '—';
-  }
-
-  return TKO_NUMBER_FORMATTER.format(parsed.value).replace(/[\u00A0\u202F]/g, ' ');
+  const startMs = parseIso(startDate);
+  const endMs = parseIso(endDate);
+  if (startMs === null || endMs === null) return null;
+  return Math.round((endMs - startMs) / 86_400_000) + 1;
 }
 
-function formatDateDdMmYyyy(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!match) return iso;
-  return `${match[3]}.${match[2]}.${match[1]}`;
-}
-
-export function formatWeekRangeLabel(startIso: string, endIso: string): string {
-  if (!startIso || !endIso) return '';
-  return `${formatDateDdMmYyyy(startIso)} — ${formatDateDdMmYyyy(endIso)}`;
-}
-
-export function buildTkoExportUrl(params: {
-  level: TkoExportLevel;
-  period: string;
-  polygonId?: number | null;
-}): string {
+export function buildTkoExportUrl(startDate: string, endDate: string): string {
   const query = new URLSearchParams({
-    level: params.level,
-    period: params.period,
+    startDate,
+    endDate,
   });
-  if (params.polygonId != null && params.polygonId > 0) {
-    query.set('polygon_id', String(params.polygonId));
-  }
   return `/spa/api/tko/analytics/export?${query.toString()}`;
 }
 
-export function buildTkoExportFilename(level: TkoExportLevel, period: string): string {
-  if (level === 'day') return `tko_dni_${period}.xlsx`;
-  if (level === 'week') return `tko_nedeli_${period.slice(0, 7)}.xlsx`;
-  if (level === 'month') return `tko_mesyacy_${period.slice(0, 4)}.xlsx`;
-  return `tko_svodka_${period}.xlsx`;
+export function buildTkoExportFilename(startDate: string, endDate: string): string {
+  return `tko_otchet_${startDate}_${endDate}.xlsx`;
 }
 
 /**

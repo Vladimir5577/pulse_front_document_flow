@@ -1,13 +1,28 @@
 'use client';
 
-import { ArrowUp, ChevronDown, File as FileIcon, FolderOpen, Paperclip, Xmark } from '@gravity-ui/icons';
+import {
+  ArrowUp,
+  ChevronDown,
+  File as FileIcon,
+  FolderOpen,
+  Paperclip,
+  Pencil,
+  Xmark,
+} from '@gravity-ui/icons';
 import { Badge, Button, Label, Spinner, TextArea, TextField } from '@heroui/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getAttachmentSourcePath } from '@/components/Attachments/utils';
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { DialogFilesPreviewer, type PreviewFileItem } from '@/components/DialogFilesPreviewer';
 import { toast } from '@/components/Toast';
-import { getOversizedDocumentCommentFiles } from '@/features/DocumentsFlow/documentCommentUtils';
+import {
+  documentCommentFileDownloadPath,
+  documentCommentFileEditPath,
+  getOversizedDocumentCommentFiles,
+} from '@/features/DocumentsFlow/documentCommentUtils';
+import { saveUrlToPersonalFileGroup } from '@/features/FileGroups/api';
 import { FileGroupPickerDialog } from '@/features/FileGroups/FileGroupPickerDialog';
 import { formatFileSize, cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -19,6 +34,10 @@ import {
 import type { DocumentCommentDto } from '@/types/features/documentsFlow';
 
 import { DocumentChatBubble } from './DocumentChatBubble';
+import {
+  isEditableDocumentOfficeFile,
+  resolveDocumentFilePreviewKind,
+} from './documentFilesIndex';
 
 type DocumentChatSectionProps = {
   documentId: number;
@@ -47,6 +66,7 @@ export function DocumentChatSection({
   onExpandedChange,
 }: DocumentChatSectionProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const currentUserId = useAppSelector((state) => state.auth.user?.id ?? null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -64,13 +84,78 @@ export function DocumentChatSection({
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [portalPickerOpen, setPortalPickerOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
 
-  const sortedComments = [...comments].sort((a, b) => {
-    const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
-    const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
-    if (aTime !== bTime) return aTime - bTime;
-    return a.id - b.id;
-  });
+  useEffect(() => {
+    setPreviewKey(null);
+  }, [documentId]);
+
+  const sortedComments = useMemo(
+    () =>
+      [...comments].sort((a, b) => {
+        const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+        const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+        if (aTime !== bTime) return aTime - bTime;
+        return a.id - b.id;
+      }),
+    [comments],
+  );
+
+  const chatFiles = useMemo(
+    () =>
+      sortedComments.flatMap((comment) => {
+        const isOwn = currentUserId === comment.authorId;
+        const canManage = Boolean(comment.canEdit ?? comment.canDelete ?? isOwn);
+        const canEditFiles = Boolean(comment.canEditFiles ?? canManage);
+        return (comment.files ?? []).map((file) => ({
+          key: `${comment.id}:${file.id}`,
+          file,
+          canEdit: canEditFiles,
+        }));
+      }),
+    [currentUserId, sortedComments],
+  );
+
+  const activePreviewIndex = previewKey
+    ? chatFiles.findIndex((entry) => entry.key === previewKey)
+    : -1;
+  const activePreviewEntry = activePreviewIndex >= 0 ? chatFiles[activePreviewIndex] : null;
+
+  const previewItems: PreviewFileItem[] = activePreviewEntry
+    ? chatFiles.map((entry) => {
+      const { file, canEdit } = entry;
+      const kind = resolveDocumentFilePreviewKind(file);
+      const viewUrl = documentCommentFileDownloadPath(documentId, file.id, true);
+      const downloadUrl = documentCommentFileDownloadPath(documentId, file.id, false);
+      const editUrl = documentCommentFileEditPath(documentId, file.id, direction);
+      const canOpenEditor = canEdit && isEditableDocumentOfficeFile(file.filename);
+      const isActive = entry.key === activePreviewEntry.key;
+
+      return {
+        id: entry.key,
+        kind,
+        filename: file.filename,
+        url: viewUrl,
+        downloadUrl,
+        actions:
+            isActive && canOpenEditor ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() => {
+                  setPreviewKey(null);
+                  router.push(editUrl);
+                }}
+              >
+                <Pencil className="size-4" />
+                Редактировать
+              </Button>
+            ) : undefined,
+        onSaveToPersonal: () =>
+          saveUrlToPersonalFileGroup(downloadUrl, file.filename, file.size),
+      };
+    })
+    : [];
 
   const lastCommentId = sortedComments.at(-1)?.id ?? 0;
 
@@ -103,10 +188,7 @@ export function DocumentChatSection({
     if (oversized.length > 0) {
       const names = oversized.map((file) => `«${file.name}»`).join(', ');
       toast.error('Файл слишком большой', {
-        description:
-          oversized.length === 1
-            ? `${names} больше 25 МБ.`
-            : `${names} больше 25 МБ.`,
+        description: `${names} больше 100 МБ.`,
       });
       return;
     }
@@ -213,6 +295,7 @@ export function DocumentChatSection({
                   documentId={documentId}
                   isOwn={currentUserId === comment.authorId}
                   onDelete={handleDelete}
+                  onFilePreview={(fileId) => setPreviewKey(`${comment.id}:${fileId}`)}
                   onUpdate={handleUpdate}
                 />
               ))
@@ -338,7 +421,7 @@ export function DocumentChatSection({
                   </ButtonIcon>
                 </div>
               </div>
-              <p className="text-muted px-1 text-[11px]">до 25 МБ на файл · Enter — отправить</p>
+              <p className="text-muted px-1 text-[11px]">до 100 МБ на файл · Enter — отправить</p>
               <FileGroupPickerDialog
                 isOpen={portalPickerOpen}
                 onOpenChange={setPortalPickerOpen}
@@ -347,6 +430,21 @@ export function DocumentChatSection({
             </div>
           ) : null}
         </>
+      ) : null}
+
+      {activePreviewEntry ? (
+        <DialogFilesPreviewer
+          activeIndex={activePreviewIndex}
+          files={previewItems}
+          isOpen
+          onActiveIndexChange={(nextIndex) => {
+            const next = chatFiles[nextIndex];
+            if (next) setPreviewKey(next.key);
+          }}
+          onOpenChange={(open) => {
+            if (!open) setPreviewKey(null);
+          }}
+        />
       ) : null}
     </div>
   );

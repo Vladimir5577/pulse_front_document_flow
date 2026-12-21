@@ -141,7 +141,11 @@ function SidebarContents({
           />
         ))}
       </Sidebar.Content>
-      <Sidebar.Footer>
+      <Sidebar.Footer
+        onKeyDownCapture={(e) => {
+          if (e.key.startsWith('Arrow')) e.stopPropagation();
+        }}
+      >
         <Sidebar.Menu aria-label="Account">
           {FOOTER_ITEMS.map((item) => (
             <DashboardSidebarItem

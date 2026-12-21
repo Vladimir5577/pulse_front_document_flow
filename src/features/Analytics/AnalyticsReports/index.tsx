@@ -1,196 +1,382 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { ArrowRotateLeft, CircleCheck, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import { Label, ListBox, Select, Spinner, Table } from '@heroui/react';
+import { Button, Label, ListBox, Select, Spinner, Table } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+
+import { ButtonIcon } from '@/components/ButtonIcon';
+import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { TableCommon } from '@/components/TableCommon';
-import { formatDateTimeHumanized, formatDateHumanized } from '@/lib/utils';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchAnalyticsReportsListData } from '@/redux/analyticsReports/analyticsReportsThunk';
+import { toast } from '@/components/Toast';
+import { formatDateTime } from '@/lib/utils';
 import {
-  reportsListTypeChanged,
-  setReportsQuery,
+  resetReportsFilters,
+  setReportsFilters,
+  setReportsPage,
 } from '@/redux/analyticsReports/analyticsReportsSlice';
 import {
-  AnalyticsReportType,
-  type AnalyticsReportTypeValue,
-  type AnalyticsReportsListItem,
+  confirmAnalyticsReport,
+  deleteAnalyticsReport,
+  fetchAnalyticsReportsList,
+} from '@/redux/analyticsReports/analyticsReportsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import type {
+  AnalyticsReportListItem,
+  AnalyticsReportStatus,
 } from '@/types/features/analyticsReports';
 
-const REPORT_TYPE_OPTIONS: { id: AnalyticsReportTypeValue; label: string }[] = [
-  { id: AnalyticsReportType.Hr, label: 'Кадры' },
-  { id: AnalyticsReportType.Finance, label: 'Финансы' },
-  { id: AnalyticsReportType.CitizenAppeals, label: 'Обращения' },
-  { id: AnalyticsReportType.Transport, label: 'Транспорт' },
-  { id: AnalyticsReportType.ClientsDepartment, label: 'Абонотдел' },
-];
+import { ReportStatusChip } from './ReportStatusChip';
+import { SelectBoardModal } from './SelectBoardModal';
 
-function formatPeriod(item: AnalyticsReportsListItem): string {
-  return `${formatDateHumanized(item.period.startDate)} – ${formatDateHumanized(item.period.endDate)}`;
+const FILTER_ALL_VALUE = '__all__';
+
+const STATUS_OPTIONS = [
+  { id: 'draft', name: 'Черновик' },
+  { id: 'confirmed', name: 'Подтверждён' },
+] as const;
+
+interface FilterSelectProps {
+  label: string;
+  allLabel: string;
+  value: string;
+  options: readonly { id: string | number; name: string }[];
+  className: string;
+  onChange: (raw: string | null) => void;
 }
 
-function formatStatus(status: string): string {
-  if (status === 'confirmed') {
-    return 'Подтверждён';
-  }
-  if (status === 'draft') {
-    return 'Черновик';
-  }
-  return status;
+function FilterSelect({
+  label,
+  allLabel,
+  value,
+  options,
+  className,
+  onChange,
+}: FilterSelectProps) {
+  return (
+    <Select
+      className={className}
+      value={value}
+      onChange={(next: Key | null) => {
+        const str = next !== null ? String(next) : FILTER_ALL_VALUE;
+        onChange(str === FILTER_ALL_VALUE ? null : str);
+      }}
+      aria-label={label}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          <ListBox.Item id={FILTER_ALL_VALUE} textValue={allLabel}>
+            {allLabel}
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          {options.map((option) => (
+            <ListBox.Item key={option.id} id={String(option.id)} textValue={option.name}>
+              {option.name}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
 }
 
 export default function AnalyticsReports() {
   const dispatch = useAppDispatch();
-  const { reportType, reportsList, page, pageSize, loading, error } = useAppSelector(
-    (state) => state.analyticsReports,
-  );
-  const rows = reportsList?.items ?? [];
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [boardModalOpen, setBoardModalOpen] = useState(false);
 
-  const totalItems = reportsList?.total ?? 0;
-  const itemsPerPage = reportsList?.perPage ?? pageSize;
-  const currentPage = reportsList?.page ?? page;
-  const totalPages = itemsPerPage > 0 ? Math.max(1, Math.ceil(totalItems / itemsPerPage)) : 1;
+  const {
+    items,
+    pagination,
+    filterOptions,
+    filters,
+    page,
+    pageSize,
+    loading,
+    error,
+    actionBusyIds,
+  } = useAppSelector((state) => state.analyticsReports);
 
   useEffect(() => {
-    void dispatch(fetchAnalyticsReportsListData({ type: reportType }));
-  }, [dispatch, reportType]);
+    void dispatch(fetchAnalyticsReportsList({ page, pageSize, filters }));
+  }, [dispatch, page, pageSize, filters]);
 
-  const handleTypeChange = useCallback(
-    (value: Key | null) => {
-      if (value === null) {
-        return;
+  const hasActiveFilters = filters.boardId !== null || filters.status !== '';
+
+  const handleConfirmReport = useCallback(
+    async (report: AnalyticsReportListItem) => {
+      const accepted = await confirm({
+        title: `Подтвердить отчёт #${report.id}?`,
+        message: 'После подтверждения данные отчёта попадут в аналитику.',
+        confirmLabel: 'Подтвердить',
+      });
+      if (!accepted) return;
+
+      try {
+        await dispatch(confirmAnalyticsReport(report.id));
+        toast.success('Отчёт подтверждён.');
+      } catch {
+        // Ошибка показана в apiFetch
       }
-      const nextType = String(value) as AnalyticsReportTypeValue;
-      if (nextType === reportType) {
-        return;
-      }
-      dispatch(reportsListTypeChanged(nextType));
     },
-    [dispatch, reportType],
+    [confirm, dispatch],
   );
 
-  const handlePageChange = useCallback(
-    (nextPage: number) => {
-      dispatch(setReportsQuery({ page: nextPage }));
-      void dispatch(fetchAnalyticsReportsListData({ page: nextPage }));
+  const handleDeleteReport = useCallback(
+    async (report: AnalyticsReportListItem) => {
+      const isConfirmed = report.status === 'confirmed';
+      const accepted = await confirm({
+        title: isConfirmed
+          ? `Удалить подтверждённый отчёт #${report.id}?`
+          : `Удалить черновик отчёта #${report.id}?`,
+        message: isConfirmed
+          ? 'Подтверждённый отчёт будет удалён без возможности восстановления.'
+          : 'Черновик отчёта будет удалён без возможности восстановления.',
+        confirmLabel: 'Удалить',
+        danger: true,
+      });
+      if (!accepted) return;
+
+      try {
+        await dispatch(deleteAnalyticsReport(report.id));
+        toast.success('Отчёт удалён.');
+      } catch {
+        // Ошибка показана в apiFetch
+      }
     },
-    [dispatch],
+    [confirm, dispatch],
   );
 
   const renderTableBody = () => {
-    if (loading && rows.length === 0) {
+    if (loading && items.length === 0) {
       return (
         <div className="flex justify-center py-16">
-          <Spinner aria-label="Загрузка отчетов" color="accent" size="lg" />
+          <Spinner aria-label="Загрузка отчётов" color="accent" size="lg" />
         </div>
       );
     }
 
-    if (!loading && !error && rows.length === 0) {
-      return <p className="px-4 py-8 text-sm text-muted">Список отчетов пуст.</p>;
+    if (!loading && !error && items.length === 0) {
+      return (
+        <p className="text-muted px-4 py-10 text-center text-sm">
+          {hasActiveFilters ? 'По выбранным фильтрам отчёты не найдены.' : 'Отчётов пока нет.'}
+        </p>
+      );
     }
 
-    if (rows.length === 0) {
-      return null;
-    }
+    if (items.length === 0) return null;
 
     return (
-      <TableCommon ariaLabel="Список отчетов">
+      <TableCommon ariaLabel="Список отчётов" contentClassName="min-w-[1040px]">
         <Table.Header>
-          <Table.Column isRowHeader>ID</Table.Column>
-          <Table.Column>Организация</Table.Column>
+          <Table.Column isRowHeader className="w-16">
+            ID
+          </Table.Column>
+          <Table.Column>Доска</Table.Column>
           <Table.Column>Период</Table.Column>
+          <Table.Column className="w-20">Версия</Table.Column>
           <Table.Column>Статус</Table.Column>
+          <Table.Column>Кем создан</Table.Column>
+          <Table.Column>Кем утверждён</Table.Column>
+          <Table.Column>Утверждён</Table.Column>
           <Table.Column>Создан</Table.Column>
-          <Table.Column>Обновлён</Table.Column>
+          <Table.Column className="w-36">Действия</Table.Column>
         </Table.Header>
         <Table.Body>
-          {rows.map((report) => (
-            <Table.Row key={report.id} id={String(report.id)}>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">{report.id}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm">{report.organization.name}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">{formatPeriod(report)}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm">{formatStatus(report.status)}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">{formatDateTimeHumanized(report.createdAt)}</span>
-              </Table.Cell>
-              <Table.Cell>
-                <span className="text-sm tabular-nums">{formatDateTimeHumanized(report.updatedAt)}</span>
-              </Table.Cell>
-            </Table.Row>
-          ))}
+          {items.map((report) => {
+            const isBusy = Boolean(actionBusyIds[report.id]);
+            const hasActions = report.canEdit || report.canConfirm || report.canDelete;
+
+            return (
+              <Table.Row
+                key={report.id}
+                id={String(report.id)}
+                className="cursor-pointer"
+                onAction={() => router.push(`/analytics-reports/${report.id}`)}
+              >
+                <Table.Cell>
+                  <span className="text-sm tabular-nums">{report.id}</span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm font-medium">{report.board?.name ?? '—'}</span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm whitespace-nowrap">
+                    {report.period?.humanLabel ?? '—'}
+                  </span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-muted text-sm tabular-nums">
+                    {report.versionNumber !== null ? `v${report.versionNumber}` : '—'}
+                  </span>
+                </Table.Cell>
+                <Table.Cell>
+                  <ReportStatusChip status={report.status} />
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm">{report.createdBy?.fullName ?? '—'}</span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm">{report.approvedBy?.fullName ?? '—'}</span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm whitespace-nowrap tabular-nums">
+                    {formatDateTime(report.approvedAt)}
+                  </span>
+                </Table.Cell>
+                <Table.Cell>
+                  <span className="text-sm whitespace-nowrap tabular-nums">
+                    {formatDateTime(report.createdAt)}
+                  </span>
+                </Table.Cell>
+                <Table.Cell>
+                  <div
+                    className="flex items-center gap-1"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {hasActions ? (
+                      <>
+                        {report.canEdit ? (
+                          <ButtonIcon
+                            label="Редактировать"
+                            size="sm"
+                            variant="tertiary"
+                            isDisabled={isBusy}
+                            onPress={() => router.push(`/analytics-reports/${report.id}/fill`)}
+                          >
+                            <Pencil className="size-4" />
+                          </ButtonIcon>
+                        ) : null}
+                        {report.canConfirm ? (
+                          <ButtonIcon
+                            label="Подтвердить"
+                            size="sm"
+                            variant="tertiary"
+                            className="text-success"
+                            isDisabled={isBusy}
+                            onPress={() => void handleConfirmReport(report)}
+                          >
+                            <CircleCheck className="size-4" />
+                          </ButtonIcon>
+                        ) : null}
+                        {report.canDelete ? (
+                          <ButtonIcon
+                            label="Удалить"
+                            size="sm"
+                            variant="tertiary"
+                            className="text-danger"
+                            isDisabled={isBusy}
+                            onPress={() => void handleDeleteReport(report)}
+                          >
+                            <TrashBin className="size-4" />
+                          </ButtonIcon>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-muted text-xs">—</span>
+                    )}
+                  </div>
+                </Table.Cell>
+              </Table.Row>
+            );
+          })}
         </Table.Body>
       </TableCommon>
     );
   };
 
   return (
-    <>
-      <div className="p-2 md:p-6">
-        <Widget className="w-full bg-transparent">
-          <Widget.Header className="flex h-auto flex-col gap-4 py-3 sm:flex-row sm:items-end sm:justify-between">
-            <Widget.Description className="shrink-0 pb-1 sm:pb-0">
-              Всего отчетов: {totalItems}
-            </Widget.Description>
+    <div className="p-2 md:p-6">
+      <Widget className="w-full bg-transparent">
+        <Widget.Header className="flex h-auto flex-col gap-4 py-3 px-0 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <Widget.Title>Отчёты</Widget.Title>
+            <Widget.Description>Всего отчётов: {pagination.total_items}</Widget.Description>
+          </div>
 
-            <Select
-              className="w-full sm:w-64"
-              value={reportType}
-              onChange={handleTypeChange}
-              aria-label="Тип аналитики"
+          <Button
+            type="button"
+            variant="primary"
+            onPress={() => setBoardModalOpen(true)}
+            className="shrink-0"
+          >
+            <Plus className="size-4" />
+            Новый отчёт
+          </Button>
+        </Widget.Header>
+
+        <div className="mb-4 flex flex-wrap items-end gap-3 px-1">
+          {filterOptions.boards.length > 0 ? (
+            <FilterSelect
+              label="Доска"
+              allLabel="Все доски"
+              className="w-full sm:w-60"
+              value={filters.boardId !== null ? String(filters.boardId) : FILTER_ALL_VALUE}
+              options={filterOptions.boards}
+              onChange={(raw) =>
+                dispatch(setReportsFilters({ boardId: raw ? Number(raw) : null }))
+              }
+            />
+          ) : null}
+
+          <FilterSelect
+            label="Статус"
+            allLabel="Все статусы"
+            className="w-full sm:w-48"
+            value={filters.status || FILTER_ALL_VALUE}
+            options={STATUS_OPTIONS}
+            onChange={(raw) =>
+              dispatch(setReportsFilters({ status: (raw ?? '') as AnalyticsReportStatus | '' }))
+            }
+          />
+
+          {hasActiveFilters ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onPress={() => dispatch(resetReportsFilters())}
             >
-              <Label>Тип аналитики</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {REPORT_TYPE_OPTIONS.map((option) => (
-                    <ListBox.Item key={option.id} id={option.id} textValue={option.label}>
-                      {option.label}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </Widget.Header>
-
-          {error ? (
-            <div className="text-danger px-4 pb-2 text-sm" role="alert">
-              Не удалось загрузить список отчетов: {error}
-            </div>
+              <ArrowRotateLeft className="size-4" />
+              Сбросить
+            </Button>
           ) : null}
+        </div>
 
-          <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
-            {renderTableBody()}
-          </Widget.Content>
+        {error ? (
+          <div className="text-danger px-4 pb-2 text-sm" role="alert">
+            Не удалось загрузить список отчётов: {error}
+          </div>
+        ) : null}
 
-          {totalPages > 1 ? (
-            <Widget.Footer>
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={totalItems}
-                itemsPerPage={itemsPerPage}
-                isLoading={loading}
-                onPageChange={handlePageChange}
-              />
-            </Widget.Footer>
-          ) : null}
-        </Widget>
-      </div>
-    </>
+        <Widget.Content className="bg-transparent p-0 shadow-none [box-shadow:none]">
+          {renderTableBody()}
+        </Widget.Content>
+
+        {pagination.total_pages > 1 ? (
+          <Widget.Footer>
+            <Pagination
+              currentPage={pagination.current_page}
+              totalPages={pagination.total_pages}
+              totalItems={pagination.total_items}
+              itemsPerPage={pagination.items_per_page}
+              isLoading={loading}
+              onPageChange={(nextPage) => dispatch(setReportsPage(nextPage))}
+            />
+          </Widget.Footer>
+        ) : null}
+      </Widget>
+
+      <SelectBoardModal isOpen={boardModalOpen} onOpenChange={setBoardModalOpen} />
+    </div>
   );
 }

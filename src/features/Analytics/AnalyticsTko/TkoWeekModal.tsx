@@ -8,9 +8,75 @@ import { formatDateHumanized } from '@/lib/utils';
 import { fetchTkoWeekData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 
-import type { AnalyticsTkoDay, AnalyticsTkoMetric } from '@/types/features/analyticsTko';
+import {
+  TkoRootMetricKey,
+  type AnalyticsTkoDay,
+  type AnalyticsTkoMachineryRow,
+  type AnalyticsTkoMetric,
+} from '@/types/features/analyticsTko';
 
 import { parseTkoMetricKey } from './utils/parseTkoMetricKey';
+
+const MACHINERY_METRIC: AnalyticsTkoMetric = {
+  key: TkoRootMetricKey.MachineryWork,
+  label: 'Работа техники (ч)',
+  unit: 'ч',
+  type: 'num',
+};
+
+type ModalTableRow =
+  | { kind: 'metric'; metric: AnalyticsTkoMetric }
+  | { kind: 'machinery-total' }
+  | { kind: 'machinery-item'; vehicle: AnalyticsTkoMachineryRow };
+
+function formatHoursSum(sum: number): string {
+  return Number.isInteger(sum) ? String(sum) : String(Number(sum.toFixed(3)));
+}
+
+function sumMachineryForDay(day: AnalyticsTkoDay, vehicles: AnalyticsTkoMachineryRow[]): string {
+  let sum = 0;
+  let hasValue = false;
+  for (const vehicle of vehicles) {
+    const raw = day.machineryValues?.[String(vehicle.id)]?.trim();
+    if (!raw) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    sum += value;
+    hasValue = true;
+  }
+  return hasValue ? formatHoursSum(sum) : '';
+}
+
+function sumVehicleAcrossDays(days: AnalyticsTkoDay[], vehicleId: number): string {
+  let sum = 0;
+  let hasValue = false;
+  const key = String(vehicleId);
+  for (const day of days) {
+    const raw = day.machineryValues?.[key]?.trim();
+    if (!raw) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    sum += value;
+    hasValue = true;
+  }
+  return hasValue ? formatHoursSum(sum) : '';
+}
+
+function sumAllMachineryAcrossDays(days: AnalyticsTkoDay[], vehicles: AnalyticsTkoMachineryRow[]): string {
+  let sum = 0;
+  let hasValue = false;
+  for (const day of days) {
+    for (const vehicle of vehicles) {
+      const raw = day.machineryValues?.[String(vehicle.id)]?.trim();
+      if (!raw) continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) continue;
+      sum += value;
+      hasValue = true;
+    }
+  }
+  return hasValue ? formatHoursSum(sum) : '';
+}
 
 type AnalyticsTkoMetricWithUnit = AnalyticsTkoMetric & { unit?: string };
 
@@ -100,6 +166,44 @@ export function TkoWeekModal({ isOpen, onOpenChange, valueProps }: TkoWeekModalP
 
   const selectedPolygonName = weekData?.polygons.find((polygon) => polygon.id === weekData.selectedPolygonId)?.name;
 
+  const filledMachineryRows = useMemo(() => {
+    if (!weekData?.machineryRows?.length) {
+      return [];
+    }
+    return weekData.machineryRows.filter((vehicle) =>
+      weekData.days.some((day) => Boolean(day.machineryValues?.[String(vehicle.id)]?.trim())),
+    );
+  }, [weekData]);
+
+  const modalRows = useMemo<ModalTableRow[]>(() => {
+    if (!weekData) {
+      return [];
+    }
+    const rows: ModalTableRow[] = [];
+    let insertedMachinery = false;
+
+    const pushMachineryRows = () => {
+      rows.push({ kind: 'machinery-total' });
+      for (const vehicle of filledMachineryRows) {
+        rows.push({ kind: 'machinery-item', vehicle });
+      }
+      insertedMachinery = true;
+    };
+
+    for (const metric of weekData.metrics) {
+      rows.push({ kind: 'metric', metric });
+      if (metric.key === TkoRootMetricKey.TerminalVolume) {
+        pushMachineryRows();
+      }
+    }
+
+    if (!insertedMachinery) {
+      pushMachineryRows();
+    }
+
+    return rows;
+  }, [filledMachineryRows, weekData]);
+
   const columns = useMemo(() => {
     if (!weekData) {
       return [];
@@ -157,17 +261,95 @@ export function TkoWeekModal({ isOpen, onOpenChange, valueProps }: TkoWeekModalP
                       )}
                     </Table.Header>
                     <Table.Body>
-                      {weekData.metrics.map((metric, rowIndex) => {
+                      {modalRows.map((row, rowIndex) => {
+                        const isLastRow = rowIndex === modalRows.length - 1;
+                        const lastRowBorder = isLastRow ? '[&_td]:border-b-0' : '';
+
+                        if (row.kind === 'machinery-total') {
+                          const isSelectedMetric = rootMetricKey === TkoRootMetricKey.MachineryWork;
+                          const weekTotal = sumAllMachineryAcrossDays(weekData.days, filledMachineryRows);
+
+                          return (
+                            <Table.Row
+                              key={MACHINERY_METRIC.key}
+                              id={MACHINERY_METRIC.key}
+                              className={[lastRowBorder, isSelectedMetric ? 'bg-accent/10' : '']
+                                .filter(Boolean)
+                                .join(' ')}
+                            >
+                              <Table.Cell className={isSelectedMetric ? 'font-semibold text-accent' : 'font-medium'}>
+                                {MACHINERY_METRIC.label}
+                              </Table.Cell>
+                              {weekData.days.map((day) => (
+                                <Table.Cell key={`machinery_work-${day.date}`}>
+                                  {formatMetricValueWithUnit(
+                                    sumMachineryForDay(day, filledMachineryRows),
+                                    MACHINERY_METRIC,
+                                  )}
+                                </Table.Cell>
+                              ))}
+                              <Table.Cell>
+                                {isSelectedMetric ? (
+                                  <span className="inline-flex text-xl rounded-md bg-accent-soft px-2 py-1 font-bold text-accent-soft-foreground tabular-nums ring-1 ring-accent/20 ring-inset">
+                                    {formatMetricValueWithUnit(weekTotal, MACHINERY_METRIC)}
+                                  </span>
+                                ) : (
+                                  <span className="font-medium tabular-nums">
+                                    {formatMetricValueWithUnit(weekTotal, MACHINERY_METRIC)}
+                                  </span>
+                                )}
+                              </Table.Cell>
+                            </Table.Row>
+                          );
+                        }
+
+                        if (row.kind === 'machinery-item') {
+                          const { vehicle } = row;
+                          const isParentSelected = rootMetricKey === TkoRootMetricKey.MachineryWork;
+                          const vehicleTotal = sumVehicleAcrossDays(weekData.days, vehicle.id);
+
+                          return (
+                            <Table.Row
+                              key={`machinery_${vehicle.id}`}
+                              id={`machinery_${vehicle.id}`}
+                              className={[
+                                lastRowBorder,
+                                isParentSelected ? 'bg-accent/5' : 'bg-default/20',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                            >
+                              <Table.Cell className="pl-6 text-muted-foreground font-normal">
+                                {vehicle.name} (ч)
+                              </Table.Cell>
+                              {weekData.days.map((day) => (
+                                <Table.Cell
+                                  key={`machinery_${vehicle.id}-${day.date}`}
+                                  className="text-muted-foreground"
+                                >
+                                  {formatMetricValueWithUnit(
+                                    day.machineryValues?.[String(vehicle.id)] ?? '',
+                                    MACHINERY_METRIC,
+                                  )}
+                                </Table.Cell>
+                              ))}
+                              <Table.Cell>
+                                <span className="text-muted-foreground font-medium tabular-nums">
+                                  {formatMetricValueWithUnit(vehicleTotal, MACHINERY_METRIC)}
+                                </span>
+                              </Table.Cell>
+                            </Table.Row>
+                          );
+                        }
+
+                        const { metric } = row;
                         const isSelectedMetric = metric.key === rootMetricKey;
 
                         return (
                           <Table.Row
                             key={metric.key}
                             id={metric.key}
-                            className={[
-                              rowIndex === weekData.metrics.length - 1 ? '[&_td]:border-b-0' : '',
-                              isSelectedMetric ? 'bg-accent/10' : '',
-                            ]
+                            className={[lastRowBorder, isSelectedMetric ? 'bg-accent/10' : '']
                               .filter(Boolean)
                               .join(' ')}
                           >

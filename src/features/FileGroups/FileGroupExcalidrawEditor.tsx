@@ -6,14 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { DiagramIcon } from '@/components/Icons/DiagramIcon';
 import { toast } from '@/components/Toast';
-import { DiagramIcon } from '@/features/FileGroups/DiagramIcon';
-import {
-  fetchFileGroupExcalidraw,
-  saveFileGroupExcalidraw,
-  type FileGroupExcalidrawFile,
-  type FileGroupExcalidrawScene,
-} from '@/features/FileGroups/api';
 import {
   isFileGroupAccessError,
   type FileGroupAccessEvent,
@@ -25,7 +19,16 @@ import {
 import { refreshTokenWithLock } from '@/lib/api';
 import { isDarkAppTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import {
+  fetchFileGroupExcalidrawThunk,
+  saveFileGroupExcalidrawThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
 import { store } from '@/redux/store';
+import type {
+  FileGroupExcalidrawFile,
+  FileGroupExcalidrawScene,
+} from '@/types/features/fileGroups';
 
 type BoardEditor = {
   setTheme: (theme: 'light' | 'dark') => void;
@@ -92,6 +95,7 @@ export function FileGroupExcalidrawEditor({
   backHref: string;
   initialGroupMeta: { name: string; ownerName: string } | null;
 }) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const { resolvedTheme } = useTheme();
 
@@ -155,7 +159,7 @@ export function FileGroupExcalidrawEditor({
     setDirty(false);
     dirtyRef.current = false;
     allowLeaveRef.current = false;
-    void fetchFileGroupExcalidraw(groupId, fileId)
+    void dispatch(fetchFileGroupExcalidrawThunk(groupId, fileId))
       .then((loaded) => {
         if (!cancelled) setFile(loaded);
       })
@@ -165,7 +169,7 @@ export function FileGroupExcalidrawEditor({
     return () => {
       cancelled = true;
     };
-  }, [fileId, groupId]);
+  }, [dispatch, fileId, groupId]);
 
   useEffect(() => {
     const current = fileRef.current;
@@ -310,7 +314,7 @@ export function FileGroupExcalidrawEditor({
       });
 
       if (result.fallback && result.scene) {
-        await saveFileGroupExcalidraw(groupId, fileId, normalizeScene(result.scene));
+        await dispatch(saveFileGroupExcalidrawThunk(groupId, fileId, normalizeScene(result.scene)));
       } else if (!result.ok) {
         throw { code: result.error, fromRelay: true };
       }
@@ -340,7 +344,7 @@ export function FileGroupExcalidrawEditor({
     } finally {
       setSaving(false);
     }
-  }, [fileId, goBack, groupId]);
+  }, [dispatch, fileId, goBack, groupId]);
 
   if (failed) {
     return (

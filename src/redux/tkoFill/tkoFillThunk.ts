@@ -1,8 +1,9 @@
 import { apiFetch } from '@/lib/api';
-import type { AnalyticsTkoWeekPolygonsApiResponse } from '@/types/features/analyticsTko';
 import type {
   TkoDayReportResponse,
-  TkoPeriodViewResponse,
+  TkoMachineryVehicleDetailResponse,
+  TkoMachineryVehiclesListResponse,
+  TkoMachineryVehicleWritePayload,
   TkoSaveWeekPayload,
   TkoSaveWeekResponse,
 } from '@/types/features/tkoFill';
@@ -14,16 +15,15 @@ import {
   fillFetchError,
   fillSaveEnd,
   fillSaveStart,
-  summaryFetch,
-  summaryFetched,
-  summaryFetchError,
-  viewDayFetched,
-  viewFetch,
-  viewFetchError,
-  viewPeriodFetched,
+  machineryVehicleSaveEnd,
+  machineryVehicleSaveStart,
+  machineryVehiclesFetch,
+  machineryVehiclesFetched,
+  machineryVehiclesFetchError,
 } from './tkoFillSlice';
 
 const TKO_API_PREFIX = '/spa/api/tko/analytics';
+const TKO_MACHINERY_VEHICLES_API = '/spa/api/tko/machinery-vehicles';
 
 function authHeaders(accessToken: string | null): HeadersInit {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
@@ -34,6 +34,7 @@ export const fetchTkoFillWeek = (params: { polygonId?: number | null; week?: str
     dispatch(fillFetch());
     try {
       const query = new URLSearchParams();
+      query.set('week_start', 'friday');
       if (params.polygonId != null && params.polygonId > 0) {
         query.set('polygon_id', String(params.polygonId));
       }
@@ -77,119 +78,71 @@ export const saveTkoFillWeek = (payload: TkoSaveWeekPayload) =>
     }
   };
 
-export const fetchTkoViewDays = (params: { polygonId?: number | null; week?: string } = {}) =>
+export const fetchTkoMachineryVehicles = () =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(viewFetch());
+    dispatch(machineryVehiclesFetch());
     try {
-      const query = new URLSearchParams();
-      if (params.polygonId != null && params.polygonId > 0) {
-        query.set('polygon_id', String(params.polygonId));
-      }
-      if (params.week) {
-        query.set('week', params.week);
-      }
-      const qs = query.toString();
-      const data = await apiFetch<TkoDayReportResponse>(
-        `${TKO_API_PREFIX}${qs ? `?${qs}` : ''}`,
+      const data = await apiFetch<TkoMachineryVehiclesListResponse>(
+        TKO_MACHINERY_VEHICLES_API,
         {
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(getState().auth.accessToken),
         },
       );
-      dispatch(viewDayFetched(data));
-      return data;
+      const items = data.items ?? [];
+      dispatch(machineryVehiclesFetched(items));
+      return items;
     } catch (e: unknown) {
       dispatch(
-        viewFetchError(e instanceof Error ? e.message : 'Не удалось загрузить суточные данные'),
+        machineryVehiclesFetchError(
+          e instanceof Error ? e.message : 'Не удалось загрузить справочник видов техники',
+        ),
       );
       return null;
     }
   };
 
-export const fetchTkoViewWeeks = (params: { polygonId?: number | null; month?: string } = {}) =>
+export const saveTkoMachineryVehicle = (
+  id: number | null,
+  payload: TkoMachineryVehicleWritePayload,
+) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(viewFetch());
+    dispatch(machineryVehicleSaveStart());
     try {
-      const query = new URLSearchParams();
-      if (params.polygonId != null && params.polygonId > 0) {
-        query.set('polygon_id', String(params.polygonId));
-      }
-      if (params.month) {
-        query.set('month', params.month);
-      }
-      const qs = query.toString();
-      const data = await apiFetch<TkoPeriodViewResponse>(
-        `${TKO_API_PREFIX}/view/weeks${qs ? `?${qs}` : ''}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: authHeaders(getState().auth.accessToken),
+      const url = id === null ? TKO_MACHINERY_VEHICLES_API : `${TKO_MACHINERY_VEHICLES_API}/${id}`;
+      return await apiFetch<TkoMachineryVehicleDetailResponse>(url, {
+        method: id === null ? 'POST' : 'PATCH',
+        credentials: 'include',
+        headers: {
+          ...authHeaders(getState().auth.accessToken),
+          'Content-Type': 'application/json',
         },
-      );
-      dispatch(viewPeriodFetched(data));
-      return data;
-    } catch (e: unknown) {
-      dispatch(
-        viewFetchError(e instanceof Error ? e.message : 'Не удалось загрузить понедельный отчёт'),
-      );
-      return null;
+        body: JSON.stringify(payload),
+      });
+    } finally {
+      dispatch(machineryVehicleSaveEnd());
     }
   };
 
-export const fetchTkoViewMonths = (params: { polygonId?: number | null; year?: string } = {}) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(viewFetch());
-    try {
-      const query = new URLSearchParams();
-      if (params.polygonId != null && params.polygonId > 0) {
-        query.set('polygon_id', String(params.polygonId));
-      }
-      if (params.year) {
-        query.set('year', params.year);
-      }
-      const qs = query.toString();
-      const data = await apiFetch<TkoPeriodViewResponse>(
-        `${TKO_API_PREFIX}/view/months${qs ? `?${qs}` : ''}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: authHeaders(getState().auth.accessToken),
-        },
-      );
-      dispatch(viewPeriodFetched(data));
-      return data;
-    } catch (e: unknown) {
-      dispatch(
-        viewFetchError(e instanceof Error ? e.message : 'Не удалось загрузить помесячный отчёт'),
-      );
-      return null;
-    }
+export const deleteTkoMachineryVehicle = (id: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    await apiFetch<void>(`${TKO_MACHINERY_VEHICLES_API}/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: authHeaders(getState().auth.accessToken),
+    });
   };
 
-export const fetchTkoSummaryWeek = (params: { week?: string } = {}) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    dispatch(summaryFetch());
-    try {
-      const query = new URLSearchParams();
-      if (params.week) {
-        query.set('week', params.week);
-      }
-      const qs = query.toString();
-      const data = await apiFetch<AnalyticsTkoWeekPolygonsApiResponse>(
-        `${TKO_API_PREFIX}/week${qs ? `?${qs}` : ''}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: authHeaders(getState().auth.accessToken),
-        },
-      );
-      dispatch(summaryFetched(data));
-      return data;
-    } catch (e: unknown) {
-      dispatch(
-        summaryFetchError(e instanceof Error ? e.message : 'Не удалось загрузить сводку за неделю'),
-      );
-      return null;
-    }
+export const savePolygonDefaultMachinery = (polygonId: number, vehicleIds: number[]) =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    await apiFetch<{ ok: boolean }>(`/spa/api/tko/polygons/${polygonId}/default-machinery`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        ...authHeaders(getState().auth.accessToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ vehicle_ids: vehicleIds }),
+    });
   };

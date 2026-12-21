@@ -4,20 +4,9 @@ import type { VoicemailMessage, VoicemailRow } from '@/types/features/voicemail'
 
 import { VOICEMAIL_PREFIX, VOICEMAIL_STATUS_CHOICES, voicemailMailboxName } from './constants';
 
-export function voicemailAudioUrl(id: number): string {
+function voicemailAudioUrl(id: number): string {
   return `${VOICEMAIL_PREFIX}/messages/${id}/audio`;
 }
-
-/** Минимальная ширина панели обращения (% от группы Resizable). */
-export const VOICEMAIL_DETAIL_MIN_SIZE = 30;
-export const VOICEMAIL_DETAIL_DEFAULT_SIZE_LG = 50;
-export const VOICEMAIL_DETAIL_DEFAULT_SIZE_XL = 50;
-export const VOICEMAIL_DETAIL_MAX_SIZE_LG = 80;
-export const VOICEMAIL_DETAIL_MAX_SIZE_XL = 80;
-
-export const VOICEMAIL_RESIZABLE_AUTO_SAVE_ID = 'voicemail:detail';
-export const VOICEMAIL_LIST_PANEL_ID = 'voicemail-list';
-export const VOICEMAIL_DETAIL_PANEL_ID = 'voicemail-detail';
 
 export function formatVoicemailDuration(seconds: number): string {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;

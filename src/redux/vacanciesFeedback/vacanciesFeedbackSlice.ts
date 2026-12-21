@@ -29,7 +29,6 @@ const initialState: VacanciesFeedbackState = {
   detailLoading: false,
   detailError: null,
   updateLoading: false,
-  updateError: null,
 };
 
 const vacanciesFeedbackSlice = createSlice({
@@ -109,7 +108,6 @@ const vacanciesFeedbackSlice = createSlice({
     },
     vacancyFeedbackUpdate: (state) => {
       state.updateLoading = true;
-      state.updateError = null;
     },
     vacancyFeedbackUpdated: (
       state,
@@ -127,9 +125,8 @@ const vacanciesFeedbackSlice = createSlice({
           : item,
       );
     },
-    vacancyFeedbackUpdateError: (state, action: PayloadAction<string>) => {
+    vacancyFeedbackUpdateError: (state) => {
       state.updateLoading = false;
-      state.updateError = action.payload;
     },
   },
 });
@@ -150,8 +147,4 @@ export const {
   vacancyFeedbackUpdateError,
 } = vacanciesFeedbackSlice.actions;
 
-export const {
-  actions: vacanciesFeedbackActions,
-  reducer: vacanciesFeedbackReducer,
-} = vacanciesFeedbackSlice;
-export default vacanciesFeedbackReducer;
+export default vacanciesFeedbackSlice.reducer;

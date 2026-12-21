@@ -1,16 +1,6 @@
 'use client';
 
-import {
-  ChevronRight,
-  FileLetterP,
-  FileLetterW,
-  FileLetterX,
-  FileText,
-  FileZipper,
-  Folder,
-  Lock,
-  Picture,
-} from '@gravity-ui/icons';
+import { ChevronRight, Folder, Lock } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import {
   Button,
@@ -22,33 +12,30 @@ import {
   Select,
   Spinner,
 } from '@heroui/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { setAttachmentSourcePath } from '@/components/Attachments/utils';
 import { cn } from '@/lib/utils';
-
 import {
-  fetchFileGroup,
-  fetchFileGroupItemAsFile,
-  fetchFileGroups,
-  type FileGroupDetail,
-  type FileGroupFileItem,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-} from './api';
-import { DiagramIcon } from './DiagramIcon';
-import { fileKind, filesLabel, formatFileSize } from './fileGroupUtils';
+  fetchFileGroupDetail,
+  fetchFileGroupsList,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
+import type {
+  FileGroupFileItem,
+  FileGroupSummary,
+} from '@/types/features/fileGroups';
 
-const FILE_ICONS = {
-  diagram: { Icon: DiagramIcon, className: 'text-violet-600' },
-  word: { Icon: FileLetterW, className: 'text-blue-600' },
-  excel: { Icon: FileLetterX, className: 'text-emerald-600' },
-  slides: { Icon: FileLetterP, className: 'text-orange-500' },
-  pdf: { Icon: FileText, className: 'text-danger' },
-  image: { Icon: Picture, className: 'text-accent' },
-  archive: { Icon: FileZipper, className: 'text-warning' },
-  other: { Icon: FileText, className: 'text-muted' },
-} as const;
+import { fetchFileGroupItemAsFile } from './api';
+import { FILE_ICONS } from './FileGroupContent';
+import {
+  buildFolderPathMap,
+  buildFolderTrail,
+  fileKind,
+  filesLabel,
+  formatFileSize,
+} from './fileGroupUtils';
 
 type PickedEntry = {
   groupId: number;
@@ -88,52 +75,49 @@ export function FileGroupPickerDialog({
   onOpenChange,
   onPick,
 }: FileGroupPickerDialogProps) {
+  const dispatch = useAppDispatch();
   const [groups, setGroups] = useState<FileGroupSummary[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(false);
   const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<FileGroupDetail | null>(null);
+  const detail = useAppSelector((state) =>
+    activeGroupId != null ? (state.fileGroups.detailsById[activeGroupId] ?? null) : null,
+  );
   const [detailLoading, setDetailLoading] = useState(false);
   const [folderId, setFolderId] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Map<string, PickedEntry>>(() => new Map());
   const [submitting, setSubmitting] = useState(false);
-  const detailCacheRef = useRef<Map<number, FileGroupDetail>>(new Map());
 
   const allowedExtensions = useMemo(() => parseExtensions(accept), [accept]);
 
-  const loadGroupDetail = useCallback(async (groupId: number) => {
-    const cached = detailCacheRef.current.get(groupId);
-    if (cached) {
-      setDetail(cached);
-      return;
-    }
-    setDetailLoading(true);
-    try {
-      const loaded = await fetchFileGroup(groupId);
-      detailCacheRef.current.set(groupId, loaded);
-      setDetail(loaded);
-    } catch {
-      setDetail(null);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+  const loadGroupDetail = useCallback(
+    async (groupId: number) => {
+      if (store.getState().fileGroups.detailsById[groupId]) return;
+      setDetailLoading(true);
+      try {
+        await dispatch(fetchFileGroupDetail(groupId));
+      } catch {
+        // apiFetch показывает причину
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!isOpen) {
       setQuery('');
       setFolderId(null);
       setPicked(new Map());
-      setDetail(null);
       setActiveGroupId(null);
       setSubmitting(false);
-      detailCacheRef.current.clear();
       return;
     }
 
     let cancelled = false;
     setGroupsLoading(true);
-    void fetchFileGroups()
+    void dispatch(fetchFileGroupsList())
       .then((list) => {
         if (cancelled) return;
         setGroups(list);
@@ -153,7 +137,7 @@ export function FileGroupPickerDialog({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, loadGroupDetail]);
+  }, [dispatch, isOpen, loadGroupDetail]);
 
   const handleSelectGroup = useCallback(
     (nextGroupId: number) => {
@@ -166,44 +150,20 @@ export function FileGroupPickerDialog({
     [activeGroupId, loadGroupDetail],
   );
 
-  const foldersById = useMemo(() => {
-    const map = new Map<number, FileGroupFolderItem>();
-    for (const folder of detail?.folders ?? []) {
-      map.set(folder.id, folder);
-    }
-    return map;
-  }, [detail]);
+  const breadcrumbs = useMemo(
+    () => buildFolderTrail(detail?.folders ?? [], folderId),
+    [detail?.folders, folderId],
+  );
 
-  const breadcrumbs = useMemo(() => {
-    const trail: FileGroupFolderItem[] = [];
-    const seen = new Set<number>();
-    let current = folderId;
-    while (current != null && !seen.has(current)) {
-      seen.add(current);
-      const node = foldersById.get(current);
-      if (!node) break;
-      trail.unshift(node);
-      current = node.parentId;
-    }
-    return trail;
-  }, [folderId, foldersById]);
+  const folderPathMap = useMemo(
+    () => buildFolderPathMap(detail?.folders ?? []),
+    [detail?.folders],
+  );
 
   const buildFolderPath = useCallback(
-    (targetId: number | null): string => {
-      if (targetId == null) return '';
-      const parts: string[] = [];
-      const seen = new Set<number>();
-      let current: number | null = targetId;
-      while (current != null && !seen.has(current)) {
-        seen.add(current);
-        const node = foldersById.get(current);
-        if (!node) break;
-        parts.unshift(node.name);
-        current = node.parentId;
-      }
-      return parts.join(' / ');
-    },
-    [foldersById],
+    (targetId: number | null): string =>
+      targetId == null ? '' : (folderPathMap.get(targetId) ?? ''),
+    [folderPathMap],
   );
 
   const searchText = query.trim().toLowerCase();

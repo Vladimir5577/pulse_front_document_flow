@@ -14,42 +14,31 @@ import {
   Xmark,
 } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
-import {
-  Button,
-  Chip,
-  Label,
-  ListBox,
-  Modal,
-  Select,
-  Spinner,
-  TextArea,
-  TextField,
-} from '@heroui/react';
+import { Button, Chip, ListBox, Select, Spinner } from '@heroui/react';
 import { EmptyState, Segment, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
+import { ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
+import { usePrompt } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { toast } from '@/components/Toast';
 import { useDocumentsFlowBreakpoints } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useDocumentsFlowBreakpoints';
 import { useVisibleDocumentsFlowColumns } from '@/features/DocumentsFlow/DocumentsFlowDataGrid/useVisibleDocumentsFlowColumns';
 import {
   buildAckInboxPreviewData,
-  copyTextToClipboard,
   DocumentQuickPreviewModal,
-  DocumentRowContextMenu,
   DocumentRowHoverPreview,
-  fetchAckPreviewSummary,
-  getCachedAckPreview,
-  invalidateDocumentPreviewCache,
   useTableRowInteractions,
-  type DocumentContextMenuAction,
-} from '@/features/DocumentsFlow/DocumentsFlowRowPrototype';
+} from '@/features/DocumentsFlow/DocumentsFlowRow';
 import { DocumentsFlowTextFilter } from '@/features/DocumentsFlow/DocumentsFlowTextFilter';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { ackPreviewDocumentCleared } from '@/redux/acknowledgment/acknowledgmentSlice';
 import {
   fetchAckCategories,
   fetchAckMyDocuments,
+  fetchAckPreviewDocument,
   setAckDocumentStatus,
 } from '@/redux/acknowledgment/acknowledgmentThunk';
 import type { AckDocument } from '@/types/features/acknowledgment';
@@ -73,6 +62,7 @@ export function AcknowledgmentInboxList({
   onSelectDocument,
 }: AcknowledgmentInboxListProps) {
   const dispatch = useAppDispatch();
+  const promptDialog = usePrompt();
   const {
     myItems,
     myTotal,
@@ -81,9 +71,11 @@ export function AcknowledgmentInboxList({
     myError,
     categories,
     document: storeDocument,
+    previewDocument,
+    previewDocumentRequestedId,
+    previewDocumentLoading,
     actionLoading,
   } = useAppSelector((state) => state.acknowledgment);
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [tab, setTab] = useState<InboxTab>('pending');
   const [nameDraft, setNameDraft] = useState('');
@@ -91,10 +83,6 @@ export function AcknowledgmentInboxList({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<AckDocument | null>(null);
-  const [disagreeTarget, setDisagreeTarget] = useState<AckDocument | null>(null);
-  const [disagreeComment, setDisagreeComment] = useState('');
-  const [previewDetails, setPreviewDetails] = useState<Record<number, AckDocument>>({});
-  const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
 
   useEffect(() => {
     void dispatch(fetchAckCategories());
@@ -125,62 +113,28 @@ export function AcknowledgmentInboxList({
     dismissHoverPreview,
   } = useTableRowInteractions<AckDocument>({
     data: visibleItems,
-    isModalOpen: quickPreviewDoc !== null || disagreeTarget !== null,
+    isModalOpen: quickPreviewDoc !== null,
   });
 
   const activePreviewDocId = quickPreviewDoc?.id ?? null;
 
   useEffect(() => {
     if (activePreviewDocId == null) {
-      setLoadingPreviewId(null);
+      dispatch(ackPreviewDocumentCleared());
       return;
     }
-    if (storeDocument?.id === activePreviewDocId || getCachedAckPreview(activePreviewDocId)) {
-      setLoadingPreviewId(null);
+    if (storeDocument?.id === activePreviewDocId) {
       return;
     }
 
     const controller = new AbortController();
-    setLoadingPreviewId(activePreviewDocId);
-
-    void fetchAckPreviewSummary(activePreviewDocId, accessToken, controller.signal)
-      .then((detail) => {
-        if (controller.signal.aborted) return;
-        if (detail) {
-          setPreviewDetails((prev) => ({ ...prev, [activePreviewDocId]: detail }));
-        }
-      })
-      .catch(() => {
-        // Ошибка игнорируется: используется fallback из строки списка
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoadingPreviewId((prev) => (prev === activePreviewDocId ? null : prev));
-        }
-      });
+    void dispatch(fetchAckPreviewDocument(activePreviewDocId, controller.signal));
 
     return () => {
       controller.abort();
+      dispatch(ackPreviewDocumentCleared());
     };
-  }, [accessToken, activePreviewDocId, storeDocument?.id]);
-
-  const resolveDetail = useCallback(
-    (docId: number): AckDocument | null => {
-      if (storeDocument?.id === docId) return storeDocument;
-      return getCachedAckPreview(docId) ?? previewDetails[docId] ?? null;
-    },
-    [previewDetails, storeDocument],
-  );
-
-  const clearCachedPreviewDetail = useCallback((docId: number) => {
-    invalidateDocumentPreviewCache('ack', docId);
-    setPreviewDetails((prev) => {
-      if (!(docId in prev)) return prev;
-      const next = { ...prev };
-      delete next[docId];
-      return next;
-    });
-  }, []);
+  }, [activePreviewDocId, dispatch, storeDocument?.id]);
 
   const hoverPreviewData = useMemo(() => {
     if (!hoveredRow) return null;
@@ -190,12 +144,25 @@ export function AcknowledgmentInboxList({
   const quickPreviewData = useMemo(() => {
     if (!quickPreviewDoc) return null;
     const latestRow = visibleItems.find((item) => item.id === quickPreviewDoc.id) ?? quickPreviewDoc;
+    const detail =
+      storeDocument?.id === latestRow.id
+        ? storeDocument
+        : previewDocument?.id === latestRow.id
+          ? previewDocument
+          : null;
     return buildAckInboxPreviewData(
       latestRow,
-      resolveDetail(latestRow.id),
-      loadingPreviewId === latestRow.id,
+      detail,
+      detail === null && previewDocumentLoading && previewDocumentRequestedId === latestRow.id,
     );
-  }, [loadingPreviewId, quickPreviewDoc, resolveDetail, visibleItems]);
+  }, [
+    previewDocument,
+    previewDocumentLoading,
+    previewDocumentRequestedId,
+    quickPreviewDoc,
+    storeDocument,
+    visibleItems,
+  ]);
 
   const handleSelectRow = useCallback(
     (documentId: number) => {
@@ -209,7 +176,6 @@ export function AcknowledgmentInboxList({
     async (doc: AckDocument, status: 'ACKNOWLEDGED' | 'LATER') => {
       try {
         await dispatch(setAckDocumentStatus(doc.id, status));
-        clearCachedPreviewDetail(doc.id);
         toast.success('Отметка сохранена', {
           description:
             status === 'LATER'
@@ -220,36 +186,36 @@ export function AcknowledgmentInboxList({
         // apiFetch показал тост
       }
     },
-    [clearCachedPreviewDetail, dispatch],
+    [dispatch],
   );
 
-  const handleDisagreeSubmit = async () => {
-    if (!disagreeTarget) return;
-    const trimmed = disagreeComment.trim();
-    if (!trimmed) {
-      toast.error('Нужен комментарий', {
-        description: 'Для отметки «ознакомлен, не согласен» напишите, с чем не согласны.',
+  const handleDisagree = useCallback(
+    async (doc: AckDocument) => {
+      const comment = await promptDialog({
+        title: `Ознакомлен, не согласен — #${doc.id}`,
+        label: 'Причина несогласия',
+        placeholder: 'Обязателен, если не согласны',
+        confirmLabel: 'Сохранить',
+        multiline: true,
+        required: true,
       });
-      return;
-    }
+      if (!comment) return;
+      try {
+        await dispatch(setAckDocumentStatus(doc.id, 'DISAGREED', comment));
+        toast.success('Отметка сохранена', {
+          description: 'Обязанность закрыта. Отметку уже не сменить.',
+        });
+      } catch {
+        // apiFetch показал тост
+      }
+    },
+    [dispatch, promptDialog],
+  );
 
-    try {
-      await dispatch(setAckDocumentStatus(disagreeTarget.id, 'DISAGREED', trimmed));
-      clearCachedPreviewDetail(disagreeTarget.id);
-      setDisagreeTarget(null);
-      setDisagreeComment('');
-      toast.success('Отметка сохранена', {
-        description: 'Обязанность закрыта. Отметку уже не сменить.',
-      });
-    } catch {
-      // apiFetch показал тост
-    }
-  };
-
-  const contextMenuActions = useMemo<DocumentContextMenuAction[]>(() => {
+  const contextMenuActions = useMemo<ContextMenuAction[]>(() => {
     if (!contextMenuRow) return [];
     const doc = contextMenuRow.item;
-    const actions: DocumentContextMenuAction[] = [
+    const actions: ContextMenuAction[] = [
       {
         id: 'open-panel',
         label: 'Открыть в правой панели',
@@ -300,10 +266,7 @@ export function AcknowledgmentInboxList({
         icon: CircleExclamation,
         section: 'domain',
         disabled: actionLoading,
-        onSelect: () => {
-          setDisagreeTarget(doc);
-          setDisagreeComment('');
-        },
+        onSelect: () => handleDisagree(doc),
       });
     }
 
@@ -314,11 +277,10 @@ export function AcknowledgmentInboxList({
         icon: Link,
         section: 'secondary',
         onSelect: () => {
-          const url =
-            typeof window !== 'undefined'
-              ? `${window.location.origin}/acknowledgment/${doc.id}`
-              : `/acknowledgment/${doc.id}`;
-          void copyTextToClipboard(url, 'Ссылка на документ скопирована');
+          void copyTextToClipboard(
+            `${window.location.origin}/acknowledgment/${doc.id}`,
+            'Ссылка на документ скопирована',
+          );
         },
       },
       {
@@ -333,7 +295,7 @@ export function AcknowledgmentInboxList({
     );
 
     return actions;
-  }, [actionLoading, contextMenuRow, handleSetQuickStatus, onSelectDocument]);
+  }, [actionLoading, contextMenuRow, handleDisagree, handleSetQuickStatus, onSelectDocument]);
 
   const handleRefresh = () => {
     void dispatch(fetchAckMyDocuments({ history: tab === 'history', page: tab === 'history' ? myPage : 1 }));
@@ -526,7 +488,7 @@ export function AcknowledgmentInboxList({
         onPointerLeave={handleHoverCardPointerLeave}
       />
 
-      <DocumentRowContextMenu
+      <ContextMenu
         isOpen={contextMenuRow !== null}
         position={contextMenuRow?.position ?? null}
         title={contextMenuRow ? `#${contextMenuRow.item.id} · ${contextMenuRow.item.title}` : undefined}
@@ -550,79 +512,15 @@ export function AcknowledgmentInboxList({
         onCopyTitle={
           quickPreviewDoc
             ? () => {
+              const title = quickPreviewData?.title ?? quickPreviewDoc.title;
               void copyTextToClipboard(
-                `#${quickPreviewDoc.id} — ${quickPreviewDoc.title}`,
+                `#${quickPreviewDoc.id} — ${title}`,
                 'Номер и название скопированы',
               );
             }
             : undefined
         }
       />
-
-      <Modal.Backdrop
-        className="z-50"
-        isOpen={disagreeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !actionLoading) {
-            setDisagreeTarget(null);
-            setDisagreeComment('');
-          }
-        }}
-      >
-        <Modal.Container placement="center">
-          <Modal.Dialog className="max-w-md">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Ознакомлен, не согласен</Modal.Heading>
-              {disagreeTarget ? (
-                <p className="text-muted mt-1 truncate text-xs">
-                  #{disagreeTarget.id} · {disagreeTarget.title}
-                </p>
-              ) : null}
-            </Modal.Header>
-            <Modal.Body>
-              <TextField isRequired className="w-full">
-                <div className="flex w-full items-center justify-between gap-2">
-                  <Label>Причина несогласия</Label>
-                  {disagreeComment.trim() ? (
-                    <Chip color="warning" size="sm" variant="soft">
-                      <Chip.Label>Черновик</Chip.Label>
-                    </Chip>
-                  ) : null}
-                </div>
-                <TextArea
-                  autoFocus
-                  rows={4}
-                  value={disagreeComment}
-                  placeholder="Обязателен, если не согласны"
-                  onChange={(event) => setDisagreeComment(event.target.value)}
-                />
-              </TextField>
-            </Modal.Body>
-            <Modal.Footer className="flex justify-end gap-2">
-              <Button
-                variant="primary"
-                className="!bg-danger !text-white hover:!bg-danger/90"
-                isDisabled={actionLoading || !disagreeComment.trim()}
-                onPress={() => void handleDisagreeSubmit()}
-              >
-                {actionLoading ? <Spinner size="sm" color="current" /> : null}
-                Сохранить
-              </Button>
-              <Button
-                variant="secondary"
-                isDisabled={actionLoading}
-                onPress={() => {
-                  setDisagreeTarget(null);
-                  setDisagreeComment('');
-                }}
-              >
-                Отмена
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
     </div>
   );
 }

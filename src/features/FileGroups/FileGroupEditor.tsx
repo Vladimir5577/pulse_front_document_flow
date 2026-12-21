@@ -5,13 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import {
-  fetchFileGroup,
-  fetchFileGroupEditorStatus,
-  openFileGroupEditor,
-  saveFileGroupEditor,
-  type FileGroupEditorOpen,
-} from '@/features/FileGroups/api';
+import { fileGroupBasePath } from '@/features/FileGroups/buildFileGroupContextMenu';
 import { isFileGroupAccessError } from '@/features/FileGroups/fileGroupAccessNotice';
 import { FileGroupExcalidrawEditor } from '@/features/FileGroups/FileGroupExcalidrawEditor';
 import { isExcalidrawFile, isOfficeFile } from '@/features/FileGroups/fileGroupUtils';
@@ -19,6 +13,14 @@ import {
   loadExternalScript,
   useFileGroupEditorGuard,
 } from '@/features/FileGroups/useFileGroupEditorGuard';
+import {
+  fetchFileGroupDetail,
+  fetchFileGroupEditorStatusThunk,
+  openFileGroupEditorThunk,
+  saveFileGroupEditorThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch } from '@/redux/hooks';
+import type { FileGroupEditorOpen } from '@/types/features/fileGroups';
 
 interface DocsEditor {
   destroyEditor: () => void;
@@ -26,14 +28,17 @@ interface DocsEditor {
 }
 
 export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: number }) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
-  const folder = useSearchParams().get('folder');
-  const backHref = folder && Number(folder) > 0
-    ? `/file-groups/${groupId}?folder=${folder}`
-    : `/file-groups/${groupId}`;
+  const folderParam = useSearchParams().get('folder');
+  const parsedFolder = folderParam ? Number.parseInt(folderParam, 10) : NaN;
+  const folderQuery =
+    Number.isFinite(parsedFolder) && parsedFolder > 0 ? `?folder=${parsedFolder}` : '';
+  const fallbackBackHref = `/file-groups/${groupId}${folderQuery}`;
 
   const [resolved, setResolved] = useState<{
     kind: 'office' | 'excalidraw';
+    backHref: string;
     groupMeta: { name: string; ownerName: string };
   } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,7 +47,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     let cancelled = false;
     setResolved(null);
     setFailed(false);
-    void fetchFileGroup(groupId, undefined, { silent: true })
+    void dispatch(fetchFileGroupDetail(groupId, undefined, { silent: true }))
       .then((detail) => {
         if (cancelled) return;
         const file = detail.files.find((item) => item.id === fileId);
@@ -50,16 +55,17 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
           setFailed(true);
           return;
         }
+        const backHref = `${fileGroupBasePath(detail.group)}${folderQuery}`;
         const groupMeta = {
           name: detail.group.name,
           ownerName: detail.group.owner.fullName,
         };
         if (isExcalidrawFile(file.name)) {
-          setResolved({ kind: 'excalidraw', groupMeta });
+          setResolved({ kind: 'excalidraw', backHref, groupMeta });
           return;
         }
         if (isOfficeFile(file.name)) {
-          setResolved({ kind: 'office', groupMeta });
+          setResolved({ kind: 'office', backHref, groupMeta });
           return;
         }
         setFailed(true);
@@ -70,13 +76,13 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
     return () => {
       cancelled = true;
     };
-  }, [fileId, groupId]);
+  }, [dispatch, fileId, folderQuery, groupId]);
 
   if (failed) {
     return (
       <div className="space-y-3 p-4" data-fullscreen-detail="">
         <p className="text-sm">Редактор недоступен.</p>
-        <Button size="sm" variant="secondary" onPress={() => router.push(backHref)}>
+        <Button size="sm" variant="secondary" onPress={() => router.push(fallbackBackHref)}>
           К каталогу
         </Button>
       </div>
@@ -94,7 +100,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
   if (resolved.kind === 'excalidraw') {
     return (
       <FileGroupExcalidrawEditor
-        backHref={backHref}
+        backHref={resolved.backHref}
         fileId={fileId}
         groupId={groupId}
         initialGroupMeta={resolved.groupMeta}
@@ -104,7 +110,7 @@ export function FileGroupEditor({ groupId, fileId }: { groupId: number; fileId: 
 
   return (
     <FileGroupOfficeEditor
-      backHref={backHref}
+      backHref={resolved.backHref}
       fileId={fileId}
       groupId={groupId}
       initialGroupMeta={resolved.groupMeta}
@@ -123,6 +129,7 @@ function FileGroupOfficeEditor({
   backHref: string;
   initialGroupMeta: { name: string; ownerName: string } | null;
 }) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const [session, setSession] = useState<FileGroupEditorOpen | null>(null);
   const [failed, setFailed] = useState(false);
@@ -166,7 +173,7 @@ function FileGroupOfficeEditor({
     dirtyRef.current = false;
     void (async () => {
       try {
-        const opened = await openFileGroupEditor(groupId, fileId);
+        const opened = await dispatch(openFileGroupEditorThunk(groupId, fileId));
         if (!cancelled) {
           sessionRef.current = opened;
           setSession(opened);
@@ -178,7 +185,7 @@ function FileGroupOfficeEditor({
     return () => {
       cancelled = true;
     };
-  }, [fileId, groupId]);
+  }, [dispatch, fileId, groupId]);
 
   useEffect(() => {
     if (!session) return;
@@ -206,7 +213,7 @@ function FileGroupOfficeEditor({
             onRequestRefreshFile: () => {
               if (refreshingRef.current) return;
               refreshingRef.current = true;
-              void openFileGroupEditor(groupId, fileId, true)
+              void dispatch(openFileGroupEditorThunk(groupId, fileId, true))
                 .then((opened) => {
                   if (cancelled || opened.config.document.key === sessionRef.current?.config.document.key) return;
                   sessionRef.current = opened;
@@ -233,7 +240,7 @@ function FileGroupOfficeEditor({
       editorRef.current?.destroyEditor();
       editorRef.current = null;
     };
-  }, [fileId, groupId, session]);
+  }, [dispatch, fileId, groupId, session]);
 
   const handleClose = useCallback(() => {
     if (editModeRef.current && dirtyRef.current && !window.confirm('Файл не сохранён. Уйти без сохранения?')) return;
@@ -253,12 +260,13 @@ function FileGroupOfficeEditor({
       while (Date.now() < deadline && unsentRef.current) {
         await new Promise((resolve) => window.setTimeout(resolve, 200));
       }
-      const saved = await saveFileGroupEditor(groupId, fileId, current);
+      const saved = await dispatch(saveFileGroupEditorThunk(groupId, fileId, current));
       let acked = saved.saveAck;
       const started = Date.now();
       while (!acked && Date.now() - started < 20_000) {
         await new Promise((resolve) => window.setTimeout(resolve, 400));
-        acked = (await fetchFileGroupEditorStatus(groupId, fileId, saved.saveId)).saveAck;
+        acked = (await dispatch(fetchFileGroupEditorStatusThunk(groupId, fileId, saved.saveId)))
+          .saveAck;
       }
       if (!acked) {
         toast.error('Файл не сохранился', { description: 'Редактор не подтвердил запись. Попробуйте ещё раз.' });
@@ -281,7 +289,7 @@ function FileGroupOfficeEditor({
     } finally {
       setSaving(false);
     }
-  }, [backHref, fileId, goBack, groupId, leaveWithAccessNotice]);
+  }, [backHref, dispatch, fileId, goBack, groupId, leaveWithAccessNotice]);
 
   if (failed) {
     return (

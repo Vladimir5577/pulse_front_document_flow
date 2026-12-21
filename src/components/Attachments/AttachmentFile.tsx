@@ -5,21 +5,11 @@ import { Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useConfirm } from '@/components/Dialog';
-import { DialogAudioPreview } from '@/components/DialogAudioPreview';
-import { DialogDocxPreview } from '@/components/DialogDocxPreview';
-import { DialogImagePreview } from '@/components/DialogImagePreview';
-import { DialogPdfPreview } from '@/components/DialogPdfPreview';
-import { DialogXlsxPreview } from '@/components/DialogXlsxPreview';
+import { DialogFilesPreviewer } from '@/components/DialogFilesPreviewer';
 import { downloadAuthedFile, triggerBrowserDownload } from '@/lib/download';
 import { formatFileSize } from '@/lib/utils';
 import type { BoardCardAttachment } from '@/types/features/projects';
-import {
-  isDocxAttachment,
-  isImageAttachment,
-  isMp3Attachment,
-  isPdfAttachment,
-  isXlsxAttachment,
-} from './utils';
+import { getAttachmentPreviewKind } from './utils';
 
 function TileActionButton({
   label,
@@ -60,9 +50,10 @@ function TileActionButton({
 
 const FILE_ICONS = {
   pdf: { Icon: FileLetterP, className: 'text-danger' },
-  doc: { Icon: FileLetterW, className: 'text-blue-600' },
-  xls: { Icon: FileLetterX, className: 'text-emerald-600' },
-  mp3: { Icon: MusicNote, className: 'text-accent' },
+  docx: { Icon: FileLetterW, className: 'text-blue-600' },
+  xlsx: { Icon: FileLetterX, className: 'text-emerald-600' },
+  pptx: { Icon: FileLetterP, className: 'text-orange-500' },
+  audio: { Icon: MusicNote, className: 'text-accent' },
   file: { Icon: File, className: 'text-muted' },
 } as const;
 
@@ -79,6 +70,8 @@ type AttachmentFileActions = {
   confirmDelete?: boolean;
   onDelete?: () => void | Promise<void>;
   deleteDisabled?: boolean;
+  /** Переопределяет открытие превью для файловых форматов (для галереи нескольких файлов). */
+  onPreview?: () => void;
 };
 
 type SavedAttachmentFileProps = AttachmentFileActions & {
@@ -104,6 +97,7 @@ export function AttachmentFile(props: AttachmentFileProps) {
     confirmDelete,
     onDelete,
     deleteDisabled = false,
+    onPreview,
   } = props;
   const confirmDialog = useConfirm();
   const file = props.file;
@@ -134,11 +128,8 @@ export function AttachmentFile(props: AttachmentFileProps) {
     createdAt: attachment?.createdAt ?? null,
     previewUrl: previewUrl ?? null,
   };
-  const isImage = isImageAttachment(meta);
-  const isDocx = isDocxAttachment(meta);
-  const isXlsx = isXlsxAttachment(meta);
-  const isPdf = isPdfAttachment(meta);
-  const isMp3 = isMp3Attachment(meta);
+  const previewKind = getAttachmentPreviewKind(meta);
+  const isImage = previewKind === 'image';
 
   useEffect(() => {
     if (!file || !isImage) return;
@@ -152,29 +143,27 @@ export function AttachmentFile(props: AttachmentFileProps) {
 
   const imageSrc = objectUrl ?? previewUrl ?? null;
   const busy = actionsDisabled || isDownloading || isDeleting;
-  const canPreviewType = isImage || isDocx || isXlsx || isPdf || isMp3;
-  const canOpenPreview = canPreviewType && !isPending && !busy && Boolean(file || inlineUrl);
+  const canOpenPreview = !isPending && !busy && Boolean(file || inlineUrl);
   const iconSizeClass = size === 150 ? 'size-10' : 'size-7';
   const { Icon: FileIcon, className: fileIconClassName } = FILE_ICONS[
-    (isPdf && 'pdf') ||
-    (isDocx && 'doc') ||
-    (isXlsx && 'xls') ||
-    (isMp3 && 'mp3') ||
-    'file'
+    previewKind !== 'image' && previewKind !== 'unsupported' ? previewKind : 'file'
   ];
 
   const openPreview = () => {
-    if (canOpenPreview) {
-      setIsCardHovered(false);
-      setIsPreviewOpen(true);
+    if (!canOpenPreview) return;
+    setIsCardHovered(false);
+    if (onPreview) {
+      onPreview();
+      return;
     }
+    setIsPreviewOpen(true);
   };
 
   const handlePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canOpenPreview) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      setIsPreviewOpen(true);
+      openPreview();
     }
   };
 
@@ -314,57 +303,14 @@ export function AttachmentFile(props: AttachmentFileProps) {
         </div>
       </div>
 
-      {isImage ? (
-        <DialogImagePreview
+      {!onPreview && isPreviewOpen ? (
+        <DialogFilesPreviewer
           blob={file}
           downloadUrl={downloadUrl}
           filename={filename}
-          isOpen={isPreviewOpen}
+          isOpen
+          kind={previewKind}
           url={inlineUrl}
-          onOpenChange={setIsPreviewOpen}
-        />
-      ) : null}
-
-      {isDocx ? (
-        <DialogDocxPreview
-          blob={file}
-          downloadUrl={downloadUrl}
-          filename={filename}
-          isOpen={isPreviewOpen}
-          url={inlineUrl}
-          onOpenChange={setIsPreviewOpen}
-        />
-      ) : null}
-
-      {isXlsx ? (
-        <DialogXlsxPreview
-          blob={file}
-          downloadUrl={downloadUrl}
-          filename={filename}
-          isOpen={isPreviewOpen}
-          url={inlineUrl}
-          onOpenChange={setIsPreviewOpen}
-        />
-      ) : null}
-
-      {isPdf ? (
-        <DialogPdfPreview
-          blob={file}
-          downloadUrl={downloadUrl}
-          filename={filename}
-          isOpen={isPreviewOpen}
-          url={inlineUrl}
-          onOpenChange={setIsPreviewOpen}
-        />
-      ) : null}
-
-      {isMp3 ? (
-        <DialogAudioPreview
-          blob={file}
-          downloadUrl={downloadUrl}
-          filename={filename}
-          isOpen={isPreviewOpen}
-          url={inlineUrl ?? ''}
           onOpenChange={setIsPreviewOpen}
         />
       ) : null}

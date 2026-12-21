@@ -8,7 +8,7 @@ import { useCallback, useEffect, type ReactNode } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { toast } from '@/components/Toast';
-import { cn, formatDateTimeHumanized } from '@/lib/utils';
+import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetVacancyDetail } from '@/redux/vacancies/vacancySlice';
 import { fetchVacancyDetail, publishVacancy } from '@/redux/vacancies/vacancyThunk';
@@ -17,7 +17,6 @@ import { VacancyPublishedChip } from './components/VacancyPublishedChip';
 
 type VacancyDetailPanelProps = {
   vacancyId: number;
-  flushTop?: boolean;
   onBack?: () => void;
   detailPanelToggle?: ReactNode;
 };
@@ -47,7 +46,6 @@ function BackButton({ onBack }: { onBack: () => void }) {
 
 export function VacancyDetailPanel({
   vacancyId,
-  flushTop = false,
   onBack,
   detailPanelToggle,
 }: VacancyDetailPanelProps) {
@@ -82,7 +80,7 @@ export function VacancyDetailPanel({
 
   if (!detailMatches && (detailLoading || !detailError)) {
     return (
-      <div className="relative flex h-full items-center justify-center p-6">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-6">
         {onBack ? (
           <div className="absolute left-4 top-4">
             <BackButton onBack={onBack} />
@@ -96,7 +94,7 @@ export function VacancyDetailPanel({
   if (!detailMatches && detailError) {
     return (
       <div className="flex flex-col items-start gap-3 px-2 py-6 md:px-6">
-        {onBack ? <BackButton onBack={onBack} /> : null}
+        {onBack ? <BackButton onBack={onBack} /> : detailPanelToggle}
         <p className="text-danger text-sm" role="alert">
           {detailError}
         </p>
@@ -109,13 +107,8 @@ export function VacancyDetailPanel({
   }
 
   return (
-    <div
-      className={cn(
-        'flex min-h-0 w-full flex-1 flex-col overflow-hidden',
-        flushTop && 'pt-0',
-      )}
-    >
-      <div className="sticky top-0 z-10 min-w-0 px-2 pt-4 pb-3 md:px-6">
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="min-w-0 shrink-0 px-2 pt-4 pb-3 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-1">
             {onBack ? <BackButton onBack={onBack} /> : null}

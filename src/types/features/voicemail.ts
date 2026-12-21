@@ -85,7 +85,6 @@ export interface VoicemailState {
   selectedId: number | null;
   selected: VoicemailRow | null;
   playedByUsers: VoicemailPlay[];
-  playsMessageId: number | null;
   playsLoading: boolean;
   playsError: string | null;
 }

@@ -168,5 +168,4 @@ export const {
   vacancySaveError,
 } = vacancySlice.actions;
 
-export const { actions: vacancyActions, reducer: vacancyReducer } = vacancySlice;
-export default vacancyReducer;
+export default vacancySlice.reducer;

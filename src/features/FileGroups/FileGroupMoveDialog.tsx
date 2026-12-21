@@ -8,48 +8,50 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePrompt } from '@/components/Dialog';
 import { toast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
+import {
+  createFileGroupFolderThunk,
+  fetchFileGroupFoldersThunk,
+} from '@/redux/fileGroups/fileGroupsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { store } from '@/redux/store';
+import type {
+  FileGroupDetail,
+  FileGroupFolderItem,
+  FileGroupSummary,
+  FileGroupTransferMode,
+} from '@/types/features/fileGroups';
 
-import {
-  createFileGroupFolder,
-  type FileGroupDetail,
-  type FileGroupFolderItem,
-  type FileGroupSummary,
-  type FileGroupTransferMode,
-} from './api';
-import {
-  getCachedFileGroupFolders,
-  loadFileGroupFolders,
-  setCachedFileGroupDetail,
-} from './fileGroupCache';
 import {
   buildNewFolderPromptOptions,
   collectDescendantFolderIds,
   eligibleTransferGroups,
   flattenFolderList,
+  hasSiblingFolderDuplicate,
 } from './fileGroupUtils';
 
-type FlatFolderOption = {
-  id: number;
-  name: string;
-  depth: number;
-  disabled: boolean;
-};
+const EMPTY_FOLDERS: FileGroupFolderItem[] = [];
+const EMPTY_GROUPS: FileGroupSummary[] = [];
+const EMPTY_IDS: number[] = [];
 
 type FileGroupMoveDialogProps = {
   isOpen: boolean;
-  mode: FileGroupTransferMode;
-  sourceGroupId: number;
-  currentFolderId: number | null | undefined;
-  groups: readonly FileGroupSummary[];
-  activeDetail: FileGroupDetail;
-  movingFolderIds: readonly number[];
-  hasFiles: boolean;
+  mode: FileGroupTransferMode | 'choose';
+  sourceGroupId?: number;
+  currentFolderId?: number | null;
+  groups?: readonly FileGroupSummary[];
+  activeDetail?: FileGroupDetail | null;
+  movingFolderIds?: readonly number[];
+  /** Фиксированный целевой каталог (для перетаскивания на другой каталог в сайдбаре). */
+  lockedTargetGroup?: FileGroupSummary | null;
+  initialFolderId?: number | null;
+  canMove?: boolean;
   subjectLabel: string;
   onOpenChange: (open: boolean) => void;
   onConfirm: (
     targetGroupId: number,
     targetFolderId: number | null,
     targetGroupName: string,
+    chosenMode: FileGroupTransferMode,
   ) => void | Promise<void>;
 };
 
@@ -58,106 +60,96 @@ export function FileGroupMoveDialog({
   mode,
   sourceGroupId,
   currentFolderId,
-  groups,
-  activeDetail,
-  movingFolderIds,
-  hasFiles: _hasFiles,
+  groups = EMPTY_GROUPS,
+  activeDetail = null,
+  movingFolderIds = EMPTY_IDS,
+  lockedTargetGroup = null,
+  initialFolderId = null,
+  canMove = false,
   subjectLabel,
   onOpenChange,
   onConfirm,
 }: FileGroupMoveDialogProps) {
-  const hasFolders = movingFolderIds.length > 0;
+  const dispatch = useAppDispatch();
+  const promptDialog = usePrompt();
+  const isChooseMode = mode === 'choose';
+
+  const { foldersByGroup, detailsById, foldersLoadingByGroup, foldersErrorByGroup } =
+    useAppSelector((state) => state.fileGroups);
 
   const targets = useMemo(
-    () => eligibleTransferGroups(groups, { mode, hasFolders }),
-    [groups, hasFolders, mode],
+    () => (lockedTargetGroup ? [lockedTargetGroup] : eligibleTransferGroups(groups)),
+    [groups, lockedTargetGroup],
   );
 
   const defaultGroupId = useMemo(() => {
+    if (lockedTargetGroup) return lockedTargetGroup.id;
     if (targets.length === 0) return null;
-    const sourceInTargets = targets.some((group) => group.id === sourceGroupId);
-    if (mode === 'copy') {
+    const sourceInTargets = sourceGroupId != null && targets.some((g) => g.id === sourceGroupId);
+    if (mode === 'copy' && !activeDetail?.group.personal) {
       const personalTarget = targets.find((group) => group.personal);
-      if (!activeDetail.group.personal && personalTarget) {
-        return personalTarget.id;
-      }
-      return sourceInTargets ? sourceGroupId : targets[0].id;
+      if (personalTarget) return personalTarget.id;
     }
-    return sourceInTargets ? sourceGroupId : targets[0].id;
-  }, [activeDetail.group.personal, mode, sourceGroupId, targets]);
+    return sourceInTargets ? sourceGroupId! : targets[0].id;
+  }, [activeDetail?.group.personal, lockedTargetGroup, mode, sourceGroupId, targets]);
 
-  const promptDialog = usePrompt();
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(defaultGroupId);
-  const [syncedForOpen, setSyncedForOpen] = useState(false);
-  const [targetId, setTargetId] = useState<number | null>(null);
-  const [targetFolders, setTargetFolders] = useState<FileGroupFolderItem[]>([]);
-  const [foldersLoading, setFoldersLoading] = useState(false);
-  const [foldersError, setFoldersError] = useState(false);
+  const [pickedGroupId, setPickedGroupId] = useState<number | null>(null);
+  const [pickedFolderId, setPickedFolderId] = useState<number | null | undefined>(undefined);
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
+
+  const selectedGroupId = lockedTargetGroup ? lockedTargetGroup.id : (pickedGroupId ?? defaultGroupId);
+  const targetId = pickedFolderId === undefined ? initialFolderId : pickedFolderId;
 
   useEffect(() => {
     if (!isOpen) {
-      setSyncedForOpen(false);
-      setSelectedGroupId(defaultGroupId);
-      setTargetId(null);
-      setFoldersError(false);
-      return;
+      setPickedGroupId(null);
+      setPickedFolderId(undefined);
+      setCreatingFolder(false);
     }
-    setSelectedGroupId(defaultGroupId);
-    setTargetId(null);
-    setFoldersError(false);
-    setSyncedForOpen(true);
-  }, [defaultGroupId, isOpen]);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !syncedForOpen || selectedGroupId == null) {
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    if (selectedGroupId === sourceGroupId) {
-      setTargetFolders(activeDetail.folders);
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    const cached = getCachedFileGroupFolders(selectedGroupId);
-    if (cached) {
-      setTargetFolders(cached);
-      setFoldersLoading(false);
-      setFoldersError(false);
-      return;
-    }
-    let cancelled = false;
-    setTargetFolders([]);
-    setFoldersLoading(true);
-    setFoldersError(false);
-    void loadFileGroupFolders(selectedGroupId, { force: retryTick > 0 })
-      .then((loadedFolders) => {
-        if (cancelled) return;
-        setTargetFolders(loadedFolders);
-        setFoldersLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setFoldersLoading(false);
-        setFoldersError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeDetail.folders, isOpen, retryTick, selectedGroupId, sourceGroupId, syncedForOpen]);
+    setPickedFolderId(undefined);
+  }, [initialFolderId, lockedTargetGroup?.id]);
+
+  const storedTargetFolders = useMemo(() => {
+    if (selectedGroupId == null) return undefined;
+    if (selectedGroupId === sourceGroupId && activeDetail) return activeDetail.folders;
+    return foldersByGroup[selectedGroupId] ?? detailsById[selectedGroupId]?.folders;
+  }, [activeDetail, detailsById, foldersByGroup, selectedGroupId, sourceGroupId]);
+
+  const isExternalGroup = selectedGroupId != null && selectedGroupId !== sourceGroupId;
+  const foldersLoading =
+    isExternalGroup &&
+    storedTargetFolders === undefined &&
+    Boolean(foldersLoadingByGroup[selectedGroupId]);
+  const foldersError =
+    isExternalGroup &&
+    storedTargetFolders === undefined &&
+    Boolean(foldersErrorByGroup[selectedGroupId]);
+
+  useEffect(() => {
+    if (!isOpen || !isExternalGroup || selectedGroupId == null) return;
+    const fg = store.getState().fileGroups;
+    const cached = fg.foldersByGroup[selectedGroupId] ?? fg.detailsById[selectedGroupId]?.folders;
+    if (cached !== undefined || fg.foldersLoadingByGroup[selectedGroupId]) return;
+
+    void dispatch(fetchFileGroupFoldersThunk(selectedGroupId, { force: true })).catch(
+      () => undefined,
+    );
+  }, [dispatch, isExternalGroup, isOpen, selectedGroupId]);
 
   const selectedGroup = useMemo(
-    () => targets.find((group) => group.id === selectedGroupId) ?? null,
-    [selectedGroupId, targets],
+    () => lockedTargetGroup ?? targets.find((group) => group.id === selectedGroupId) ?? null,
+    [lockedTargetGroup, selectedGroupId, targets],
   );
 
-  const folders = targetFolders;
+  const folders = storedTargetFolders ?? EMPTY_FOLDERS;
 
   const forbiddenFolderIds = useMemo(() => {
-    if (selectedGroupId !== sourceGroupId) return new Set<number>();
+    if (isChooseMode || selectedGroupId !== sourceGroupId || movingFolderIds.length === 0) {
+      return new Set<number>();
+    }
     const blocked = new Set<number>();
     for (const folderId of movingFolderIds) {
       for (const descendant of collectDescendantFolderIds(folders, folderId)) {
@@ -165,9 +157,9 @@ export function FileGroupMoveDialog({
       }
     }
     return blocked;
-  }, [folders, movingFolderIds, selectedGroupId, sourceGroupId]);
+  }, [folders, isChooseMode, movingFolderIds, selectedGroupId, sourceGroupId]);
 
-  const flatFolders = useMemo<FlatFolderOption[]>(
+  const flatFolders = useMemo(
     () =>
       flattenFolderList(folders).map((folder) => ({
         ...folder,
@@ -178,18 +170,11 @@ export function FileGroupMoveDialog({
 
   const handleCreateTargetFolder = useCallback(async () => {
     if (!selectedGroup || !selectedGroup.isOwner || creatingFolder) return;
-    const value = await promptDialog(
-      buildNewFolderPromptOptions(folders, targetId),
-    );
+    const value = await promptDialog(buildNewFolderPromptOptions(folders, targetId));
     const name = value?.trim();
     if (!name) return;
 
-    const duplicate = folders.some(
-      (folder) =>
-        (folder.parentId ?? null) === targetId &&
-        folder.name.trim().toLowerCase() === name.toLowerCase(),
-    );
-    if (duplicate) {
+    if (hasSiblingFolderDuplicate(folders, targetId, name)) {
       toast.error('Папка с таким названием уже есть');
       return;
     }
@@ -197,97 +182,114 @@ export function FileGroupMoveDialog({
     setCreatingFolder(true);
     try {
       const prevIds = new Set(folders.map((folder) => folder.id));
-      const detail = await createFileGroupFolder(selectedGroup.id, name, targetId ?? undefined);
-      setCachedFileGroupDetail(detail);
-      setTargetFolders(detail.folders);
+      const detail = await dispatch(
+        createFileGroupFolderThunk(selectedGroup.id, name, targetId ?? undefined),
+      );
       const created = detail.folders.find(
         (folder) =>
           !prevIds.has(folder.id) &&
           (folder.parentId ?? null) === targetId &&
           folder.name.trim().toLowerCase() === name.toLowerCase(),
       );
-      if (created) {
-        setTargetId(created.id);
-      }
+      if (created) setPickedFolderId(created.id);
       toast.success('Папка создана');
     } catch {
       // apiFetch показывает причину
     } finally {
       setCreatingFolder(false);
     }
-  }, [creatingFolder, folders, promptDialog, selectedGroup, targetId]);
+  }, [creatingFolder, dispatch, folders, promptDialog, selectedGroup, targetId]);
 
   const isSameSourceNoOpCheck =
-    mode === 'move' &&
-    selectedGroupId === sourceGroupId &&
-    movingFolderIds.length === 0 &&
-    currentFolderId !== undefined;
-
+    mode === 'move' && selectedGroupId === sourceGroupId && currentFolderId !== undefined;
   const rootDisabled = isSameSourceNoOpCheck && currentFolderId === null;
+  const actionsDisabled =
+    foldersLoading || foldersError || creatingFolder || selectedGroup == null;
   const isConfirmDisabled =
-    foldersLoading ||
-    foldersError ||
-    creatingFolder ||
+    actionsDisabled ||
     targets.length === 0 ||
-    selectedGroup == null ||
     (isSameSourceNoOpCheck && targetId === currentFolderId);
 
+  const submit = (chosenMode: FileGroupTransferMode) => {
+    if (!selectedGroup) return;
+    onOpenChange(false);
+    void onConfirm(selectedGroup.id, targetId, selectedGroup.name, chosenMode);
+  };
+
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+    <Modal.Backdrop
+      isOpen={isOpen && (!isChooseMode || lockedTargetGroup !== null)}
+      onOpenChange={onOpenChange}
+    >
       <Modal.Container placement="center">
         <Modal.Dialog className="max-w-md">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>
-              {mode === 'copy' ? `Копировать ${subjectLabel}` : `Переместить ${subjectLabel}`}
+              {isChooseMode
+                ? canMove
+                  ? `Перенос в «${selectedGroup?.name ?? ''}»`
+                  : `Копирование в «${selectedGroup?.name ?? ''}»`
+                : mode === 'copy'
+                  ? `Копировать ${subjectLabel}`
+                  : `Переместить ${subjectLabel}`}
             </Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-3">
-            {targets.length === 0 ? (
+            {isChooseMode ? (
+              <p className="text-muted text-sm">
+                {canMove ? `Что сделать с ${subjectLabel}?` : `Куда скопировать ${subjectLabel}?`}
+              </p>
+            ) : null}
+
+            {!isChooseMode && targets.length === 0 ? (
               <p className="text-muted text-sm">Нет доступных каталогов для переноса.</p>
             ) : (
               <>
-                <Select
-                  aria-label="Каталог"
-                  className="w-full"
-                  value={selectedGroupId != null ? String(selectedGroupId) : null}
-                  onChange={(next: Key | null) => {
-                    if (next == null) return;
-                    const nextId = Number(next);
-                    if (!Number.isFinite(nextId) || nextId === selectedGroupId) return;
-                    setSelectedGroupId(nextId);
-                    setTargetId(null);
-                    setFoldersError(false);
-                  }}
-                >
-                  <Label>Каталог</Label>
-                  <Select.Trigger>
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      {targets.map((group) => (
-                        <ListBox.Item key={group.id} id={String(group.id)} textValue={group.name}>
-                          <span className="inline-flex min-w-0 items-center gap-2">
-                            {group.personal ? (
-                              <Lock className="text-accent size-3.5 shrink-0" />
-                            ) : (
-                              <Folder className="text-muted size-3.5 shrink-0" />
-                            )}
-                            <span className="truncate">{group.name}</span>
-                          </span>
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select>
+                {!isChooseMode ? (
+                  <Select
+                    aria-label="Каталог"
+                    className="w-full"
+                    value={selectedGroupId != null ? String(selectedGroupId) : null}
+                    onChange={(next: Key | null) => {
+                      if (next == null) return;
+                      const nextId = Number(next);
+                      if (!Number.isFinite(nextId) || nextId === selectedGroupId) return;
+                      setPickedGroupId(nextId);
+                      setPickedFolderId(null);
+                    }}
+                  >
+                    <Label>Каталог</Label>
+                    <Select.Trigger>
+                      <Select.Value />
+                      <Select.Indicator />
+                    </Select.Trigger>
+                    <Select.Popover>
+                      <ListBox>
+                        {targets.map((group) => (
+                          <ListBox.Item key={group.id} id={String(group.id)} textValue={group.name}>
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                              {group.personal ? (
+                                <Lock className="text-accent size-3.5 shrink-0" />
+                              ) : (
+                                <Folder className="text-muted size-3.5 shrink-0" />
+                              )}
+                              <span className="truncate">{group.name}</span>
+                            </span>
+                            <ListBox.ItemIndicator />
+                          </ListBox.Item>
+                        ))}
+                      </ListBox>
+                    </Select.Popover>
+                  </Select>
+                ) : null}
 
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-muted text-xs">
-                    Папка в каталоге «{selectedGroup?.name ?? ''}»
-                  </p>
+                  <span className="text-muted text-xs">
+                    {isChooseMode
+                      ? 'Папка назначения'
+                      : `Папка в каталоге «${selectedGroup?.name ?? ''}»`}
+                  </span>
                   {selectedGroup?.isOwner ? (
                     <Button
                       className="h-7 px-2 text-xs"
@@ -303,7 +305,12 @@ export function FileGroupMoveDialog({
                   ) : null}
                 </div>
 
-                <div className="border-border max-h-72 overflow-y-auto rounded-xl border p-1.5">
+                <div
+                  className={cn(
+                    'border-border overflow-y-auto rounded-xl border p-1.5',
+                    isChooseMode ? 'max-h-64' : 'max-h-72',
+                  )}
+                >
                   {foldersLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Spinner color="accent" size="sm" />
@@ -315,9 +322,11 @@ export function FileGroupMoveDialog({
                         size="sm"
                         variant="secondary"
                         onPress={() => {
-                          setFoldersError(false);
-                          setFoldersLoading(true);
-                          setRetryTick((n) => n + 1);
+                          if (selectedGroupId != null) {
+                            void dispatch(
+                              fetchFileGroupFoldersThunk(selectedGroupId, { force: true }),
+                            ).catch(() => undefined);
+                          }
                         }}
                       >
                         Повторить
@@ -328,22 +337,22 @@ export function FileGroupMoveDialog({
                       <button
                         className={cn(
                           'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
-                          targetId === null
+                          targetId === null && !rootDisabled
                             ? 'bg-accent/12 text-accent font-medium'
                             : 'hover:bg-surface-secondary text-foreground',
                           rootDisabled && 'cursor-not-allowed opacity-45 hover:bg-transparent',
                         )}
                         disabled={rootDisabled}
                         type="button"
-                        onClick={() => setTargetId(null)}
+                        onClick={() => setPickedFolderId(null)}
                       >
                         <House className="size-4 shrink-0" />
                         <span className="truncate">{selectedGroup?.name ?? ''} (корень)</span>
                       </button>
                       {flatFolders.map((folder) => {
-                        const isSelected = targetId === folder.id;
                         const isSameCurrent = isSameSourceNoOpCheck && folder.id === currentFolderId;
                         const disabled = folder.disabled || isSameCurrent;
+                        const isSelected = targetId === folder.id && !disabled;
                         return (
                           <button
                             key={folder.id}
@@ -357,7 +366,7 @@ export function FileGroupMoveDialog({
                             disabled={disabled}
                             style={{ paddingLeft: `${0.625 + (folder.depth + 1) * 1}rem` }}
                             type="button"
-                            onClick={() => setTargetId(folder.id)}
+                            onClick={() => setPickedFolderId(folder.id)}
                           >
                             <Folder className="text-accent size-4 shrink-0" />
                             <span className="min-w-0 truncate">{folder.name}</span>
@@ -371,20 +380,40 @@ export function FileGroupMoveDialog({
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onPress={() => onOpenChange(false)}>
+            <Button
+              variant={isChooseMode ? 'tertiary' : 'secondary'}
+              onPress={() => onOpenChange(false)}
+            >
               Отмена
             </Button>
-            <Button
-              isDisabled={isConfirmDisabled}
-              variant="primary"
-              onPress={() => {
-                if (!selectedGroup || isConfirmDisabled) return;
-                onOpenChange(false);
-                void onConfirm(selectedGroup.id, targetId, selectedGroup.name);
-              }}
-            >
-              {mode === 'copy' ? 'Копировать сюда' : 'Переместить сюда'}
-            </Button>
+            {isChooseMode ? (
+              <>
+                <Button
+                  isDisabled={actionsDisabled}
+                  variant={canMove ? 'secondary' : 'primary'}
+                  onPress={() => !actionsDisabled && submit('copy')}
+                >
+                  Скопировать
+                </Button>
+                {canMove ? (
+                  <Button
+                    isDisabled={actionsDisabled}
+                    variant="primary"
+                    onPress={() => !actionsDisabled && submit('move')}
+                  >
+                    Переместить
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <Button
+                isDisabled={isConfirmDisabled}
+                variant="primary"
+                onPress={() => !isConfirmDisabled && submit(mode)}
+              >
+                {mode === 'copy' ? 'Копировать сюда' : 'Переместить сюда'}
+              </Button>
+            )}
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

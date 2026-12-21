@@ -24,7 +24,3 @@ export function compareDates(
   const timeB = b ? new Date(b).getTime() : 0;
   return (Number.isNaN(timeA) ? 0 : timeA) - (Number.isNaN(timeB) ? 0 : timeB);
 }
-
-export function compareBooleans(a: boolean, b: boolean): number {
-  return Number(a) - Number(b);
-}

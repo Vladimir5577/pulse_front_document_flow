@@ -28,6 +28,7 @@ type ChatCommentBubbleProps = {
   /** Файлы ещё летят на сервер (пузырь-черновик). */
   isPending?: boolean;
   onShowReaders?: () => void;
+  onAttachmentPreview?: (attachmentId: number) => void;
   onSave: (commentId: number, body: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
 };
@@ -39,6 +40,7 @@ export function CommentBubble({
   canEdit,
   isPending = false,
   onShowReaders,
+  onAttachmentPreview,
   onSave,
   onDelete,
 }: ChatCommentBubbleProps) {
@@ -208,8 +210,11 @@ export function CommentBubble({
                 key={attachment.id}
                 activeButtons={COMMENT_VIEW_BUTTONS}
                 attachment={attachment}
-                path={kanbanAttachmentsPath(cardId, comment.id)}
                 isPending={isPending}
+                path={kanbanAttachmentsPath(cardId, comment.id)}
+                onPreview={
+                  onAttachmentPreview ? () => onAttachmentPreview(attachment.id) : undefined
+                }
               />
             ))}
           </div>

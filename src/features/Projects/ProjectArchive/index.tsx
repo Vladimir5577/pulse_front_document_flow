@@ -294,7 +294,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
           ) : null}
 
           {loading && cards.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="flex min-h-48 flex-1 items-center justify-center">
               <Spinner size="lg" color="accent" />
             </div>
           ) : cards.length === 0 ? (

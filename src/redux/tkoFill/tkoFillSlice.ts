@@ -1,10 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { AnalyticsTkoWeekPolygonsApiResponse } from '@/types/features/analyticsTko';
 import type {
   TkoDayReportResponse,
   TkoFillState,
-  TkoPeriodViewResponse,
+  TkoMachineryVehicleItem,
 } from '@/types/features/tkoFill';
 
 const initialState: TkoFillState = {
@@ -13,14 +12,10 @@ const initialState: TkoFillState = {
   fillError: null,
   fillSaving: false,
 
-  viewDayData: null,
-  viewPeriodData: null,
-  viewLoading: false,
-  viewError: null,
-
-  summaryData: null,
-  summaryLoading: false,
-  summaryError: null,
+  machineryVehicles: [],
+  machineryVehiclesLoading: false,
+  machineryVehiclesError: null,
+  machineryVehicleSaving: false,
 };
 
 const tkoFillSlice = createSlice({
@@ -46,34 +41,23 @@ const tkoFillSlice = createSlice({
       state.fillSaving = false;
     },
 
-    viewFetch(state) {
-      state.viewLoading = true;
-      state.viewError = null;
+    machineryVehiclesFetch(state) {
+      state.machineryVehiclesLoading = true;
+      state.machineryVehiclesError = null;
     },
-    viewDayFetched(state, action: PayloadAction<TkoDayReportResponse>) {
-      state.viewLoading = false;
-      state.viewDayData = action.payload;
+    machineryVehiclesFetched(state, action: PayloadAction<TkoMachineryVehicleItem[]>) {
+      state.machineryVehiclesLoading = false;
+      state.machineryVehicles = action.payload;
     },
-    viewPeriodFetched(state, action: PayloadAction<TkoPeriodViewResponse>) {
-      state.viewLoading = false;
-      state.viewPeriodData = action.payload;
+    machineryVehiclesFetchError(state, action: PayloadAction<string>) {
+      state.machineryVehiclesLoading = false;
+      state.machineryVehiclesError = action.payload;
     },
-    viewFetchError(state, action: PayloadAction<string>) {
-      state.viewLoading = false;
-      state.viewError = action.payload;
+    machineryVehicleSaveStart(state) {
+      state.machineryVehicleSaving = true;
     },
-
-    summaryFetch(state) {
-      state.summaryLoading = true;
-      state.summaryError = null;
-    },
-    summaryFetched(state, action: PayloadAction<AnalyticsTkoWeekPolygonsApiResponse>) {
-      state.summaryLoading = false;
-      state.summaryData = action.payload;
-    },
-    summaryFetchError(state, action: PayloadAction<string>) {
-      state.summaryLoading = false;
-      state.summaryError = action.payload;
+    machineryVehicleSaveEnd(state) {
+      state.machineryVehicleSaving = false;
     },
   },
 });
@@ -84,13 +68,11 @@ export const {
   fillFetchError,
   fillSaveStart,
   fillSaveEnd,
-  viewFetch,
-  viewDayFetched,
-  viewPeriodFetched,
-  viewFetchError,
-  summaryFetch,
-  summaryFetched,
-  summaryFetchError,
+  machineryVehiclesFetch,
+  machineryVehiclesFetched,
+  machineryVehiclesFetchError,
+  machineryVehicleSaveStart,
+  machineryVehicleSaveEnd,
 } = tkoFillSlice.actions;
 
 export default tkoFillSlice.reducer;

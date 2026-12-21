@@ -8,8 +8,6 @@ export type DocumentCreateDraft = {
   title: string;
   description: string;
   organizationId: string;
-  senderOrganizationLabel: string;
-  selectedOrgKey: string | null;
   dueDate: string;
   executors: DocumentUserBriefDto[];
   recipients: DocumentUserBriefDto[];
