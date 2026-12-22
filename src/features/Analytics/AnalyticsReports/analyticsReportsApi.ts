@@ -14,11 +14,18 @@ import type {
   AnalyticsReportsListApiResponse,
   AnalyticsReportTemplateApiResponse,
   AnalyticsReportUpdateApiResponse,
+  BuhReportGenerateResponse,
+  BuhReportPreviewResponse,
 } from '@/types/features/analyticsReports';
 
 const BASE = '/spa/api/analytics/reports';
+const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
 
-function reportRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+function requestWithBase<T>(
+  base: string,
+  path: string,
+  init?: { method?: string; body?: unknown },
+): Promise<T> {
   const accessToken = store.getState().auth.accessToken;
   const headers: Record<string, string> = {};
   if (accessToken) {
@@ -28,12 +35,16 @@ function reportRequest<T>(path: string, init?: { method?: string; body?: unknown
     headers['Content-Type'] = 'application/json';
   }
 
-  return apiFetch<T>(`${BASE}${path}`, {
+  return apiFetch<T>(`${base}${path}`, {
     method: init?.method ?? 'GET',
     credentials: 'include',
     headers,
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
+}
+
+function reportRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  return requestWithBase<T>(BASE, path, init);
 }
 
 export function formatReportApiError(error: unknown, fallback: string): string {
@@ -122,4 +133,35 @@ export function deleteAnalyticsReportApi(id: number): Promise<AnalyticsReportDel
 
 export function exportAnalyticsReportExcel(id: number): Promise<void> {
   return downloadAuthedFile(`${BASE}/${id}/export-excel`, `report_${id}.xlsx`);
+}
+
+export function previewBuhReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: string[];
+  creditAccounts: string[];
+  salaryAccounts: string[];
+  taxesAccounts: string[];
+  cashAccounts: string[];
+}): Promise<BuhReportPreviewResponse> {
+  return requestWithBase<BuhReportPreviewResponse>(BUH_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateBuhReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: string[];
+  creditAccounts: string[];
+  salaryAccounts: string[];
+  taxesAccounts: string[];
+  cashAccounts: string[];
+  confirm: boolean;
+}): Promise<BuhReportGenerateResponse> {
+  return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
 }

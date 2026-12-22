@@ -34,6 +34,7 @@ import {
   EMPTY_ANALYTICS_REPORT_FILTERS,
   useAnalyticsReportsPageUrl,
 } from './hooks/useAnalyticsReportsPageUrl';
+import { BuhReportModal } from './BuhReportModal';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
 
@@ -99,6 +100,9 @@ export default function AnalyticsReports() {
   const router = useRouter();
   const confirm = useConfirm();
   const [boardModalOpen, setBoardModalOpen] = useState(false);
+  const [buhModalOpen, setBuhModalOpen] = useState(false);
+  const user = useAppSelector((state) => state.auth.user);
+  const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
 
   const {
     items,
@@ -337,15 +341,28 @@ export default function AnalyticsReports() {
             <Widget.Description>Всего отчётов: {pagination.total_items}</Widget.Description>
           </div>
 
-          <Button
-            type="button"
-            variant="primary"
-            onPress={() => setBoardModalOpen(true)}
-            className="shrink-0"
-          >
-            <Plus className="size-4" />
-            Новый отчёт
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onPress={() => setBuhModalOpen(true)}
+                className="shrink-0"
+              >
+                <Plus className="size-4" />
+                Новый отчет Бухгалтерии
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="primary"
+              onPress={() => setBoardModalOpen(true)}
+              className="shrink-0"
+            >
+              <Plus className="size-4" />
+              Новый отчёт
+            </Button>
+          </div>
         </Widget.Header>
 
         <div className="mb-4 flex flex-wrap items-end gap-3 px-1">
@@ -410,6 +427,21 @@ export default function AnalyticsReports() {
       </Widget>
 
       <SelectBoardModal isOpen={boardModalOpen} onOpenChange={setBoardModalOpen} />
+      {isAdmin ? (
+        <BuhReportModal
+          isOpen={buhModalOpen}
+          onOpenChange={setBuhModalOpen}
+          onGenerated={() => {
+            void dispatch(
+              fetchAnalyticsReportsList({
+                page: pageFromUrl,
+                pageSize,
+                filters: { boardId: boardIdFromUrl, status: statusFromUrl },
+              }),
+            );
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -67,6 +67,36 @@ export default function AnalyticsFinance() {
             isHoverEffect={true}
           />
         </Link>
+        <Link href={'/analytics-finance/salary'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Начисленная Зарплата"
+            value={kpi?.salary.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.salary.kpiTrend ?? []}
+            sparkColor="accent"
+            status="Норма"
+            statusTone="success"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/taxes'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Начисленные налоги"
+            value={kpi?.taxes.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.taxes.kpiTrend ?? []}
+            sparkColor="accent"
+            status="Норма"
+            statusTone="success"
+            isHoverEffect={true}
+          />
+        </Link>
       </div>
 
       <div className="flex flex-col gap-4 pt-5 pb-10">

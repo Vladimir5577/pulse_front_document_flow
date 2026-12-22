@@ -180,3 +180,77 @@ export interface AnalyticsReportsState {
   availableBoardsError: string | null;
   actionBusyIds: Record<number, boolean>;
 }
+
+export interface BuhReportPreviewAccount {
+  code: string;
+  name: string;
+  hasChildren: boolean;
+}
+
+export interface BuhReportPreviewRow {
+  metricKey: string;
+  label: string;
+  byAccount: Record<string, number>;
+  total: number;
+}
+
+export interface BuhReportExistingReport {
+  id: number;
+  status: AnalyticsReportStatus;
+  statusLabel: string;
+  periodLabel: string;
+}
+
+export interface BuhReportPreviewBranch {
+  slug: string;
+  label: string;
+}
+
+export interface BuhReportPreviewSection {
+  rows: BuhReportPreviewRow[];
+  accountTotals: Record<string, number>;
+  grandTotal: number;
+}
+
+export interface BuhReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  snapshotDate: string;
+  debit: BuhReportPreviewSection;
+  credit: BuhReportPreviewSection;
+  salary: BuhReportPreviewSection;
+  taxes: BuhReportPreviewSection;
+  cash: BuhReportPreviewSection;
+  warnings: string[];
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface BuhReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: BuhReportPreviewAccount[];
+  creditAccounts: BuhReportPreviewAccount[];
+  salaryAccounts: BuhReportPreviewAccount[];
+  taxesAccounts: BuhReportPreviewAccount[];
+  cashAccounts: BuhReportPreviewAccount[];
+  branches: BuhReportPreviewBranch[];
+  weeks: BuhReportPreviewWeek[];
+  warnings: string[];
+}
+
+export interface BuhReportGeneratedItem {
+  id: number;
+  status: AnalyticsReportStatus;
+  overwritten: boolean;
+  periodLabel: string;
+}
+
+export interface BuhReportGenerateResponse {
+  createdCount: number;
+  overwrittenCount: number;
+  reports: BuhReportGeneratedItem[];
+}

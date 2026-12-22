@@ -16,12 +16,6 @@ export default function AnalyticsLeftovers() {
         unit="₽"
         compareChildMetricsEpsilon={10}
       />
-      <AnalyticsUniversalChart
-        periods={periods}
-        metricKey="finance_cash_branches"
-        unit="₽"
-        compareChildMetricsEpsilon={10}
-      />
       {actualDate ? (
         <div className="mt-4 text-xs text-muted">Актуальность данных: {actualDate}</div>
       ) : null}
