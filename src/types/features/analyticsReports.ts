@@ -281,3 +281,50 @@ export interface ClientsDepartmentReportPreviewResponse {
 }
 
 export type ClientsDepartmentReportGenerateResponse = BuhReportGenerateResponse;
+
+export type CitizenAppealsReportSectionKey =
+  | 'publicRequests'
+  | 'voicemail'
+  | 'voicemailUnprocessed';
+
+export interface CitizenAppealsReportPreviewBranch {
+  slug: string;
+  label: string;
+  publicRequestNote: string | null;
+  voicemailNote: string;
+}
+
+export interface CitizenAppealsReportBreakdownItem {
+  label: string;
+  count: number;
+}
+
+export interface CitizenAppealsReportPreviewSection {
+  total: number;
+  byBranch: Record<string, number>;
+  breakdown: Record<string, CitizenAppealsReportBreakdownItem[]>;
+}
+
+export interface CitizenAppealsReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  publicRequests: CitizenAppealsReportPreviewSection | null;
+  voicemail: CitizenAppealsReportPreviewSection | null;
+  voicemailUnprocessed: CitizenAppealsReportPreviewSection | null;
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface CitizenAppealsReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+  branches: CitizenAppealsReportPreviewBranch[];
+  weeks: CitizenAppealsReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type CitizenAppealsReportGenerateResponse = BuhReportGenerateResponse;

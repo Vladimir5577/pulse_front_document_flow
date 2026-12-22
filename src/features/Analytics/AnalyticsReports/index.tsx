@@ -35,6 +35,7 @@ import {
   useAnalyticsReportsPageUrl,
 } from './hooks/useAnalyticsReportsPageUrl';
 import { BuhReportModal } from './BuhReportModal';
+import { CitizenAppealsReportModal } from './CitizenAppealsReportModal';
 import { ClientsDepartmentReportModal } from './ClientsDepartmentReportModal';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
@@ -103,6 +104,7 @@ export default function AnalyticsReports() {
   const [boardModalOpen, setBoardModalOpen] = useState(false);
   const [buhModalOpen, setBuhModalOpen] = useState(false);
   const [clientsDeptModalOpen, setClientsDeptModalOpen] = useState(false);
+  const [citizenAppealsModalOpen, setCitizenAppealsModalOpen] = useState(false);
   const user = useAppSelector((state) => state.auth.user);
   const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
 
@@ -359,6 +361,15 @@ export default function AnalyticsReports() {
                 <Button
                   type="button"
                   variant="secondary"
+                  onPress={() => setCitizenAppealsModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  Новый отчёт Обращений
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
                   onPress={() => setClientsDeptModalOpen(true)}
                   className="shrink-0"
                 >
@@ -452,6 +463,11 @@ export default function AnalyticsReports() {
       <SelectBoardModal isOpen={boardModalOpen} onOpenChange={setBoardModalOpen} />
       {isAdmin ? (
         <>
+          <CitizenAppealsReportModal
+            isOpen={citizenAppealsModalOpen}
+            onOpenChange={setCitizenAppealsModalOpen}
+            onGenerated={reloadReportsList}
+          />
           <ClientsDepartmentReportModal
             isOpen={clientsDeptModalOpen}
             onOpenChange={setClientsDeptModalOpen}

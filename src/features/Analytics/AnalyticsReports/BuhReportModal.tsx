@@ -17,13 +17,17 @@ import {
   generateBuhReport,
   previewBuhReport,
 } from './analyticsReportsApi';
+import {
+  getTodayMoscowDate,
+  MAX_REPORT_WEEKS,
+  validateWeeklyDateRange,
+} from './reportModalUtils';
 
 const DEFAULT_DEBIT_ACCOUNTS_INPUT = '62.01, 60.02';
 const DEFAULT_CREDIT_ACCOUNTS_INPUT = '60.01, 62.02';
 const DEFAULT_SALARY_ACCOUNTS_INPUT = '70';
 const DEFAULT_TAXES_ACCOUNTS_INPUT = '68.01, 68.02, 68.04.1, 68.06, 68.07, 68.08, 68.10';
 const DEFAULT_CASH_ACCOUNTS_INPUT = '51';
-const MAX_WEEKS = 52;
 
 const amountFormatter = new Intl.NumberFormat('ru-RU', {
   minimumFractionDigits: 2,
@@ -32,15 +36,6 @@ const amountFormatter = new Intl.NumberFormat('ru-RU', {
 
 function formatAmount(value: number): string {
   return amountFormatter.format(value).replace(/[\u00A0\u202F]/g, ' ');
-}
-
-function getTodayMoscowDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Moscow',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
 }
 
 function parseAccountsInput(raw: string): string[] {
@@ -55,20 +50,6 @@ function parseAccountsInput(raw: string): string[] {
   }
 
   return result;
-}
-
-function getIsoWeekMondayUtcMs(dateStr: string): number {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y!, m! - 1, d!));
-  const day = dt.getUTCDay() || 7;
-  dt.setUTCDate(dt.getUTCDate() - day + 1);
-  return dt.getTime();
-}
-
-function countIntersectingWeeks(dateFrom: string, dateTo: string): number {
-  const startMs = getIsoWeekMondayUtcMs(dateFrom);
-  const endMs = getIsoWeekMondayUtcMs(dateTo);
-  return Math.round((endMs - startMs) / (7 * 86400 * 1000)) + 1;
 }
 
 interface SectionBreakdownTableProps {
@@ -217,18 +198,9 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
   };
 
   const handleLoadPreview = async () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
-      setError('Укажите корректные начальную и конечную даты.');
-      return;
-    }
-
-    if (dateTo < dateFrom) {
-      setError('Конечная дата не может быть раньше начальной.');
-      return;
-    }
-
-    if (countIntersectingWeeks(dateFrom, dateTo) > MAX_WEEKS) {
-      setError(`Слишком большой диапазон (максимум ${MAX_WEEKS} недели за один запрос).`);
+    const dateError = validateWeeklyDateRange(dateFrom, dateTo);
+    if (dateError) {
+      setError(dateError);
       return;
     }
 
@@ -356,7 +328,7 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
               <code>turnover_kt</code>
               ) — начислено за всю неделю Пн–Вс (без субсчетов, максимум
               {' '}
-              {MAX_WEEKS}
+              {MAX_REPORT_WEEKS}
               {' '}
               недели).
             </p>

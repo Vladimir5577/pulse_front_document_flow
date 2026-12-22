@@ -12,37 +12,12 @@ import {
   generateClientsDepartmentReport,
   previewClientsDepartmentReport,
 } from './analyticsReportsApi';
-
-const MAX_WEEKS = 52;
-
-const countFormatter = new Intl.NumberFormat('ru-RU');
-
-function formatCount(value: number): string {
-  return countFormatter.format(value).replace(/[\u00A0\u202F]/g, ' ');
-}
-
-function getTodayMoscowDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Moscow',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
-
-function getIsoWeekMondayUtcMs(dateStr: string): number {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y!, m! - 1, d!));
-  const day = dt.getUTCDay() || 7;
-  dt.setUTCDate(dt.getUTCDate() - day + 1);
-  return dt.getTime();
-}
-
-function countIntersectingWeeks(dateFrom: string, dateTo: string): number {
-  const startMs = getIsoWeekMondayUtcMs(dateFrom);
-  const endMs = getIsoWeekMondayUtcMs(dateTo);
-  return Math.round((endMs - startMs) / (7 * 86400 * 1000)) + 1;
-}
+import {
+  formatReportCount as formatCount,
+  getTodayMoscowDate,
+  MAX_REPORT_WEEKS,
+  validateWeeklyDateRange,
+} from './reportModalUtils';
 
 interface ClientsDepartmentReportModalProps {
   isOpen: boolean;
@@ -86,23 +61,9 @@ export function ClientsDepartmentReportModal({
   };
 
   const handleLoadPreview = async () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
-      setError('Укажите корректные начальную и конечную даты.');
-      return;
-    }
-
-    if (dateTo < dateFrom) {
-      setError('Конечная дата не может быть раньше начальной.');
-      return;
-    }
-
-    if (getIsoWeekMondayUtcMs(dateTo) > getIsoWeekMondayUtcMs(getTodayMoscowDate())) {
-      setError('Нельзя формировать отчёт за будущую неделю.');
-      return;
-    }
-
-    if (countIntersectingWeeks(dateFrom, dateTo) > MAX_WEEKS) {
-      setError(`Слишком большой диапазон (максимум ${MAX_WEEKS} недели за один запрос).`);
+    const dateError = validateWeeklyDateRange(dateFrom, dateTo, { disallowFutureWeeks: true });
+    if (dateError) {
+      setError(dateError);
       return;
     }
 
@@ -180,7 +141,7 @@ export function ClientsDepartmentReportModal({
               Количество заявок на договор из don_snab за каждую ISO-неделю Пн–Вс (Europe/Moscow) с
               разбивкой по филиалам (максимум
               {' '}
-              {MAX_WEEKS}
+              {MAX_REPORT_WEEKS}
               {' '}
               недели).
             </p>

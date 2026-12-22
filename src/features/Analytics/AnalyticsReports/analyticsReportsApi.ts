@@ -16,6 +16,9 @@ import type {
   AnalyticsReportUpdateApiResponse,
   BuhReportGenerateResponse,
   BuhReportPreviewResponse,
+  CitizenAppealsReportGenerateResponse,
+  CitizenAppealsReportPreviewResponse,
+  CitizenAppealsReportSectionKey,
   ClientsDepartmentReportGenerateResponse,
   ClientsDepartmentReportPreviewResponse,
 } from '@/types/features/analyticsReports';
@@ -23,6 +26,7 @@ import type {
 const BASE = '/spa/api/analytics/reports';
 const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
 const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
+const CITIZEN_APPEALS_BASE = '/spa/api/analytics/admin/citizen-appeals-reports';
 
 function requestWithBase<T>(
   base: string,
@@ -53,7 +57,16 @@ function reportRequest<T>(path: string, init?: { method?: string; body?: unknown
 export function formatReportApiError(error: unknown, fallback: string): string {
   if (isApiError(error)) {
     const translated = error.message ? i18n(error.message) : '';
-    return translated || fallback;
+    if (translated) {
+      return translated;
+    }
+    if (error.status === 500) {
+      return `${fallback} (HTTP 500 — проверьте бэкенд Symfony и БД)`;
+    }
+    if (error.status === 502 || error.status === 503 || error.status === 504) {
+      return `${fallback} (HTTP ${error.status} — недоступен бэкенд или прокси)`;
+    }
+    return error.status ? `${fallback} (HTTP ${error.status})` : fallback;
   }
   if (error instanceof Error && error.message) {
     return i18n(error.message);
@@ -185,6 +198,29 @@ export function generateClientsDepartmentReport(payload: {
   confirm: boolean;
 }): Promise<ClientsDepartmentReportGenerateResponse> {
   return requestWithBase<ClientsDepartmentReportGenerateResponse>(CLIENTS_DEPARTMENT_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewCitizenAppealsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+}): Promise<CitizenAppealsReportPreviewResponse> {
+  return requestWithBase<CitizenAppealsReportPreviewResponse>(CITIZEN_APPEALS_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateCitizenAppealsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+  confirm: boolean;
+}): Promise<CitizenAppealsReportGenerateResponse> {
+  return requestWithBase<CitizenAppealsReportGenerateResponse>(CITIZEN_APPEALS_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });

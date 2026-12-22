@@ -63,92 +63,60 @@ const kpiIcon = {
   iconColor: 'accent' as const,
 };
 
+const APPEALS_KPI_CARDS = [
+  {
+    href: '/analytics-appeals/appeals',
+    title: 'Обращения',
+    metricKey: CitizenAppealsRootMetricKey.AppealsTotal,
+  },
+  {
+    href: '/analytics-appeals/voicemail',
+    title: 'Голосовые',
+    metricKey: CitizenAppealsRootMetricKey.VoicemailTotal,
+  },
+  {
+    href: '/analytics-appeals/voicemail-unprocessed',
+    title: 'Необработанные голосовые',
+    metricKey: CitizenAppealsRootMetricKey.VoicemailUnprocessedTotal,
+  },
+] as const;
+
 export default function AnalyticsPage() {
   const { dashboardData } = useAppSelector((state) => state.analyticsAppeals);
 
   const weeks = dashboardData?.weeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
 
-  const callsSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.CallsTotal);
-  const appealsSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.AppealsTotal);
-  const complaintSeries = extractRootMetricTrend(weeks, CitizenAppealsRootMetricKey.ComplaintTotal);
-
-  const lastWeekCalls = lastWeek
-    ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.CallsTotal)
-    : null;
-  const lastWeekAppeals = lastWeek
-    ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.AppealsTotal)
-    : null;
-  const lastWeekComplaint = lastWeek
-    ? rootMetricValue(lastWeek.reports, CitizenAppealsRootMetricKey.ComplaintTotal)
-    : null;
-
-  const complaintUnit = lastWeek
-    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.ComplaintTotal)
-    : '';
-  const callsUnit = lastWeek
-    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.CallsTotal)
-    : '';
-  const appealsUnit = lastWeek
-    ? rootMetricUnit(lastWeek.reports, CitizenAppealsRootMetricKey.AppealsTotal)
-    : '';
-
-  const callsDelta = callsSeries.length ? periodOverPeriodDeltaPct(callsSeries) : null;
-  const appealsDelta = appealsSeries.length ? periodOverPeriodDeltaPct(appealsSeries) : null;
-  const complaintDelta = complaintSeries.length ? periodOverPeriodDeltaPct(complaintSeries) : null;
-
   return (
     <>
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href="/analytics-appeals/complaints" className="block">
-          <KpiCard
-            {...kpiIcon}
-            title="Жалобы"
-            value={lastWeekComplaint ?? ''}
-            unit={complaintUnit}
-            delta={complaintDelta?.pct}
-            deltaDir={complaintDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(complaintSeries)}
-            sparkColor="accent"
-            deltaColor={complaintDelta?.dir === 'up' ? 'danger' : 'success'}
-            isHoverEffect
-            dataNotActual
-          />
-        </Link>
-        <Link href="/analytics-appeals/calls" className="block">
-          <KpiCard
-            {...kpiIcon}
-            title="Звонки"
-            value={lastWeekCalls ?? ''}
-            unit={callsUnit}
-            delta={callsDelta?.pct}
-            deltaDir={callsDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(callsSeries)}
-            sparkColor="accent"
-            deltaColor={callsDelta?.dir === 'up' ? 'danger' : 'success'}
-            isHoverEffect
-          />
-        </Link>
-        <Link href="/analytics-appeals/appeals" className="block">
-          <KpiCard
-            {...kpiIcon}
-            title="Обращения"
-            value={lastWeekAppeals ?? ''}
-            unit={appealsUnit}
-            delta={appealsDelta?.pct}
-            deltaDir={appealsDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(appealsSeries)}
-            sparkColor="accent"
-            deltaColor={appealsDelta?.dir === 'up' ? 'danger' : 'success'}
-            isHoverEffect
-          />
-        </Link>
+        {APPEALS_KPI_CARDS.map(({ href, title, metricKey }) => {
+          const series = extractRootMetricTrend(weeks, metricKey);
+          const lastValue = lastWeek ? rootMetricValue(lastWeek.reports, metricKey) : null;
+          const unit = lastWeek ? rootMetricUnit(lastWeek.reports, metricKey) : '';
+          const delta = series.length ? periodOverPeriodDeltaPct(series) : null;
+
+          return (
+            <Link key={href} href={href} className="block">
+              <KpiCard
+                {...kpiIcon}
+                title={title}
+                value={lastValue ?? ''}
+                unit={unit}
+                delta={delta?.pct}
+                deltaDir={delta?.dir}
+                deltaSuffix="к прошлой неделе"
+                spark={sparkSafe(series)}
+                sparkColor="accent"
+                deltaColor={delta?.dir === 'up' ? 'danger' : 'success'}
+                isHoverEffect
+              />
+            </Link>
+          );
+        })}
       </div>
       <div className="flex flex-col gap-4 pt-5 pb-10">
-        <AppealsFullTable/>
+        <AppealsFullTable />
       </div>
     </>
   );
