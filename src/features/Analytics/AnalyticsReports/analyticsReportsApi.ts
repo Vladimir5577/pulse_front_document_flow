@@ -16,10 +16,13 @@ import type {
   AnalyticsReportUpdateApiResponse,
   BuhReportGenerateResponse,
   BuhReportPreviewResponse,
+  ClientsDepartmentReportGenerateResponse,
+  ClientsDepartmentReportPreviewResponse,
 } from '@/types/features/analyticsReports';
 
 const BASE = '/spa/api/analytics/reports';
 const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
+const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
 
 function requestWithBase<T>(
   base: string,
@@ -161,6 +164,27 @@ export function generateBuhReport(payload: {
   confirm: boolean;
 }): Promise<BuhReportGenerateResponse> {
   return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewClientsDepartmentReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+}): Promise<ClientsDepartmentReportPreviewResponse> {
+  return requestWithBase<ClientsDepartmentReportPreviewResponse>(CLIENTS_DEPARTMENT_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateClientsDepartmentReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  confirm: boolean;
+}): Promise<ClientsDepartmentReportGenerateResponse> {
+  return requestWithBase<ClientsDepartmentReportGenerateResponse>(CLIENTS_DEPARTMENT_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });

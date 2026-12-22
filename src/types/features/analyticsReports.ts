@@ -254,3 +254,30 @@ export interface BuhReportGenerateResponse {
   overwrittenCount: number;
   reports: BuhReportGeneratedItem[];
 }
+
+export interface ClientsDepartmentReportPreviewBranch {
+  metricKey: string;
+  label: string;
+}
+
+export interface ClientsDepartmentReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  total: number;
+  byBranch: Record<string, number>;
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface ClientsDepartmentReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  branches: ClientsDepartmentReportPreviewBranch[];
+  weeks: ClientsDepartmentReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type ClientsDepartmentReportGenerateResponse = BuhReportGenerateResponse;

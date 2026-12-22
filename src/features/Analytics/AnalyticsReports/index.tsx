@@ -35,6 +35,7 @@ import {
   useAnalyticsReportsPageUrl,
 } from './hooks/useAnalyticsReportsPageUrl';
 import { BuhReportModal } from './BuhReportModal';
+import { ClientsDepartmentReportModal } from './ClientsDepartmentReportModal';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
 
@@ -101,6 +102,7 @@ export default function AnalyticsReports() {
   const confirm = useConfirm();
   const [boardModalOpen, setBoardModalOpen] = useState(false);
   const [buhModalOpen, setBuhModalOpen] = useState(false);
+  const [clientsDeptModalOpen, setClientsDeptModalOpen] = useState(false);
   const user = useAppSelector((state) => state.auth.user);
   const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
 
@@ -145,6 +147,16 @@ export default function AnalyticsReports() {
     dispatch(setReportsPage(pageFromUrl));
     void dispatch(
       fetchAnalyticsReportsList({ page: pageFromUrl, pageSize, filters: nextFilters }),
+    );
+  }, [dispatch, pageFromUrl, pageSize, boardIdFromUrl, statusFromUrl]);
+
+  const reloadReportsList = useCallback(() => {
+    void dispatch(
+      fetchAnalyticsReportsList({
+        page: pageFromUrl,
+        pageSize,
+        filters: { boardId: boardIdFromUrl, status: statusFromUrl },
+      }),
     );
   }, [dispatch, pageFromUrl, pageSize, boardIdFromUrl, statusFromUrl]);
 
@@ -343,15 +355,26 @@ export default function AnalyticsReports() {
 
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin ? (
-              <Button
-                type="button"
-                variant="secondary"
-                onPress={() => setBuhModalOpen(true)}
-                className="shrink-0"
-              >
-                <Plus className="size-4" />
-                Новый отчет Бухгалтерии
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setClientsDeptModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  Новый отчёт Абонотдела
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setBuhModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  Новый отчет Бухгалтерии
+                </Button>
+              </>
             ) : null}
             <Button
               type="button"
@@ -428,19 +451,18 @@ export default function AnalyticsReports() {
 
       <SelectBoardModal isOpen={boardModalOpen} onOpenChange={setBoardModalOpen} />
       {isAdmin ? (
-        <BuhReportModal
-          isOpen={buhModalOpen}
-          onOpenChange={setBuhModalOpen}
-          onGenerated={() => {
-            void dispatch(
-              fetchAnalyticsReportsList({
-                page: pageFromUrl,
-                pageSize,
-                filters: { boardId: boardIdFromUrl, status: statusFromUrl },
-              }),
-            );
-          }}
-        />
+        <>
+          <ClientsDepartmentReportModal
+            isOpen={clientsDeptModalOpen}
+            onOpenChange={setClientsDeptModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <BuhReportModal
+            isOpen={buhModalOpen}
+            onOpenChange={setBuhModalOpen}
+            onGenerated={reloadReportsList}
+          />
+        </>
       ) : null}
     </div>
   );
