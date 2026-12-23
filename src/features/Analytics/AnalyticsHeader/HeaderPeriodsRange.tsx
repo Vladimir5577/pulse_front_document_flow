@@ -15,7 +15,7 @@ import {
   type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
 const TKO_SUMMARY_MAX_LIMIT = 12;
-const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT - 1;
+const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT;
 
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
@@ -71,8 +71,8 @@ export function rangeToAnalyticsFilters(
   reportType: AnalyticsReportTypeValue,
 ): { offset: number; limit: number; reportType: AnalyticsReportTypeValue } {
   return {
-    offset: labelsMapLength - range[1] - 1,
-    limit: range[1] - range[0] + 1,
+    offset: Math.max(labelsMapLength - range[1] - 1, 0),
+    limit: Math.max(range[1] - range[0], 1),
     reportType,
   };
 }

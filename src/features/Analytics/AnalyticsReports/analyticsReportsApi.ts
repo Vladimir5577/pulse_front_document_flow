@@ -21,10 +21,13 @@ import type {
   CitizenAppealsReportSectionKey,
   ClientsDepartmentReportGenerateResponse,
   ClientsDepartmentReportPreviewResponse,
+  MechanicsReportGenerateResponse,
+  MechanicsReportPreviewResponse,
 } from '@/types/features/analyticsReports';
 
 const BASE = '/spa/api/analytics/reports';
 const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
+const MECHANICS_BASE = '/spa/api/analytics/admin/mechanics-reports';
 const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
 const CITIZEN_APPEALS_BASE = '/spa/api/analytics/admin/citizen-appeals-reports';
 
@@ -177,6 +180,31 @@ export function generateBuhReport(payload: {
   confirm: boolean;
 }): Promise<BuhReportGenerateResponse> {
   return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewMechanicsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: string[];
+  lubricantsAccounts: string[];
+}): Promise<MechanicsReportPreviewResponse> {
+  return requestWithBase<MechanicsReportPreviewResponse>(MECHANICS_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateMechanicsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: string[];
+  lubricantsAccounts: string[];
+  confirm: boolean;
+}): Promise<MechanicsReportGenerateResponse> {
+  return requestWithBase<MechanicsReportGenerateResponse>(MECHANICS_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });

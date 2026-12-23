@@ -35,7 +35,7 @@ export function StackedChart({
   onChartClick,
   curveType = 'natural',
   hideYAxis = false,
-  variant = 'area',
+  variant = 'bar',
 }: Props) {
   const isMobile = useIsMobile();
   const isBar = variant === 'bar';

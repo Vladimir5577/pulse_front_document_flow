@@ -36,7 +36,7 @@ export default function AnalyticsUniversalChart({
   unit,
   compareChildMetricsEpsilon = 0.1,
   hideYAxis = false,
-  variant = 'area',
+  variant = 'bar',
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 

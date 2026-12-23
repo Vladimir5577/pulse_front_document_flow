@@ -37,6 +37,7 @@ import {
 import { BuhReportModal } from './BuhReportModal';
 import { CitizenAppealsReportModal } from './CitizenAppealsReportModal';
 import { ClientsDepartmentReportModal } from './ClientsDepartmentReportModal';
+import { MechanicsReportModal } from './MechanicsReportModal';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
 
@@ -103,6 +104,7 @@ export default function AnalyticsReports() {
   const confirm = useConfirm();
   const [boardModalOpen, setBoardModalOpen] = useState(false);
   const [buhModalOpen, setBuhModalOpen] = useState(false);
+  const [mechanicsModalOpen, setMechanicsModalOpen] = useState(false);
   const [clientsDeptModalOpen, setClientsDeptModalOpen] = useState(false);
   const [citizenAppealsModalOpen, setCitizenAppealsModalOpen] = useState(false);
   const user = useAppSelector((state) => state.auth.user);
@@ -385,6 +387,15 @@ export default function AnalyticsReports() {
                   <Plus className="size-4" />
                   BULK Бухгалтерии
                 </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setMechanicsModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Транспорта
+                </Button>
               </>
             ) : null}
             <Button
@@ -476,6 +487,11 @@ export default function AnalyticsReports() {
           <BuhReportModal
             isOpen={buhModalOpen}
             onOpenChange={setBuhModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <MechanicsReportModal
+            isOpen={mechanicsModalOpen}
+            onOpenChange={setMechanicsModalOpen}
             onGenerated={reloadReportsList}
           />
         </>

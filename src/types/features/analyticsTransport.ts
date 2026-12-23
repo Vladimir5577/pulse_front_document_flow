@@ -19,9 +19,10 @@ export interface AnalyticsTransportMetricNode {
   children: AnalyticsTransportMetricNode[];
 }
 
-/** Корневая метрика доски «Аналитика транспорта». */
+/** Корневые метрики доски «Аналитика транспорта». */
 export const TransportRootMetricKey = {
-  MechanicFuelConsumption: 'mechanic_fuel_consumption',
+  FuelCost: 'mechanic_fuel_cost',
+  LubricantsCost: 'mechanic_lubricants_cost',
 } as const;
 
 export interface AnalyticsTransportState {

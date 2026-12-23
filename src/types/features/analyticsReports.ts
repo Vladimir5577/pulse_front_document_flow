@@ -250,11 +250,36 @@ export interface BuhReportGeneratedItem {
   periodLabel: string;
 }
 
-export interface BuhReportGenerateResponse {
+export type BuhReportGenerateResponse = {
   createdCount: number;
   overwrittenCount: number;
   reports: BuhReportGeneratedItem[];
+};
+
+export interface MechanicsReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  fuel: BuhReportPreviewSection;
+  lubricants: BuhReportPreviewSection;
+  warnings: string[];
+  existingReport: BuhReportExistingReport | null;
 }
+
+export interface MechanicsReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: BuhReportPreviewAccount[];
+  lubricantsAccounts: BuhReportPreviewAccount[];
+  branches: BuhReportPreviewBranch[];
+  weeks: MechanicsReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type MechanicsReportGenerateResponse = BuhReportGenerateResponse;
 
 export interface ClientsDepartmentReportPreviewBranch {
   metricKey: string;

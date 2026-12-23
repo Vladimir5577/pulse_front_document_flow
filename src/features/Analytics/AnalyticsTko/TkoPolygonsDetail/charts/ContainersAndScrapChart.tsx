@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -52,14 +52,13 @@ interface Props {
 export function ContainersAndScrapChart({
   chartData,
   unit,
-  curveType = 'natural',
   maxHeight = 300,
 }: Props) {
   return (
     <div className="flex min-h-0 min-w-0 w-full flex-col justify-center text-xs [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none [&_*:focus]:!shadow-none [&_*:focus-visible]:!shadow-none">
       <div className="relative mx-auto w-full min-w-0 shrink-0" style={{ height: maxHeight }}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ left: 12, right: 12 }}>
+          <BarChart data={chartData} margin={{ left: 12, right: 12 }}>
             <CartesianGrid vertical stroke="var(--border)" strokeOpacity={0.3} />
             <XAxis
               dataKey="label"
@@ -75,22 +74,18 @@ export function ContainersAndScrapChart({
               yDomainMinFromZero
             />
             <Tooltip
-              cursor={false}
+              cursor={{ fill: 'var(--color-accent)', fillOpacity: 0.08 }}
               isAnimationActive={false}
               content={<ContainersAndScrapChartTooltip unit={unit} />}
             />
-            <Area
+            <Bar
               dataKey="value"
-              type={curveType}
               isAnimationActive={false}
-              stroke="var(--accent)"
               fill="var(--accent)"
-              fillOpacity={0.2}
-              strokeOpacity={1}
-              activeDot={{ r: 3, fill: 'var(--accent)', strokeWidth: 0 }}
-              dot={false}
+              fillOpacity={0.85}
+              radius={[4, 4, 0, 0]}
             />
-          </AreaChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </div>

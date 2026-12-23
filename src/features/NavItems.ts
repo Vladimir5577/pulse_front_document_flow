@@ -116,12 +116,12 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
       requiredRoles: ['ROLE_CONTRACT_APPLICATION', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/analytics-employees', icon: CopyTransparent, label: 'Аналитика кадров',
-      requiredRoles: ['ROLE_HR', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
-    },
-    {
       href: '/analytics-transport', icon: CopyTransparent, label: 'Аналитика транспорта',
       requiredRoles: ['ROLE_MECHANIC', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
+    },
+    {
+      href: '/analytics-employees', icon: CopyTransparent, label: 'Аналитика кадров',
+      requiredRoles: ['ROLE_HR', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
       href: '/analytics-reports', icon: CopyTransparent, label: 'Отчеты',
