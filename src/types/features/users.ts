@@ -102,6 +102,12 @@ export interface UsersListFilters {
   roleId: number | null;
 }
 
+/** Сортировка списка пользователей, синхронизируемая с URL на `/users`. */
+export interface UsersListSort {
+  orderBy: UsersOrderBy;
+  order: UsersOrder;
+}
+
 export interface UsersState {
   items: UserListItem[];
   pagination: UsersPagination | null;

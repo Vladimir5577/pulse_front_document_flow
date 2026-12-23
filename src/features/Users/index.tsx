@@ -19,6 +19,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type {
   UserListItem,
   UsersListFilters,
+  UsersListSort,
   UsersOrder,
   UsersOrderBy,
 } from '@/types/features/users';
@@ -29,7 +30,9 @@ const ROLE_FILTER_ALL = '__all__';
 export interface UsersUrlSyncProps {
   pageFromUrl: number;
   filtersFromUrl: UsersListFilters;
+  sortFromUrl: UsersListSort;
   setPageInUrl: (page: number) => void;
+  setSortInUrl: (sort: UsersListSort) => void;
   setListUrl: (filters: UsersListFilters, page: number) => void;
 }
 
@@ -104,8 +107,8 @@ export default function Users({
     rolesListLoading,
     rolesListError,
     page: reduxPage,
-    orderBy,
-    order,
+    orderBy: reduxOrderBy,
+    order: reduxOrder,
     loading,
     error,
   } = useAppSelector((state) => state.users);
@@ -120,9 +123,12 @@ export default function Users({
     ? (canFilterByRole ? urlSync.filtersFromUrl.roleId : null)
     : reduxRoleId;
   const page = urlSync ? urlSync.pageFromUrl : reduxPage;
+  const orderBy = urlSync ? urlSync.sortFromUrl.orderBy : reduxOrderBy;
+  const order = urlSync ? urlSync.sortFromUrl.order : reduxOrder;
   const urlFilters = urlSync?.filtersFromUrl;
   const urlSetListUrl = urlSync?.setListUrl;
   const urlSetPageInUrl = urlSync?.setPageInUrl;
+  const urlSetSortInUrl = urlSync?.setSortInUrl;
 
   const isSelectable = selectionMode === 'multiple';
 
@@ -221,10 +227,10 @@ export default function Users({
       return;
     }
 
-    const query = { search, organizationId, roleId, page };
+    const query = { search, organizationId, roleId, page, orderBy, order };
     dispatch(setUsersQuery(query));
     void dispatch(fetchUsersList(query));
-  }, [dispatch, hasUrlSync, organizationId, page, roleId, search]);
+  }, [dispatch, hasUrlSync, order, orderBy, organizationId, page, roleId, search]);
 
   const totalPages = pagination?.total_pages ?? 1;
   const currentPage = pagination?.current_page ?? page;
@@ -304,14 +310,15 @@ export default function Users({
 
       const nextOrder: UsersOrder = descriptor.direction === 'descending' ? 'DESC' : 'ASC';
 
-      dispatch(setUsersQuery({ orderBy: nextOrderBy, order: nextOrder, page: DEFAULT_PAGE }));
-      if (urlSetPageInUrl && page !== DEFAULT_PAGE) {
-        urlSetPageInUrl(DEFAULT_PAGE);
+      if (urlSetSortInUrl) {
+        urlSetSortInUrl({ orderBy: nextOrderBy, order: nextOrder });
         return;
       }
+
+      dispatch(setUsersQuery({ orderBy: nextOrderBy, order: nextOrder, page: DEFAULT_PAGE }));
       void dispatch(fetchUsersList({ orderBy: nextOrderBy, order: nextOrder, page: DEFAULT_PAGE }));
     },
-    [dispatch, page, urlSetPageInUrl],
+    [dispatch, urlSetSortInUrl],
   );
 
   const renderTableBody = () => {
