@@ -1,6 +1,7 @@
 'use client';
 
 import { Chip } from '@heroui/react';
+import Link from 'next/link';
 
 import { formatPersonName } from '@/features/Projects/ProjectEdit/utils';
 import { formatDateTime } from '@/lib/utils';
@@ -31,7 +32,16 @@ export function ProjectsListTableCell({ columnId, project }: ProjectsListTableCe
     case 'id':
       return <span className="text-muted text-sm">{project.id}</span>;
     case 'name':
-      return <span className="text-foreground text-sm font-medium">{project.name}</span>;
+      return project.status === 'active' ? (
+        <Link
+          href={`/projects/${project.id}`}
+          className="text-accent text-sm font-medium underline-offset-2 hover:underline"
+        >
+          {project.name}
+        </Link>
+      ) : (
+        <span className="text-foreground text-sm font-medium">{project.name}</span>
+      );
     case 'owner':
       return <span className="text-muted text-sm">{formatPersonName(project.owner)}</span>;
     case 'membersCount':
