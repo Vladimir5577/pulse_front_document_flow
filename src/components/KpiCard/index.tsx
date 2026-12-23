@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge, Card } from '@heroui/react';
-import { CircleRuble, ChartMixed, Person, Bell } from '@gravity-ui/icons';
+import { Bell, ChartMixed, CircleRuble, Handset, Person } from '@gravity-ui/icons';
 import { cn } from '@/lib/utils';
 
 type IconName =
@@ -33,13 +33,15 @@ type IconName =
   | 'chart'
   | 'sparkles'
   | 'inbox'
-  | 'flag';
+  | 'flag'
+  | 'phone';
 
 const iconByName: Partial<Record<IconName, React.FC>> = {
   coin: CircleRuble,
   users: Person,
   bell: Bell,
   map: ChartMixed,
+  phone: Handset,
 };
 
 export const Icon = React.memo(function Icon({

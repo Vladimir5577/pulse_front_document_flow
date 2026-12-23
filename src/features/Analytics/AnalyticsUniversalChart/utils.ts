@@ -153,12 +153,16 @@ export function findChildrenSumMismatches(
   return mismatches;
 }
 
-export function resolveMetricTitle(periods: AnalyticsUniversalChartWeek[], metricKey: string): string {
+export function resolveMetricTitle(
+  periods: AnalyticsUniversalChartWeek[],
+  metricKey: string,
+  fallbackTitle?: string,
+): string {
   for (let i = periods.length - 1; i >= 0; i -= 1) {
     const metric = findMetricByKey(periods[i]!.reports, metricKey);
     if (metric?.name) {
       return metric.name;
     }
   }
-  return metricKey;
+  return fallbackTitle ?? metricKey;
 }

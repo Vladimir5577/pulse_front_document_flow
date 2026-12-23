@@ -3,11 +3,10 @@
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons';
 import { Alert, Button, Checkbox, Chip, Input, Label, Modal, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type {
-  CitizenAppealsReportPreviewBranch,
   CitizenAppealsReportPreviewResponse,
   CitizenAppealsReportPreviewSection,
   CitizenAppealsReportSectionKey,
@@ -21,37 +20,58 @@ import {
 import {
   formatReportCount as formatCount,
   getTodayMoscowDate,
-  MAX_REPORT_WEEKS,
   validateWeeklyDateRange,
 } from './reportModalUtils';
+
+const MAX_CITIZEN_APPEALS_REPORT_DAYS = 31;
+
+interface BreakdownRowMeta {
+  slug: string;
+  label: string;
+  note: string | null;
+}
 
 const SECTION_CONFIGS: ReadonlyArray<{
   key: CitizenAppealsReportSectionKey;
   checkboxLabel: string;
   columnLabel: string;
   tableTitle: string;
-  noteField: 'publicRequestNote' | 'voicemailNote';
+  rowSource: 'publicRequests' | 'voicemail' | 'calls';
 }> = [
   {
     key: 'publicRequests',
     checkboxLabel: 'Обращения граждан (don_snab)',
     columnLabel: 'Обращения',
     tableTitle: 'Обращения граждан (don_snab)',
-    noteField: 'publicRequestNote',
+    rowSource: 'publicRequests',
   },
   {
     key: 'voicemail',
     checkboxLabel: 'Голосовые сообщения (все)',
     columnLabel: 'Голосовые (все)',
     tableTitle: 'Голосовые сообщения (все статусы)',
-    noteField: 'voicemailNote',
+    rowSource: 'voicemail',
   },
   {
     key: 'voicemailUnprocessed',
     checkboxLabel: 'Необработанные голосовые (Новое)',
     columnLabel: 'Необработанные (Новое)',
     tableTitle: 'Необработанные голосовые (Новое)',
-    noteField: 'voicemailNote',
+    rowSource: 'voicemail',
+  },
+  {
+    key: 'calls',
+    checkboxLabel: 'Звонки (все)',
+    columnLabel: 'Звонки (все)',
+    tableTitle: 'Всего звонков (FreePBX)',
+    rowSource: 'calls',
+  },
+  {
+    key: 'callsUnanswered',
+    checkboxLabel: 'Неотвеченные звонки',
+    columnLabel: 'Неотвеченные',
+    tableTitle: 'Неотвечено звонков (FreePBX)',
+    rowSource: 'calls',
   },
 ];
 
@@ -59,20 +79,38 @@ const ALL_SECTIONS_SELECTED: Record<CitizenAppealsReportSectionKey, boolean> = {
   publicRequests: true,
   voicemail: true,
   voicemailUnprocessed: true,
+  calls: true,
+  callsUnanswered: true,
 };
+
+function resolveRowsForSource(
+  preview: CitizenAppealsReportPreviewResponse,
+  source: 'publicRequests' | 'voicemail' | 'calls',
+): BreakdownRowMeta[] {
+  if (source === 'calls') {
+    return (preview.callBranches ?? []).map((b) => ({
+      slug: b.slug,
+      label: b.label,
+      note: b.note || null,
+    }));
+  }
+  return preview.branches.map((b) => ({
+    slug: b.slug,
+    label: b.label,
+    note: source === 'publicRequests' ? b.publicRequestNote : b.voicemailNote,
+  }));
+}
 
 interface SectionBreakdownTableProps {
   title: string;
-  branches: CitizenAppealsReportPreviewBranch[];
+  rows: BreakdownRowMeta[];
   section: CitizenAppealsReportPreviewSection;
-  noteField: 'publicRequestNote' | 'voicemailNote';
 }
 
 function SectionBreakdownTable({
   title,
-  branches,
+  rows,
   section,
-  noteField,
 }: SectionBreakdownTableProps) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -81,16 +119,15 @@ function SectionBreakdownTable({
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr className="border-border border-b text-left">
-              <th className="text-muted px-3 py-2 font-semibold">Филиал</th>
+              <th className="text-muted px-3 py-2 font-semibold">Подразделение</th>
               <th className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap">
                 Кол-во
               </th>
             </tr>
           </thead>
           <tbody>
-            {branches.map((branch) => {
+            {rows.map((branch) => {
               const count = section.byBranch[branch.slug] ?? 0;
-              const note = branch[noteField];
               const breakdown = section.breakdown?.[branch.slug];
               const nonZeroBreakdown = breakdown?.filter((item) => item.count > 0) ?? [];
 
@@ -98,8 +135,8 @@ function SectionBreakdownTable({
                 <tr key={branch.slug} className="border-border/60 border-b">
                   <td className="px-3 py-1.5">
                     <div className="font-medium">{branch.label}</div>
-                    {note ? (
-                      <div className="text-muted/80 text-[11px]">{note}</div>
+                    {branch.note ? (
+                      <div className="text-muted/80 text-[11px]">{branch.note}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
@@ -153,8 +190,10 @@ export function CitizenAppealsReportModal({
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const previewRequestIdRef = useRef(0);
 
   useEffect(() => {
+    previewRequestIdRef.current += 1;
     if (isOpen) {
       const today = getTodayMoscowDate();
       setDateFrom(today);
@@ -176,6 +215,7 @@ export function CitizenAppealsReportModal({
     .map(({ key }) => key);
 
   const resetPreview = () => {
+    previewRequestIdRef.current += 1;
     setPreview(null);
     setExpandedWeeks({});
     setError(null);
@@ -196,7 +236,10 @@ export function CitizenAppealsReportModal({
   };
 
   const handleLoadPreview = async () => {
-    const dateError = validateWeeklyDateRange(dateFrom, dateTo, { disallowFutureWeeks: true });
+    const dateError = validateWeeklyDateRange(dateFrom, dateTo, {
+      disallowFutureWeeks: true,
+      maxDays: MAX_CITIZEN_APPEALS_REPORT_DAYS,
+    });
     if (dateError) {
       setError(dateError);
       return;
@@ -207,6 +250,7 @@ export function CitizenAppealsReportModal({
       return;
     }
 
+    const requestId = ++previewRequestIdRef.current;
     setLoadingPreview(true);
     setError(null);
     setPreview(null);
@@ -218,14 +262,18 @@ export function CitizenAppealsReportModal({
         dateTo,
         sections: activeSections,
       });
+      if (requestId !== previewRequestIdRef.current) return;
       setPreview(response);
       if (response.weeks.length === 1) {
         setExpandedWeeks({ [response.weeks[0]!.period.startDate]: true });
       }
     } catch (err) {
+      if (requestId !== previewRequestIdRef.current) return;
       setError(formatReportApiError(err, 'Не удалось загрузить данные по обращениям.'));
     } finally {
-      setLoadingPreview(false);
+      if (requestId === previewRequestIdRef.current) {
+        setLoadingPreview(false);
+      }
     }
   };
 
@@ -285,7 +333,7 @@ export function CitizenAppealsReportModal({
     ? 'grid grid-cols-1 gap-4'
     : previewSectionConfigs.length === 2
       ? 'grid grid-cols-1 gap-4 lg:grid-cols-2'
-      : 'grid grid-cols-1 gap-4 xl:grid-cols-3';
+      : 'grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3';
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -297,11 +345,9 @@ export function CitizenAppealsReportModal({
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-sm">
-              Выберите период и разделы данных за каждую ISO-неделю Пн–Вс (Europe/Moscow, максимум
-              {' '}
-              {MAX_REPORT_WEEKS}
-              {' '}
-              недели). При выборе части разделов в существующих отчётах обновляются только они.
+              Выберите период (максимум {MAX_CITIZEN_APPEALS_REPORT_DAYS} день) и разделы данных за
+              каждую ISO-неделю Пн–Вс (Europe/Moscow). При выборе части разделов в существующих
+              отчётах обновляются только они.
             </p>
 
             <div className="flex flex-col gap-3">
@@ -365,7 +411,9 @@ export function CitizenAppealsReportModal({
               Если обе даты попадают в одну ISO-неделю, формируется 1 отчёт. В обращениях Макеевский
               филиал включает Ясиноватую, Шахтёрский — Амвросиевку и Торез. В голосовой почте ящики
               группируются по сотням (800+ → Макеевский, 700+ → Шахтёрский), ящики 051 и 082
-              пропускаются. Разбивка сохраняется в пояснениях.
+              пропускаются. В звонках (FreePBX) Макеевский филиал объединяет 251 и 851 (Ясиноватая),
+              дополнительно учитываются Отдел обращений (100) и Абонентский отдел (099). Разбивка
+              сохраняется в пояснениях.
             </p>
 
             {error ? (
@@ -506,16 +554,15 @@ export function CitizenAppealsReportModal({
                               <tr className="border-border/70 bg-background/60 border-b">
                                 <td colSpan={3 + previewSectionConfigs.length} className="p-3">
                                   <div className={detailGridClass}>
-                                    {previewSectionConfigs.map(({ key: sectionKey, tableTitle, noteField }) => {
+                                    {previewSectionConfigs.map(({ key: sectionKey, tableTitle, rowSource }) => {
                                       const section = week[sectionKey];
                                       if (!section) return null;
                                       return (
                                         <SectionBreakdownTable
                                           key={sectionKey}
                                           title={tableTitle}
-                                          branches={preview.branches}
+                                          rows={resolveRowsForSource(preview, rowSource)}
                                           section={section}
-                                          noteField={noteField}
                                         />
                                       );
                                     })}

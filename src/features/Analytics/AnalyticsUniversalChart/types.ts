@@ -16,6 +16,8 @@ export type AnalyticsUniversalChartProps = {
   periods: AnalyticsUniversalChartWeek[];
   metricKey: string;
   unit?: string;
+  /** Заголовок, если метрика не найдена ни в одном из периодов. */
+  fallbackTitle?: string;
   /** Допуск сравнения итога с суммой детей; `false` — отключить проверку. По умолчанию `0.1` */
   compareChildMetricsEpsilon?: number | false;
   /** Скрыть числовую шкалу оси Y у графика. По умолчанию `false` */

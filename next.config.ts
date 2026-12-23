@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   experimental: {
     optimizePackageImports: ['@gravity-ui/icons', '@heroui/react', '@heroui-pro/react'],
+    proxyTimeout: 120_000,
   },
   async rewrites() {
     return [

@@ -34,11 +34,15 @@ export default function AnalyticsUniversalChart({
   periods,
   metricKey,
   unit,
+  fallbackTitle,
   compareChildMetricsEpsilon = 0.1,
   hideYAxis = false,
   variant = 'bar',
 }: AnalyticsUniversalChartProps) {
-  const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
+  const metricTitle = useMemo(
+    () => resolveMetricTitle(periods, metricKey, fallbackTitle),
+    [periods, metricKey, fallbackTitle],
+  );
 
   const [getChartLineType] = useLocalStorage<CurveType>('chartLineType');
   const [lineType, setLineType] = useState<CurveType>('natural');

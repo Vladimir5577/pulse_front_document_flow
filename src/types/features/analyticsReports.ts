@@ -311,13 +311,21 @@ export type ClientsDepartmentReportGenerateResponse = BuhReportGenerateResponse;
 export type CitizenAppealsReportSectionKey =
   | 'publicRequests'
   | 'voicemail'
-  | 'voicemailUnprocessed';
+  | 'voicemailUnprocessed'
+  | 'calls'
+  | 'callsUnanswered';
 
 export interface CitizenAppealsReportPreviewBranch {
   slug: string;
   label: string;
   publicRequestNote: string | null;
   voicemailNote: string;
+}
+
+export interface CitizenAppealsReportPreviewCallBranch {
+  slug: string;
+  label: string;
+  note: string;
 }
 
 export interface CitizenAppealsReportBreakdownItem {
@@ -341,6 +349,8 @@ export interface CitizenAppealsReportPreviewWeek {
   publicRequests: CitizenAppealsReportPreviewSection | null;
   voicemail: CitizenAppealsReportPreviewSection | null;
   voicemailUnprocessed: CitizenAppealsReportPreviewSection | null;
+  calls: CitizenAppealsReportPreviewSection | null;
+  callsUnanswered: CitizenAppealsReportPreviewSection | null;
   existingReport: BuhReportExistingReport | null;
 }
 
@@ -349,6 +359,7 @@ export interface CitizenAppealsReportPreviewResponse {
   dateTo: string;
   sections: CitizenAppealsReportSectionKey[];
   branches: CitizenAppealsReportPreviewBranch[];
+  callBranches: CitizenAppealsReportPreviewCallBranch[];
   weeks: CitizenAppealsReportPreviewWeek[];
   warnings: string[];
 }
