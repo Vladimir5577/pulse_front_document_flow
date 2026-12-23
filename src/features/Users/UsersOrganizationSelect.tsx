@@ -23,6 +23,8 @@ const PATH_SEPARATOR = ': ';
 
 type UsersOrganizationSelectProps = {
   className?: string;
+  value?: number | null;
+  onSelectOrganization?: (organizationId: number | null) => void;
 };
 
 function collectNames(
@@ -38,9 +40,20 @@ function collectNames(
   }
 }
 
-export function UsersOrganizationSelect({ className }: UsersOrganizationSelectProps) {
+export function UsersOrganizationSelect({
+  className,
+  value,
+  onSelectOrganization,
+}: UsersOrganizationSelectProps) {
   const dispatch = useAppDispatch();
-  const organizationId = useAppSelector((state) => state.users.organizationId);
+  const reduxOrganizationId = useAppSelector((state) => state.users.organizationId);
+  const organizationId = value !== undefined ? value : reduxOrganizationId;
+  const fallbackOrgName = useAppSelector((state) =>
+    organizationId === null
+      ? undefined
+      : state.users.items.find((user) => user.organization?.id === organizationId)?.organization
+        ?.name,
+  );
   const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [isOpen, setOpen] = useState(false);
@@ -124,11 +137,15 @@ export function UsersOrganizationSelect({ className }: UsersOrganizationSelectPr
 
   const selectOrganization = useCallback(
     (id: number | null) => {
-      dispatch(setUsersQuery({ organizationId: id, page: DEFAULT_PAGE }));
-      void dispatch(fetchUsersList({ organizationId: id, page: DEFAULT_PAGE }));
+      if (onSelectOrganization) {
+        onSelectOrganization(id);
+      } else {
+        dispatch(setUsersQuery({ organizationId: id, page: DEFAULT_PAGE }));
+        void dispatch(fetchUsersList({ organizationId: id, page: DEFAULT_PAGE }));
+      }
       setOpen(false);
     },
-    [dispatch],
+    [dispatch, onSelectOrganization],
   );
 
   const loadRootChildren = useCallback(
@@ -313,7 +330,10 @@ export function UsersOrganizationSelect({ className }: UsersOrganizationSelectPr
   const triggerLabel =
     organizationId === null
       ? 'Все организации'
-      : (buildPath(organizationId) ?? orgNames.get(organizationId) ?? 'Организация');
+      : (buildPath(organizationId)
+        ?? orgNames.get(organizationId)
+        ?? fallbackOrgName
+        ?? 'Организация');
 
   return (
     <Popover isOpen={isOpen} onOpenChange={setOpen}>

@@ -1,7 +1,7 @@
-﻿'use client';
+'use client';
 
 import { Person } from '@gravity-ui/icons';
-import { Checkbox, Spinner, Table, type Key, type Selection } from '@heroui/react';
+import { Checkbox, ListBox, Select, Spinner, Table, type Key, type Selection } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
@@ -16,13 +16,28 @@ import { cn } from '@/lib/utils';
 import { fetchUsersList, fetchUsersRolesList } from '@/redux/users/usersThunk';
 import { resetUsersList, setUsersQuery } from '@/redux/users/usersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import type { UserListItem, UsersOrder, UsersOrderBy } from '@/types/features/users';
+import type {
+  UserListItem,
+  UsersListFilters,
+  UsersOrder,
+  UsersOrderBy,
+} from '@/types/features/users';
 
 const SELECTION_COLUMN_ID = '__selection';
+const ROLE_FILTER_ALL = '__all__';
+
+export interface UsersUrlSyncProps {
+  pageFromUrl: number;
+  filtersFromUrl: UsersListFilters;
+  setPageInUrl: (page: number) => void;
+  setListUrl: (filters: UsersListFilters, page: number) => void;
+}
 
 interface UsersProps {
   onUserClick?: (user: UserListItem) => void;
   isReset?: boolean;
+  showRoleFilter?: boolean;
+  urlSync?: UsersUrlSyncProps;
   className?: string;
   excludeColumns?: UsersTableColumnId[];
   /** При `multiple` показывается колонка чекбоксов для мультивыбора. */
@@ -70,6 +85,8 @@ const TABLE_COLUMNS: readonly TableColumnDef[] = [
 export default function Users({
   onUserClick,
   isReset,
+  showRoleFilter = false,
+  urlSync,
   className,
   excludeColumns = [],
   selectionMode = 'none',
@@ -77,10 +94,35 @@ export default function Users({
   onToggleUser,
 }: UsersProps = {}) {
   const dispatch = useAppDispatch();
-  const { items, pagination, search, organizationId, page, orderBy, order, loading, error } = useAppSelector(
-    (state) => state.users,
-  );
+  const {
+    items,
+    pagination,
+    search: reduxSearch,
+    organizationId: reduxOrganizationId,
+    roleId: reduxRoleId,
+    rolesList,
+    rolesListLoading,
+    rolesListError,
+    page: reduxPage,
+    orderBy,
+    order,
+    loading,
+    error,
+  } = useAppSelector((state) => state.users);
   const canViewLogin = useAppSelector((state) => state.auth.user?.roles.includes('ROLE_MANAGER') ?? false);
+  const isAdmin = useAppSelector((state) => state.auth.user?.roles.includes('ROLE_ADMIN') ?? false);
+  const canFilterByRole = showRoleFilter && isAdmin;
+
+  const hasUrlSync = urlSync !== undefined;
+  const search = urlSync ? urlSync.filtersFromUrl.search : reduxSearch;
+  const organizationId = urlSync ? urlSync.filtersFromUrl.organizationId : reduxOrganizationId;
+  const roleId = urlSync
+    ? (canFilterByRole ? urlSync.filtersFromUrl.roleId : null)
+    : reduxRoleId;
+  const page = urlSync ? urlSync.pageFromUrl : reduxPage;
+  const urlFilters = urlSync?.filtersFromUrl;
+  const urlSetListUrl = urlSync?.setListUrl;
+  const urlSetPageInUrl = urlSync?.setPageInUrl;
 
   const isSelectable = selectionMode === 'multiple';
 
@@ -154,19 +196,35 @@ export default function Users({
   );
 
   useEffect(() => {
-    if (isReset) {
-      dispatch(resetUsersList());
+    if (canFilterByRole && rolesList.length === 0 && !rolesListLoading && !rolesListError) {
+      void dispatch(fetchUsersRolesList());
     }
+  }, [canFilterByRole, dispatch, rolesList.length, rolesListError, rolesListLoading]);
 
-    void dispatch(fetchUsersList());
-    void dispatch(fetchUsersRolesList());
+  useEffect(() => {
+    if (!hasUrlSync) {
+      if (isReset) {
+        dispatch(resetUsersList());
+      }
+      void dispatch(fetchUsersList());
+    }
 
     return () => {
       if (isReset) {
         dispatch(resetUsersList());
       }
     };
-  }, [dispatch, isReset]);
+  }, [dispatch, hasUrlSync, isReset]);
+
+  useEffect(() => {
+    if (!hasUrlSync) {
+      return;
+    }
+
+    const query = { search, organizationId, roleId, page };
+    dispatch(setUsersQuery(query));
+    void dispatch(fetchUsersList(query));
+  }, [dispatch, hasUrlSync, organizationId, page, roleId, search]);
 
   const totalPages = pagination?.total_pages ?? 1;
   const currentPage = pagination?.current_page ?? page;
@@ -174,14 +232,55 @@ export default function Users({
   const itemsPerPage = pagination?.items_per_page ?? 10;
   const hasSearch = search.trim().length > 0;
   const hasOrganizationFilter = organizationId !== null;
-  const hasActiveFilters = hasSearch || hasOrganizationFilter;
+  const hasRoleFilter = roleId !== null;
+  const hasActiveFilters = hasSearch || hasOrganizationFilter || hasRoleFilter;
+
+  const handleSearchChange = useCallback(
+    (nextSearch: string) => {
+      if (!urlSetListUrl || !urlFilters) return;
+      urlSetListUrl({ ...urlFilters, search: nextSearch }, DEFAULT_PAGE);
+    },
+    [urlFilters, urlSetListUrl],
+  );
+
+  const handleOrganizationChange = useCallback(
+    (nextOrganizationId: number | null) => {
+      if (!urlSetListUrl || !urlFilters) return;
+      urlSetListUrl({ ...urlFilters, organizationId: nextOrganizationId }, DEFAULT_PAGE);
+    },
+    [urlFilters, urlSetListUrl],
+  );
+
+  const handleRoleChange = useCallback(
+    (next: Key | null) => {
+      const str = next !== null ? String(next) : ROLE_FILTER_ALL;
+      const nextRoleId = str === ROLE_FILTER_ALL ? null : Number(str);
+      if (nextRoleId === roleId) {
+        return;
+      }
+
+      if (urlSetListUrl && urlFilters) {
+        urlSetListUrl({ ...urlFilters, roleId: nextRoleId }, DEFAULT_PAGE);
+        return;
+      }
+
+      dispatch(setUsersQuery({ roleId: nextRoleId, page: DEFAULT_PAGE }));
+      void dispatch(fetchUsersList({ roleId: nextRoleId, page: DEFAULT_PAGE }));
+    },
+    [dispatch, roleId, urlFilters, urlSetListUrl],
+  );
 
   const handlePageChange = useCallback(
     (nextPage: number) => {
+      if (urlSetPageInUrl) {
+        urlSetPageInUrl(nextPage);
+        return;
+      }
+
       dispatch(setUsersQuery({ page: nextPage }));
       void dispatch(fetchUsersList({ page: nextPage }));
     },
-    [dispatch],
+    [dispatch, urlSetPageInUrl],
   );
 
   const sortDescriptor = useMemo<SortDescriptor>(() => {
@@ -206,9 +305,13 @@ export default function Users({
       const nextOrder: UsersOrder = descriptor.direction === 'descending' ? 'DESC' : 'ASC';
 
       dispatch(setUsersQuery({ orderBy: nextOrderBy, order: nextOrder, page: DEFAULT_PAGE }));
+      if (urlSetPageInUrl && page !== DEFAULT_PAGE) {
+        urlSetPageInUrl(DEFAULT_PAGE);
+        return;
+      }
       void dispatch(fetchUsersList({ orderBy: nextOrderBy, order: nextOrder, page: DEFAULT_PAGE }));
     },
-    [dispatch],
+    [dispatch, page, urlSetPageInUrl],
   );
 
   const renderTableBody = () => {
@@ -344,13 +447,49 @@ export default function Users({
   return (
     <div className={cn('p-2 md:p-6', className)}>
       <Widget className="w-full">
-        <Widget.Header className="flex h-auto flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center">
-            <UsersSearch className="w-full sm:w-auto sm:min-w-48 sm:max-w-md sm:flex-1" />
-            <UsersOrganizationSelect className="w-full sm:w-56 sm:shrink-0" />
+        <Widget.Header className="flex h-auto flex-col gap-3 py-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center md:flex-1">
+            <UsersSearch
+              className="w-full sm:w-auto sm:min-w-48 sm:max-w-md sm:flex-1"
+              {...(hasUrlSync ? { value: search, onSearchChange: handleSearchChange } : {})}
+            />
+            <UsersOrganizationSelect
+              className="w-full sm:w-56 sm:shrink-0"
+              {...(hasUrlSync
+                ? { value: organizationId, onSelectOrganization: handleOrganizationChange }
+                : {})}
+            />
+            {canFilterByRole ? (
+              <Select
+                aria-label="Роль"
+                className="w-full sm:w-56 sm:shrink-0"
+                isDisabled={rolesListLoading && rolesList.length === 0}
+                value={roleId !== null ? String(roleId) : ROLE_FILTER_ALL}
+                onChange={handleRoleChange}
+              >
+                <Select.Trigger>
+                  <Select.Value className="truncate" />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover className="w-max min-w-(--trigger-width) max-w-[360px]">
+                  <ListBox>
+                    <ListBox.Item id={ROLE_FILTER_ALL} textValue="Все роли">
+                      Все роли
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                    {rolesList.map((role) => (
+                      <ListBox.Item key={role.id} id={String(role.id)} textValue={role.label}>
+                        {role.label}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+            ) : null}
           </div>
 
-          <Widget.Description className="shrink-0 self-end whitespace-nowrap sm:self-auto">
+          <Widget.Description className="shrink-0 self-end whitespace-nowrap md:self-auto">
             Всего пользователей: {totalItems}
           </Widget.Description>
         </Widget.Header>

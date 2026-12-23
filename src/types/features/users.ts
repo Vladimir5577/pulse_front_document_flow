@@ -56,12 +56,60 @@ export interface UsersListResponse {
   };
 }
 
+/** Роль пользователя в детальном профиле `GET /spa/api/users/{id}`. */
+export interface UserRoleRef {
+  id: number | null;
+  name: string;
+  label: string;
+}
+
+/** Краткое представление руководителя в профиле пользователя. */
+export interface UserBossRef {
+  id: number;
+  fullName: string;
+}
+
+/** Полные данные пользователя `GET /spa/api/users/{id}`. */
+export interface UserDetail {
+  id: number;
+  lastname: string | null;
+  firstname: string | null;
+  patronymic: string | null;
+  login: string;
+  phone: string | null;
+  profession: string | null;
+  description: string | null;
+  status: string | null;
+  statusLabel: string | null;
+  organization: UserOrganizationRef | null;
+  boss: UserBossRef | null;
+  roles: UserRoleRef[];
+  avatarUrl: string | null;
+  avatarOriginalUrl: string | null;
+  lastSeenAt: string | null;
+  createdAt: string | null;
+}
+
+/** Ответ `GET /spa/api/users/{id}`. */
+export interface UserViewResponse {
+  user: UserDetail;
+}
+
+/** Фильтры списка пользователей, синхронизируемые с URL на `/users`. */
+export interface UsersListFilters {
+  search: string;
+  organizationId: number | null;
+  roleId: number | null;
+}
+
 export interface UsersState {
   items: UserListItem[];
   pagination: UsersPagination | null;
   search: string;
   /** null — все организации */
   organizationId: number | null;
+  /** null — все роли */
+  roleId: number | null;
   page: number;
   pageSize: number;
   orderBy: UsersOrderBy;
@@ -71,4 +119,10 @@ export interface UsersState {
   rolesList: UserRoleItem[];
   rolesListLoading: boolean;
   rolesListError: string | null;
+  /** Детальный просмотр пользователя. */
+  view: {
+    data: UserDetail | null;
+    loading: boolean;
+    error: string | null;
+  };
 }

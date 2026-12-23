@@ -4,6 +4,7 @@ import { Spinner } from '@heroui/react';
 import { Widget } from '@heroui-pro/react';
 import { useEffect } from 'react';
 
+import { BackLink } from '@/components/BackLink';
 import { resetOrganizationView } from '@/redux/organizations/organizationsSlice';
 import { fetchOrganizationById } from '@/redux/organizations/organizationsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -11,7 +12,6 @@ import { OrgInfo } from './OrgInfo';
 import { OrgRequisites } from './OrgRequisites';
 import { OrgTreeItem } from './OrgTreeItem';
 import { OrgUsers } from './OrgUsers';
-import { BackLink } from '@/components/BackLink';
 
 interface OrganizationItemProps {
   id: number;
@@ -55,11 +55,12 @@ export default function OrganizationItem({ id }: OrganizationItemProps) {
     <div className="flex flex-col gap-4 p-2 md:p-6">
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 max-w-[200px] md:max-w-[500px]">
-          {org.parent ?
-            <BackLink href={`/organizations/${org.parent!.id}`} title={org.parent.name} /> :
-            <BackLink href="/organizations" title="Организации" />
-          }
+        <div className="flex max-w-[200px] items-center gap-2 md:max-w-[500px]">
+          <BackLink
+            surface
+            href={org.parent ? `/organizations/${org.parent.id}` : '/organizations'}
+            title={org.parent ? org.parent.name : 'Организации'}
+          />
         </div>
         <h1 className="text-foreground text-xl font-semibold">{org.typeLabel}</h1>
       </div>

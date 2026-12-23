@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchField } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { DEFAULT_PAGE } from '@/config';
 import { fetchUsersList } from '@/redux/users/usersThunk';
@@ -12,17 +12,45 @@ const SEARCH_DEBOUNCE_MS = 400;
 
 type UsersSearchProps = {
   className?: string;
+  value?: string;
+  onSearchChange?: (search: string) => void;
 };
 
-export function UsersSearch({ className }: UsersSearchProps) {
+export function UsersSearch({ className, value, onSearchChange }: UsersSearchProps) {
   const dispatch = useAppDispatch();
-  const search = useAppSelector((state) => state.users.search);
+  const reduxSearch = useAppSelector((state) => state.users.search);
+  const committedSearch = value !== undefined ? value : reduxSearch;
   // Draft — источник правды при вводе; не синкаем из Redux (иначе mid-flight setUsersQuery/fetched съедает буквы).
-  const [searchDraft, setSearchDraft] = useState(search);
+  const [searchDraft, setSearchDraft] = useState(committedSearch);
+  const lastSentRef = useRef<string | null>(null);
+  const prevExternalValueRef = useRef(value);
+
+  useEffect(() => {
+    if (value === undefined || value === prevExternalValueRef.current) {
+      return;
+    }
+    prevExternalValueRef.current = value;
+    // Игнорируем эхо собственного debounce-коммита; синкаем только внешнее изменение URL (Back/Forward).
+    if (lastSentRef.current !== null && value === lastSentRef.current.trim()) {
+      lastSentRef.current = null;
+      return;
+    }
+    lastSentRef.current = null;
+    setSearchDraft(value);
+  }, [value]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      if (searchDraft === search) {
+      if (onSearchChange) {
+        if (searchDraft.trim() === committedSearch.trim()) {
+          return;
+        }
+        lastSentRef.current = searchDraft;
+        onSearchChange(searchDraft);
+        return;
+      }
+
+      if (searchDraft === committedSearch) {
         return;
       }
 
@@ -31,7 +59,7 @@ export function UsersSearch({ className }: UsersSearchProps) {
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [dispatch, search, searchDraft]);
+  }, [committedSearch, dispatch, onSearchChange, searchDraft]);
 
   return (
     <SearchField
