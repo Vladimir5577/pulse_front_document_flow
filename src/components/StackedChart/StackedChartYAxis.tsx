@@ -60,7 +60,7 @@ export function StackedChartYAxis({ chartData, stackDataKeys, yDomainMinFromZero
 
     const minDomainValue = yDomainMinFromZero ? 0 : Math.floor(rawMin / step - 1) * step;
     const maxDomainValue = Math.ceil(rawMax / step + 1) * step;
-    const normalizedMax = maxDomainValue === minDomainValue ? maxDomainValue + step : maxDomainValue;
+    const normalizedMax = maxDomainValue <= minDomainValue ? minDomainValue + step : maxDomainValue;
 
     const ticksValues: number[] = [];
     for (let value = minDomainValue; value <= normalizedMax; value += step) {

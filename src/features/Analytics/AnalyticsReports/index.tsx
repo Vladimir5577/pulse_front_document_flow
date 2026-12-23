@@ -365,7 +365,7 @@ export default function AnalyticsReports() {
                   className="shrink-0"
                 >
                   <Plus className="size-4" />
-                  Новый отчёт Обращений
+                  BULK Обращений
                 </Button>
                 <Button
                   type="button"
@@ -374,7 +374,7 @@ export default function AnalyticsReports() {
                   className="shrink-0"
                 >
                   <Plus className="size-4" />
-                  Новый отчёт Абонотдела
+                  BULK Абонотдела
                 </Button>
                 <Button
                   type="button"
@@ -383,7 +383,7 @@ export default function AnalyticsReports() {
                   className="shrink-0"
                 >
                   <Plus className="size-4" />
-                  Новый отчет Бухгалтерии
+                  BULK Бухгалтерии
                 </Button>
               </>
             ) : null}

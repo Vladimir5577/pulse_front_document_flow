@@ -12,24 +12,6 @@ export default function AnalyticsFinance() {
   return (
     <>
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href={'/analytics-finance/leftovers'} className="block">
-          <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
-            title="Остаток на счетах"
-            value={kpi?.cash.kpiCurrent ?? ''}
-            unit="₽"
-            delta={kpi?.cash.kpiChangePercent}
-            deltaDir={kpi?.cash.kpiChangeDirection}
-            deltaSuffix="к прошлой неделе"
-            spark={kpi?.cash.kpiTrend ?? []}
-            sparkColor="accent"
-            status="Контроль"
-            statusTone="warning"
-            isHoverEffect={true}
-          />
-        </Link>
         <Link href={'/analytics-finance/debit'} className="block">
           <KpiCard
             icon="coin"

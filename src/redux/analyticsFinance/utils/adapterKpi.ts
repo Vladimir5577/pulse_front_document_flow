@@ -61,7 +61,6 @@ export function buildFinanceKpiVisualDataFromReports(
   const lastWeek = weeks[currentIndex];
   const debitTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Debit);
   const creditTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Credit);
-  const cashTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Cash);
   const salaryTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Salary);
   const taxesTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Taxes);
 
@@ -70,7 +69,6 @@ export function buildFinanceKpiVisualDataFromReports(
     kpi: {
       debit: buildFinanceKpiBlock(debitTrend),
       credit: buildFinanceKpiBlock(creditTrend),
-      cash: buildFinanceKpiBlock(cashTrend),
       salary: buildFinanceKpiBlock(salaryTrend),
       taxes: buildFinanceKpiBlock(taxesTrend),
     },

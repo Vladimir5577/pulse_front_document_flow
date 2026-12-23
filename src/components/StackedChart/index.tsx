@@ -41,6 +41,21 @@ export function StackedChart({
   const isBar = variant === 'bar';
   const stackDataKeysForY = stackSeries?.length ? stackSeries.map((s) => s.dataKey) : ['value'];
   const yDomainMinFromZero = isBar || Boolean(stackSeries?.length);
+  const displayChartData: StackedChartDatum[] = yDomainMinFromZero
+    ? chartData.map((row) => {
+      const next: StackedChartDatum = {
+        ...row,
+        value: row.value < 0 ? 0 : row.value,
+      };
+      for (const key of stackDataKeysForY) {
+        const num = Number(row[key]);
+        if (Number.isFinite(num) && num < 0) {
+          next[key] = 0;
+        }
+      }
+      return next;
+    })
+    : chartData;
 
   const handleChartStateClick = (state: Parameters<AreaChartClickHandler>[0]) => {
     if (!state?.isTooltipActive) {
@@ -56,8 +71,8 @@ export function StackedChart({
 
   const chartKey = `${variant}:${stackSeries?.length ? stackSeries.map((s) => s.dataKey).join('|') : 'value'}`;
   const selectedLabel =
-    Number.isInteger(selectedPeriodIndex) && selectedPeriodIndex! >= 0 && chartData[selectedPeriodIndex!]
-      ? chartData[selectedPeriodIndex!].label
+    Number.isInteger(selectedPeriodIndex) && selectedPeriodIndex! >= 0 && displayChartData[selectedPeriodIndex!]
+      ? displayChartData[selectedPeriodIndex!].label
       : null;
 
   const sharedElements = (
@@ -75,9 +90,9 @@ export function StackedChart({
           strokeDasharray="4 4"
         />
       ) : null}
-      <StackedChartXAxis chartData={chartData} onChartClick={onChartClick} />
+      <StackedChartXAxis chartData={displayChartData} onChartClick={onChartClick} />
       <StackedChartYAxis
-        chartData={chartData}
+        chartData={displayChartData}
         stackDataKeys={stackDataKeysForY}
         yDomainMinFromZero={yDomainMinFromZero}
         hideYAxis={hideYAxis}
@@ -105,7 +120,7 @@ export function StackedChart({
           {isBar ? (
             <BarChart
               key={chartKey}
-              data={chartData}
+              data={displayChartData}
               onClick={handleBarChartClick}
               margin={{ left: 12, right: 12 }}
             >
@@ -136,7 +151,7 @@ export function StackedChart({
           ) : (
             <AreaChart
               key={chartKey}
-              data={chartData}
+              data={displayChartData}
               onClick={handleAreaChartClick}
               margin={{ left: 12, right: 12 }}
             >

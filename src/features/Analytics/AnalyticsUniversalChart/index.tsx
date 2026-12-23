@@ -210,6 +210,7 @@ export default function AnalyticsUniversalChart({
                 {metricTitle}
                 {sliceFocused ? (
                   <span>
+                    &nbsp;
                     {baseStackSeries![currentSlice].name}
                     <ButtonIcon
                       label="Сбросить выбор категории"

@@ -27,7 +27,6 @@ const DEFAULT_DEBIT_ACCOUNTS_INPUT = '62.01, 60.02';
 const DEFAULT_CREDIT_ACCOUNTS_INPUT = '60.01, 62.02';
 const DEFAULT_SALARY_ACCOUNTS_INPUT = '70';
 const DEFAULT_TAXES_ACCOUNTS_INPUT = '68.01, 68.02, 68.04.1, 68.06, 68.07, 68.08, 68.10';
-const DEFAULT_CASH_ACCOUNTS_INPUT = '51';
 
 const amountFormatter = new Intl.NumberFormat('ru-RU', {
   minimumFractionDigits: 2,
@@ -153,7 +152,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
   const [creditAccountsInput, setCreditAccountsInput] = useState(DEFAULT_CREDIT_ACCOUNTS_INPUT);
   const [salaryAccountsInput, setSalaryAccountsInput] = useState(DEFAULT_SALARY_ACCOUNTS_INPUT);
   const [taxesAccountsInput, setTaxesAccountsInput] = useState(DEFAULT_TAXES_ACCOUNTS_INPUT);
-  const [cashAccountsInput, setCashAccountsInput] = useState(DEFAULT_CASH_ACCOUNTS_INPUT);
   const [preview, setPreview] = useState<BuhReportPreviewResponse | null>(null);
   const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
   const [confirmImmediately, setConfirmImmediately] = useState(true);
@@ -170,7 +168,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
       setCreditAccountsInput(DEFAULT_CREDIT_ACCOUNTS_INPUT);
       setSalaryAccountsInput(DEFAULT_SALARY_ACCOUNTS_INPUT);
       setTaxesAccountsInput(DEFAULT_TAXES_ACCOUNTS_INPUT);
-      setCashAccountsInput(DEFAULT_CASH_ACCOUNTS_INPUT);
       setPreview(null);
       setExpandedWeeks({});
       setConfirmImmediately(true);
@@ -228,12 +225,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
       return;
     }
 
-    const cashAccounts = parseAccountsInput(cashAccountsInput);
-    if (cashAccounts.length === 0) {
-      setError('Укажите хотя бы один номер счёта остатков (например, 51).');
-      return;
-    }
-
     setLoadingPreview(true);
     setError(null);
     setPreview(null);
@@ -247,7 +238,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
         creditAccounts,
         salaryAccounts,
         taxesAccounts,
-        cashAccounts,
       });
       setPreview(response);
       if (response.weeks.length === 1) {
@@ -274,7 +264,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
         creditAccounts: preview.creditAccounts.map((account) => account.code),
         salaryAccounts: preview.salaryAccounts.map((account) => account.code),
         taxesAccounts: preview.taxesAccounts.map((account) => account.code),
-        cashAccounts: preview.cashAccounts.map((account) => account.code),
         confirm: confirmImmediately,
       });
 
@@ -320,9 +309,9 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-sm">
-              Дебиторка и остатки (
+              Дебиторка (
               <code>closing_dt</code>
-              ), кредиторка (
+              ) и кредиторка (
               <code>closing_kt</code>
               ) — на воскресенье недели; зарплата и налоги (
               <code>turnover_kt</code>
@@ -371,7 +360,7 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="buh-report-debit-accounts">Счета дебиторки</Label>
                   <Input
@@ -395,19 +384,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                     value={creditAccountsInput}
                     disabled={busy}
                     onChange={(event) => handleFieldChange(setCreditAccountsInput)(event.target.value)}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="buh-report-cash-accounts">Счета остатков на счетах</Label>
-                  <Input
-                    id="buh-report-cash-accounts"
-                    type="text"
-                    variant="secondary"
-                    placeholder="51"
-                    value={cashAccountsInput}
-                    disabled={busy}
-                    onChange={(event) => handleFieldChange(setCashAccountsInput)(event.target.value)}
                   />
                 </div>
 
@@ -510,7 +486,7 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                 ) : null}
 
                 <div className="border-border bg-surface max-h-[55vh] overflow-auto rounded-xl border">
-                  <table className="w-full min-w-[1040px] border-collapse text-sm">
+                  <table className="w-full min-w-[920px] border-collapse text-sm">
                     <thead className="bg-surface sticky top-0 z-10">
                       <tr className="border-border border-b text-left">
                         <th className="w-9 px-2 py-2.5" aria-label="Развернуть" />
@@ -525,9 +501,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                         </th>
                         <th className="text-muted px-3 py-2.5 text-right font-semibold whitespace-nowrap">
                           Кредиторка
-                        </th>
-                        <th className="text-muted px-3 py-2.5 text-right font-semibold whitespace-nowrap">
-                          Остатки
                         </th>
                         <th className="text-muted px-3 py-2.5 text-right font-semibold whitespace-nowrap">
                           Зарплата (ФОТ)
@@ -579,13 +552,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                               </td>
                               <td
                                 className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.cash.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.cash.grandTotal)}
-                              </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
                                   week.salary.grandTotal < 0 ? 'text-danger' : ''
                                 }`}
                               >
@@ -622,7 +588,7 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
 
                             {isExpanded ? (
                               <tr className="border-border/70 bg-background/60 border-b">
-                                <td colSpan={9} className="p-3">
+                                <td colSpan={8} className="p-3">
                                   {week.warnings.length > 0 ? (
                                     <Alert status="warning" className="mb-3">
                                       <Alert.Indicator />
@@ -647,11 +613,6 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                                       title="Кредиторская задолженность (closing_kt)"
                                       accounts={preview.creditAccounts}
                                       section={week.credit}
-                                    />
-                                    <SectionBreakdownTable
-                                      title="Остатки на расчётных счетах (closing_dt)"
-                                      accounts={preview.cashAccounts}
-                                      section={week.cash}
                                     />
                                     <SectionBreakdownTable
                                       title="Начисленная зарплата — ФОТ (turnover_kt, Пн–Вс)"

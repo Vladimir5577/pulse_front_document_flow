@@ -23,7 +23,6 @@ export interface FinanceMetricNode {
 export const FinanceRootMetricKey = {
   Debit: 'finance_debit',
   Credit: 'finance_credit',
-  Cash: 'finance_cash',
   Salary: 'finance_salary',
   Taxes: 'finance_taxes',
 } as const;
@@ -43,7 +42,6 @@ export interface AnalyticsState {
     kpi: {
       debit: FinanceKpiCardData;
       credit: FinanceKpiCardData;
-      cash: FinanceKpiCardData;
       salary: FinanceKpiCardData;
       taxes: FinanceKpiCardData;
     };
