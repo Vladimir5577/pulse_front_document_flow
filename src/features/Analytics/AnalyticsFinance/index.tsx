@@ -25,8 +25,6 @@ export default function AnalyticsFinance() {
             deltaSuffix="к прошлой неделе"
             spark={kpi?.debit.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
             isHoverEffect={true}
           />
         </Link>
@@ -44,8 +42,6 @@ export default function AnalyticsFinance() {
             deltaSuffix="к прошлой неделе"
             spark={kpi?.credit.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
             isHoverEffect={true}
           />
         </Link>
@@ -59,8 +55,6 @@ export default function AnalyticsFinance() {
             unit="₽"
             spark={kpi?.salary.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
             isHoverEffect={true}
           />
         </Link>
@@ -74,8 +68,32 @@ export default function AnalyticsFinance() {
             unit="₽"
             spark={kpi?.taxes.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/inflow'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Поступления средств"
+            value={kpi?.inflow.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.inflow.kpiTrend ?? []}
+            sparkColor="accent"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/outflow'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Списания средств"
+            value={kpi?.outflow.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.outflow.kpiTrend ?? []}
+            sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>

@@ -158,6 +158,7 @@ export function previewBuhReport(payload: {
   creditAccounts: string[];
   salaryAccounts: string[];
   taxesAccounts: string[];
+  cashflowAccounts: string[];
 }): Promise<BuhReportPreviewResponse> {
   return requestWithBase<BuhReportPreviewResponse>(BUH_BASE, '/preview', {
     method: 'POST',
@@ -172,6 +173,7 @@ export function generateBuhReport(payload: {
   creditAccounts: string[];
   salaryAccounts: string[];
   taxesAccounts: string[];
+  cashflowAccounts: string[];
   confirm: boolean;
 }): Promise<BuhReportGenerateResponse> {
   return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {

@@ -224,6 +224,8 @@ export interface BuhReportPreviewWeek {
   credit: BuhReportPreviewSection;
   salary: BuhReportPreviewSection;
   taxes: BuhReportPreviewSection;
+  inflow: BuhReportPreviewSection;
+  outflow: BuhReportPreviewSection;
   warnings: string[];
   existingReport: BuhReportExistingReport | null;
 }
@@ -235,6 +237,7 @@ export interface BuhReportPreviewResponse {
   creditAccounts: BuhReportPreviewAccount[];
   salaryAccounts: BuhReportPreviewAccount[];
   taxesAccounts: BuhReportPreviewAccount[];
+  cashflowAccounts: BuhReportPreviewAccount[];
   branches: BuhReportPreviewBranch[];
   weeks: BuhReportPreviewWeek[];
   warnings: string[];

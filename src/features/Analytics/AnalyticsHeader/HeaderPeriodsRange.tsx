@@ -5,7 +5,11 @@ import { Skeleton } from '@heroui/react';
 import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetAnalyticsFilters, setAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
+import {
+  DEFAULT_ANALYTICS_PERIOD_WEEKS,
+  resetAnalyticsFilters,
+  setAnalyticsFilters,
+} from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import {
   AnalyticsReportType,
   type AnalyticsReportTypeValue,
@@ -177,7 +181,7 @@ export function HeaderPeriodsRange() {
     if (!last) {
       return null;
     }
-    const from = labelsMap.length - 4 >= 0 ? labelsMap.length - 4 : 0;
+    const from = Math.max(labelsMap.length - (DEFAULT_ANALYTICS_PERIOD_WEEKS + 1), 0);
     const to = labelsMap.length - 1;
     return [from, to];
   }, [labelsMap]);

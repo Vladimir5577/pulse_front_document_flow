@@ -63,6 +63,8 @@ export function buildFinanceKpiVisualDataFromReports(
   const creditTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Credit);
   const salaryTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Salary);
   const taxesTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Taxes);
+  const inflowTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Inflow);
+  const outflowTrend = extractMetricTrend(weeks, FinanceRootMetricKey.Outflow);
 
   return {
     actualDate: lastWeek ? formatDateHumanized(lastWeek.endDate) : '',
@@ -71,6 +73,8 @@ export function buildFinanceKpiVisualDataFromReports(
       credit: buildFinanceKpiBlock(creditTrend),
       salary: buildFinanceKpiBlock(salaryTrend),
       taxes: buildFinanceKpiBlock(taxesTrend),
+      inflow: buildFinanceKpiBlock(inflowTrend),
+      outflow: buildFinanceKpiBlock(outflowTrend),
     },
   };
 }

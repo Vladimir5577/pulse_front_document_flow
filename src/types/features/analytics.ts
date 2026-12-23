@@ -25,6 +25,8 @@ export const FinanceRootMetricKey = {
   Credit: 'finance_credit',
   Salary: 'finance_salary',
   Taxes: 'finance_taxes',
+  Inflow: 'finance_inflow',
+  Outflow: 'finance_outflow',
 } as const;
 
 /** Данные для `KpiCard` на главной финансовой аналитики. */
@@ -44,6 +46,8 @@ export interface AnalyticsState {
       credit: FinanceKpiCardData;
       salary: FinanceKpiCardData;
       taxes: FinanceKpiCardData;
+      inflow: FinanceKpiCardData;
+      outflow: FinanceKpiCardData;
     };
   } | null;
   loading: boolean;

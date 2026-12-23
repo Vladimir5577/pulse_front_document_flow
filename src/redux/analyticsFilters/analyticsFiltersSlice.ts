@@ -7,8 +7,10 @@ export interface AnalyticsFiltersState {
   reportType: AnalyticsReportTypeValue | null;
 }
 
+export const DEFAULT_ANALYTICS_PERIOD_WEEKS = 10;
+
 const initialState: AnalyticsFiltersState = {
-  limit: 4,
+  limit: DEFAULT_ANALYTICS_PERIOD_WEEKS,
   offset: 0,
   reportType: null,
 };
