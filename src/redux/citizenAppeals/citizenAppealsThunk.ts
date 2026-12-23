@@ -1,6 +1,7 @@
 import { apiFetch, isApiError } from '@/lib/api';
 import { i18n } from '@/localization';
 import type {
+  CallRecordsResponse,
   CallsStatsDepartmentsApiResponse,
   CallsStatsReport,
   CitizenAppealDetail,
@@ -13,6 +14,9 @@ import type {
 
 import type { AppDispatch, RootState } from '../store';
 import {
+  callRecordsFetch,
+  callRecordsFetched,
+  callRecordsFetchError,
   callsStatsDepartmentsFetch,
   callsStatsDepartmentsFetched,
   callsStatsDepartmentsFetchError,
@@ -234,6 +238,44 @@ export const fetchCallsStatsReport = (params: FetchCallsStatsReportParams) =>
         'Не удалось получить статистику звонков из FreePBX.',
       );
       dispatch(callsStatsReportFetchError(message));
+      return null;
+    }
+  };
+
+export interface FetchCallRecordsParams {
+  date: string;
+  number: string;
+}
+
+export const fetchCallRecords = (params: FetchCallRecordsParams) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(callRecordsFetch());
+    try {
+      const query = new URLSearchParams({
+        date: params.date,
+        number: params.number,
+        refresh: 'true',
+      });
+
+      const accessToken = getState().auth.accessToken;
+      const data = await apiFetch<CallRecordsResponse>(
+        `${FREEPBX_API_BASE}/records?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          isCustomErrorHandler: true,
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        },
+      );
+
+      dispatch(callRecordsFetched(data));
+      return data;
+    } catch (e: unknown) {
+      const message = formatCallsStatsApiError(
+        e,
+        'Не удалось получить записи звонков из FreePBX.',
+      );
+      dispatch(callRecordsFetchError(message));
       return null;
     }
   };

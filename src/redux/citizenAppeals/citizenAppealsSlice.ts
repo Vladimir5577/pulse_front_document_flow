@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_CITIZEN_APPEAL_PAGE_SIZE } from '@/features/CitizenAppeals/constants';
 import type {
+  CallRecordsResponse,
   CallsStatsDepartment,
   CallsStatsQuerySnapshot,
   CallsStatsReport,
@@ -9,6 +10,7 @@ import type {
   CitizenAppealFilters,
   CitizenAppealListApiResponse,
   CitizenAppealSort,
+  CitizenAppealsCallRecordsState,
   CitizenAppealsCallsStatsState,
   CitizenAppealsState,
 } from '@/types/features/citizenAppeals';
@@ -38,6 +40,14 @@ const INITIAL_CALLS_STATS: CitizenAppealsCallsStatsState = {
   error: null,
 };
 
+const INITIAL_CALL_RECORDS: CitizenAppealsCallRecordsState = {
+  date: '',
+  number: '',
+  data: null,
+  loading: false,
+  error: null,
+};
+
 const initialState: CitizenAppealsState = {
   items: [],
   page: 1,
@@ -54,6 +64,7 @@ const initialState: CitizenAppealsState = {
   detailError: null,
   updateLoading: false,
   callsStats: INITIAL_CALLS_STATS,
+  callRecords: INITIAL_CALL_RECORDS,
 };
 
 const citizenAppealsSlice = createSlice({
@@ -207,6 +218,30 @@ const citizenAppealsSlice = createSlice({
       state.callsStats.loading = false;
       state.callsStats.error = action.payload;
     },
+    callRecordsParamsChanged: (
+      state,
+      action: PayloadAction<{ date?: string; number?: string }>,
+    ) => {
+      if (action.payload.date !== undefined) {
+        state.callRecords.date = action.payload.date;
+      }
+      if (action.payload.number !== undefined) {
+        state.callRecords.number = action.payload.number;
+      }
+      state.callRecords.error = null;
+    },
+    callRecordsFetch: (state) => {
+      state.callRecords.loading = true;
+      state.callRecords.error = null;
+    },
+    callRecordsFetched: (state, action: PayloadAction<CallRecordsResponse>) => {
+      state.callRecords.loading = false;
+      state.callRecords.data = action.payload;
+    },
+    callRecordsFetchError: (state, action: PayloadAction<string>) => {
+      state.callRecords.loading = false;
+      state.callRecords.error = action.payload;
+    },
   },
 });
 
@@ -233,6 +268,10 @@ export const {
   callsStatsReportFetch,
   callsStatsReportFetched,
   callsStatsReportFetchError,
+  callRecordsParamsChanged,
+  callRecordsFetch,
+  callRecordsFetched,
+  callRecordsFetchError,
 } = citizenAppealsSlice.actions;
 
 export default citizenAppealsSlice.reducer;
