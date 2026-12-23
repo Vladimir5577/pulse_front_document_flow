@@ -102,13 +102,14 @@ export function CallRecordingsModal({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const [activeRecord, setActiveRecord] = useState<CallRecordItem | null>(null);
+  const [activeRowKey, setActiveRowKey] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const seekingRef = useRef(false);
@@ -127,6 +128,7 @@ export function CallRecordingsModal({
     audioRef.current?.pause();
     revokeBlobUrl();
     setActiveRecord(null);
+    setActiveRowKey(null);
     setBlobUrl(null);
     setAudioLoading(false);
     setAudioError(null);
@@ -174,19 +176,25 @@ export function CallRecordingsModal({
   const filteredItems = useMemo(() => {
     const items = data?.items ?? [];
     const needle = srcQuery.trim().toLowerCase();
+    const datasetPrefix = `${data?.number ?? ''}:${data?.date ?? ''}`;
 
-    return items.filter((item) => {
-      if (statusFilter !== 'all' && item.disposition !== statusFilter) {
-        return false;
-      }
-      if (onlyWithRecording && !item.hasRecording) {
-        return false;
-      }
-      if (needle && !item.src.toLowerCase().includes(needle)) {
-        return false;
-      }
-      return true;
-    });
+    return items
+      .map((item, rawIndex) => ({
+        item,
+        rowKey: `${datasetPrefix}:${rawIndex}:${item.uniqueid}`,
+      }))
+      .filter(({ item }) => {
+        if (statusFilter !== 'all' && item.disposition !== statusFilter) {
+          return false;
+        }
+        if (onlyWithRecording && !item.hasRecording) {
+          return false;
+        }
+        if (needle && !item.src.toLowerCase().includes(needle)) {
+          return false;
+        }
+        return true;
+      });
   }, [data, onlyWithRecording, srcQuery, statusFilter]);
 
   const handleLoadRecords = () => {
@@ -204,10 +212,10 @@ export function CallRecordingsModal({
     void dispatch(fetchCallRecords({ date, number }));
   };
 
-  const handlePlayToggle = async (record: CallRecordItem) => {
+  const handlePlayToggle = async (record: CallRecordItem, rowKey: string) => {
     if (!record.hasRecording || !record.audioUrl) return;
 
-    if (activeRecord?.uniqueid === record.uniqueid && blobUrl) {
+    if (activeRowKey === rowKey && blobUrl) {
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.paused) {
@@ -222,6 +230,7 @@ export function CallRecordingsModal({
     audioRef.current?.pause();
     revokeBlobUrl();
     setActiveRecord(record);
+    setActiveRowKey(rowKey);
     setBlobUrl(null);
     setAudioError(null);
     setAudioLoading(true);
@@ -249,16 +258,16 @@ export function CallRecordingsModal({
     }
   };
 
-  const handleDownload = async (record: CallRecordItem) => {
+  const handleDownload = async (record: CallRecordItem, rowKey: string) => {
     if (!record.hasRecording || !record.audioUrl) return;
-    setDownloadingId(record.uniqueid);
+    setDownloadingKey(rowKey);
     try {
       await downloadAuthedFile(
         buildAudioDownloadUrl(record.audioUrl),
         buildAudioFilename(record),
       );
     } finally {
-      setDownloadingId(null);
+      setDownloadingKey(null);
     }
   };
 
@@ -453,9 +462,15 @@ export function CallRecordingsModal({
                       Звонков по выбранным фильтрам нет.
                     </p>
                   ) : (
-                    <table className="w-full min-w-[580px] border-collapse text-sm">
+                    <table className="w-full min-w-[660px] border-collapse text-sm">
                       <thead className="bg-surface sticky top-0 z-10">
                         <tr className="border-border border-b text-left">
+                          <th className="text-muted w-10 px-3 py-2 font-semibold whitespace-nowrap">
+                            #
+                          </th>
+                          <th className="text-muted px-3 py-2 font-semibold whitespace-nowrap">
+                            Код
+                          </th>
                           <th className="text-muted px-3 py-2 font-semibold whitespace-nowrap">
                             Время
                           </th>
@@ -473,19 +488,19 @@ export function CallRecordingsModal({
                           </th>
                         </tr>
                       </thead>
-                      <tbody>
-                        {filteredItems.map((item) => {
+                      <tbody key={`${data.number}:${data.date}`}>
+                        {filteredItems.map(({ item, rowKey }, index) => {
                           const disp = DISPOSITION_META[item.disposition] ?? {
                             label: item.disposition,
                             color: 'default' as const,
                           };
-                          const isActive = activeRecord?.uniqueid === item.uniqueid;
+                          const isActive = activeRowKey === rowKey;
                           const isThisLoading = isActive && audioLoading;
                           const isThisPlaying = isActive && isPlaying;
 
                           return (
                             <tr
-                              key={item.uniqueid}
+                              key={rowKey}
                               className={[
                                 'border-border/60 border-b last:border-b-0',
                                 isActive ? 'bg-accent/10' : '',
@@ -493,6 +508,12 @@ export function CallRecordingsModal({
                                 .filter(Boolean)
                                 .join(' ')}
                             >
+                              <td className="text-muted px-3 py-2 font-mono text-xs tabular-nums whitespace-nowrap">
+                                {index + 1}
+                              </td>
+                              <td className="px-3 py-2 font-mono text-xs tabular-nums whitespace-nowrap">
+                                {item.dst || '—'}
+                              </td>
                               <td className="px-3 py-2 font-mono text-xs tabular-nums whitespace-nowrap">
                                 {extractCallTime(item.calldate)}
                               </td>
@@ -520,7 +541,7 @@ export function CallRecordingsModal({
                                       size="sm"
                                       variant={isActive ? 'primary' : 'tertiary'}
                                       isPending={isThisLoading}
-                                      onPress={() => void handlePlayToggle(item)}
+                                      onPress={() => void handlePlayToggle(item, rowKey)}
                                     >
                                       {isThisPlaying ? (
                                         <Pause className="size-4" />
@@ -532,8 +553,8 @@ export function CallRecordingsModal({
                                       label="Скачать запись"
                                       size="sm"
                                       variant="tertiary"
-                                      isPending={downloadingId === item.uniqueid}
-                                      onPress={() => void handleDownload(item)}
+                                      isPending={downloadingKey === rowKey}
+                                      onPress={() => void handleDownload(item, rowKey)}
                                     >
                                       <ArrowDownToLine className="size-4" />
                                     </ButtonIcon>
@@ -550,7 +571,7 @@ export function CallRecordingsModal({
                   )}
                 </div>
 
-                {activeRecord ? (
+                {activeRecord && activeRowKey ? (
                   <div className="border-border bg-default/50 flex flex-col gap-2 rounded-xl border p-3">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="truncate font-medium">
@@ -564,8 +585,8 @@ export function CallRecordingsModal({
                             label="Скачать запись"
                             size="sm"
                             variant="ghost"
-                            isPending={downloadingId === activeRecord.uniqueid}
-                            onPress={() => void handleDownload(activeRecord)}
+                            isPending={downloadingKey === activeRowKey}
+                            onPress={() => void handleDownload(activeRecord, activeRowKey)}
                           >
                             <ArrowDownToLine className="size-4" />
                           </ButtonIcon>
@@ -588,7 +609,7 @@ export function CallRecordingsModal({
                         variant="tertiary"
                         isPending={audioLoading}
                         isDisabled={!blobUrl}
-                        onPress={() => void handlePlayToggle(activeRecord)}
+                        onPress={() => void handlePlayToggle(activeRecord, activeRowKey)}
                       >
                         {isPlaying ? (
                           <Pause className="size-4" />

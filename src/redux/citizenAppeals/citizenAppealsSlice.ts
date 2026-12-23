@@ -233,6 +233,7 @@ const citizenAppealsSlice = createSlice({
     callRecordsFetch: (state) => {
       state.callRecords.loading = true;
       state.callRecords.error = null;
+      state.callRecords.data = null;
     },
     callRecordsFetched: (state, action: PayloadAction<CallRecordsResponse>) => {
       state.callRecords.loading = false;
