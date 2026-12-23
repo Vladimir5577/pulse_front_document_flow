@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowRotateRight, Funnel, FunnelXmark, Xmark } from '@gravity-ui/icons';
-import { Chip, Label } from '@heroui/react';
+import { ArrowRotateRight, Funnel, FunnelXmark, Handset, Xmark } from '@gravity-ui/icons';
+import { Button, Chip, Label } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
@@ -69,8 +69,8 @@ type FiltersProps = {
   filters: CitizenAppealFilters;
   onFilterPatch: (patch: Partial<CitizenAppealFilters>) => void;
   loading: boolean;
-  total: number;
   onRefresh: () => void;
+  onOpenCallsStats: () => void;
 };
 
 export function Filters({
@@ -79,8 +79,8 @@ export function Filters({
   filters,
   onFilterPatch,
   loading,
-  total,
   onRefresh,
+  onOpenCallsStats,
 }: FiltersProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
@@ -140,9 +140,15 @@ export function Filters({
         >
           <ArrowRotateRight className="size-4" />
         </ButtonIcon>
-        <p className="text-muted hidden min-w-0 text-sm lg:ms-auto lg:block">
-          Всего: {total}
-        </p>
+        <Button
+          className="ms-auto shrink-0"
+          size="md"
+          variant="secondary"
+          onPress={onOpenCallsStats}
+        >
+          <Handset className="size-4" />
+          Статистика звонков
+        </Button>
       </div>
 
       {panelOpen ? (

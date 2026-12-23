@@ -2,10 +2,14 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { DEFAULT_CITIZEN_APPEAL_PAGE_SIZE } from '@/features/CitizenAppeals/constants';
 import type {
+  CallsStatsDepartment,
+  CallsStatsQuerySnapshot,
+  CallsStatsReport,
   CitizenAppealDetail,
   CitizenAppealFilters,
   CitizenAppealListApiResponse,
   CitizenAppealSort,
+  CitizenAppealsCallsStatsState,
   CitizenAppealsState,
 } from '@/types/features/citizenAppeals';
 
@@ -19,6 +23,20 @@ const DEFAULT_FILTERS: CitizenAppealFilters = {
 };
 
 const DEFAULT_SORT: CitizenAppealSort = { field: 'id', order: 'desc' };
+
+const INITIAL_CALLS_STATS: CitizenAppealsCallsStatsState = {
+  departments: [],
+  departmentsLoading: false,
+  departmentsLoaded: false,
+  departmentsError: null,
+  dateFrom: '',
+  dateTo: '',
+  selectedCodes: null,
+  report: null,
+  lastQuery: null,
+  loading: false,
+  error: null,
+};
 
 const initialState: CitizenAppealsState = {
   items: [],
@@ -35,6 +53,7 @@ const initialState: CitizenAppealsState = {
   detailLoading: false,
   detailError: null,
   updateLoading: false,
+  callsStats: INITIAL_CALLS_STATS,
 };
 
 const citizenAppealsSlice = createSlice({
@@ -138,6 +157,56 @@ const citizenAppealsSlice = createSlice({
     citizenAppealUpdateError: (state) => {
       state.updateLoading = false;
     },
+    callsStatsPeriodChanged: (
+      state,
+      action: PayloadAction<{ dateFrom: string; dateTo: string }>,
+    ) => {
+      state.callsStats.dateFrom = action.payload.dateFrom;
+      state.callsStats.dateTo = action.payload.dateTo;
+      state.callsStats.error = null;
+    },
+    callsStatsSelectedCodesChanged: (
+      state,
+      action: PayloadAction<string[] | null>,
+    ) => {
+      state.callsStats.selectedCodes = action.payload;
+      state.callsStats.error = null;
+    },
+    callsStatsDepartmentsFetch: (state) => {
+      state.callsStats.departmentsLoading = true;
+      state.callsStats.departmentsError = null;
+    },
+    callsStatsDepartmentsFetched: (
+      state,
+      action: PayloadAction<CallsStatsDepartment[]>,
+    ) => {
+      state.callsStats.departmentsLoading = false;
+      state.callsStats.departmentsLoaded = true;
+      state.callsStats.departments = action.payload;
+    },
+    callsStatsDepartmentsFetchError: (state, action: PayloadAction<string>) => {
+      state.callsStats.departmentsLoading = false;
+      state.callsStats.departmentsError = action.payload;
+    },
+    callsStatsReportFetch: (state) => {
+      state.callsStats.loading = true;
+      state.callsStats.error = null;
+    },
+    callsStatsReportFetched: (
+      state,
+      action: PayloadAction<{
+        report: CallsStatsReport;
+        query: CallsStatsQuerySnapshot;
+      }>,
+    ) => {
+      state.callsStats.loading = false;
+      state.callsStats.report = action.payload.report;
+      state.callsStats.lastQuery = action.payload.query;
+    },
+    callsStatsReportFetchError: (state, action: PayloadAction<string>) => {
+      state.callsStats.loading = false;
+      state.callsStats.error = action.payload;
+    },
   },
 });
 
@@ -156,6 +225,14 @@ export const {
   citizenAppealUpdate,
   citizenAppealUpdated,
   citizenAppealUpdateError,
+  callsStatsPeriodChanged,
+  callsStatsSelectedCodesChanged,
+  callsStatsDepartmentsFetch,
+  callsStatsDepartmentsFetched,
+  callsStatsDepartmentsFetchError,
+  callsStatsReportFetch,
+  callsStatsReportFetched,
+  callsStatsReportFetchError,
 } = citizenAppealsSlice.actions;
 
 export default citizenAppealsSlice.reducer;

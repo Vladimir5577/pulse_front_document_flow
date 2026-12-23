@@ -71,6 +71,74 @@ export interface CitizenAppealUpdatePayload {
   adminComment?: string | null;
 }
 
+export interface CallsStatsDepartment {
+  code: string;
+  name: string;
+}
+
+export interface CallsStatsDepartmentsApiResponse {
+  items: CallsStatsDepartment[];
+}
+
+export interface CallsStatsMetricGroup {
+  count: number;
+  maxPerDay: number;
+  durationSec: number;
+  durationFormatted: string;
+}
+
+export interface CallsStatsDepartmentReport {
+  code: string;
+  name: string;
+  total: CallsStatsMetricGroup;
+  answered: CallsStatsMetricGroup;
+  noAnswer: CallsStatsMetricGroup;
+  byDisposition: Record<string, number>;
+}
+
+export interface CallsStatsReport {
+  period: {
+    dateFrom: string;
+    dateTo: string;
+  };
+  meta: {
+    totalCdrFetched: number;
+    daysCount: number;
+    cached: boolean;
+    generatedAt: string;
+  };
+  departments: CallsStatsDepartmentReport[];
+  summary: {
+    total: CallsStatsMetricGroup;
+    answered: CallsStatsMetricGroup;
+    noAnswer: CallsStatsMetricGroup;
+    byDisposition: Record<string, number>;
+  };
+  formattedText: string;
+}
+
+export interface CallsStatsQuerySnapshot {
+  dateFrom: string;
+  dateTo: string;
+  /** `null` — все подразделения из справочника; массив — явный выбор. */
+  numbers: string[] | null;
+}
+
+export interface CitizenAppealsCallsStatsState {
+  departments: CallsStatsDepartment[];
+  departmentsLoading: boolean;
+  departmentsLoaded: boolean;
+  departmentsError: string | null;
+  dateFrom: string;
+  dateTo: string;
+  /** `null` означает «выбраны все подразделения». */
+  selectedCodes: string[] | null;
+  report: CallsStatsReport | null;
+  lastQuery: CallsStatsQuerySnapshot | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export interface CitizenAppealsState {
   items: CitizenAppealListItem[];
   page: number;
@@ -86,4 +154,5 @@ export interface CitizenAppealsState {
   detailLoading: boolean;
   detailError: string | null;
   updateLoading: boolean;
+  callsStats: CitizenAppealsCallsStatsState;
 }
