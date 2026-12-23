@@ -22,9 +22,12 @@ export interface AnalyticsCitizenAppealsMetricNode {
 /** Корневые метрики доски «Обращение граждан». */
 export const CitizenAppealsRootMetricKey = {
   AppealsTotal: 'citizen_appeal_public_request_total',
-  CallsTotal: 'citizen_appeal_calls_total',
-  ComplaintTotal: 'citizen_appeal_complaint_total',
+  VoicemailTotal: 'citizen_appeal_voicemail_total',
+  VoicemailUnprocessedTotal: 'citizen_appeal_voicemail_unprocessed_total',
 } as const;
+
+export type CitizenAppealsRootMetricKeyValue =
+  (typeof CitizenAppealsRootMetricKey)[keyof typeof CitizenAppealsRootMetricKey];
 
 export interface AnalyticsAppealsState {
   dashboardData: AnalyticsCitizenAppealsReportsApiResponse | null;

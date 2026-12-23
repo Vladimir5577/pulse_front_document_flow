@@ -12,24 +12,6 @@ export default function AnalyticsFinance() {
   return (
     <>
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href={'/analytics-finance/leftovers'} className="block">
-          <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
-            title="Остаток на счетах"
-            value={kpi?.cash.kpiCurrent ?? ''}
-            unit="₽"
-            delta={kpi?.cash.kpiChangePercent}
-            deltaDir={kpi?.cash.kpiChangeDirection}
-            deltaSuffix="к прошлой неделе"
-            spark={kpi?.cash.kpiTrend ?? []}
-            sparkColor="accent"
-            status="Контроль"
-            statusTone="warning"
-            isHoverEffect={true}
-          />
-        </Link>
         <Link href={'/analytics-finance/debit'} className="block">
           <KpiCard
             icon="coin"
@@ -43,8 +25,6 @@ export default function AnalyticsFinance() {
             deltaSuffix="к прошлой неделе"
             spark={kpi?.debit.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
             isHoverEffect={true}
           />
         </Link>
@@ -62,8 +42,58 @@ export default function AnalyticsFinance() {
             deltaSuffix="к прошлой неделе"
             spark={kpi?.credit.kpiTrend ?? []}
             sparkColor="accent"
-            status="Норма"
-            statusTone="success"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/salary'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Начисленная Зарплата"
+            value={kpi?.salary.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.salary.kpiTrend ?? []}
+            sparkColor="accent"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/taxes'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Начисленные налоги"
+            value={kpi?.taxes.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.taxes.kpiTrend ?? []}
+            sparkColor="accent"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/inflow'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Поступления средств"
+            value={kpi?.inflow.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.inflow.kpiTrend ?? []}
+            sparkColor="accent"
+            isHoverEffect={true}
+          />
+        </Link>
+        <Link href={'/analytics-finance/outflow'} className="block">
+          <KpiCard
+            icon="coin"
+            iconBg="var(--color-accent-soft)"
+            iconColor="accent"
+            title="Списания средств"
+            value={kpi?.outflow.kpiCurrent ?? ''}
+            unit="₽"
+            spark={kpi?.outflow.kpiTrend ?? []}
+            sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>

@@ -180,3 +180,177 @@ export interface AnalyticsReportsState {
   availableBoardsError: string | null;
   actionBusyIds: Record<number, boolean>;
 }
+
+export interface BuhReportPreviewAccount {
+  code: string;
+  name: string;
+  hasChildren: boolean;
+}
+
+export interface BuhReportPreviewRow {
+  metricKey: string;
+  label: string;
+  byAccount: Record<string, number>;
+  total: number;
+}
+
+export interface BuhReportExistingReport {
+  id: number;
+  status: AnalyticsReportStatus;
+  statusLabel: string;
+  periodLabel: string;
+}
+
+export interface BuhReportPreviewBranch {
+  slug: string;
+  label: string;
+}
+
+export interface BuhReportPreviewSection {
+  rows: BuhReportPreviewRow[];
+  accountTotals: Record<string, number>;
+  grandTotal: number;
+}
+
+export interface BuhReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  snapshotDate: string;
+  debit: BuhReportPreviewSection;
+  credit: BuhReportPreviewSection;
+  salary: BuhReportPreviewSection;
+  taxes: BuhReportPreviewSection;
+  inflow: BuhReportPreviewSection;
+  outflow: BuhReportPreviewSection;
+  warnings: string[];
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface BuhReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: BuhReportPreviewAccount[];
+  creditAccounts: BuhReportPreviewAccount[];
+  salaryAccounts: BuhReportPreviewAccount[];
+  taxesAccounts: BuhReportPreviewAccount[];
+  cashflowAccounts: BuhReportPreviewAccount[];
+  branches: BuhReportPreviewBranch[];
+  weeks: BuhReportPreviewWeek[];
+  warnings: string[];
+}
+
+export interface BuhReportGeneratedItem {
+  id: number;
+  status: AnalyticsReportStatus;
+  overwritten: boolean;
+  periodLabel: string;
+}
+
+export type BuhReportGenerateResponse = {
+  createdCount: number;
+  overwrittenCount: number;
+  reports: BuhReportGeneratedItem[];
+};
+
+export interface MechanicsReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  fuel: BuhReportPreviewSection;
+  lubricants: BuhReportPreviewSection;
+  warnings: string[];
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface MechanicsReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: BuhReportPreviewAccount[];
+  lubricantsAccounts: BuhReportPreviewAccount[];
+  branches: BuhReportPreviewBranch[];
+  weeks: MechanicsReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type MechanicsReportGenerateResponse = BuhReportGenerateResponse;
+
+export interface ClientsDepartmentReportPreviewBranch {
+  metricKey: string;
+  label: string;
+}
+
+export interface ClientsDepartmentReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  total: number;
+  byBranch: Record<string, number>;
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface ClientsDepartmentReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  branches: ClientsDepartmentReportPreviewBranch[];
+  weeks: ClientsDepartmentReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type ClientsDepartmentReportGenerateResponse = BuhReportGenerateResponse;
+
+export type CitizenAppealsReportSectionKey =
+  | 'publicRequests'
+  | 'voicemail'
+  | 'voicemailUnprocessed';
+
+export interface CitizenAppealsReportPreviewBranch {
+  slug: string;
+  label: string;
+  publicRequestNote: string | null;
+  voicemailNote: string;
+}
+
+export interface CitizenAppealsReportBreakdownItem {
+  label: string;
+  count: number;
+}
+
+export interface CitizenAppealsReportPreviewSection {
+  total: number;
+  byBranch: Record<string, number>;
+  breakdown: Record<string, CitizenAppealsReportBreakdownItem[]>;
+}
+
+export interface CitizenAppealsReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  publicRequests: CitizenAppealsReportPreviewSection | null;
+  voicemail: CitizenAppealsReportPreviewSection | null;
+  voicemailUnprocessed: CitizenAppealsReportPreviewSection | null;
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface CitizenAppealsReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+  branches: CitizenAppealsReportPreviewBranch[];
+  weeks: CitizenAppealsReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type CitizenAppealsReportGenerateResponse = BuhReportGenerateResponse;

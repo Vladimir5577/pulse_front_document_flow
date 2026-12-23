@@ -91,6 +91,7 @@ export const fetchAnalyticsAdminMetrics =
         dispatch(metricsFetchStart());
         const {
           metricsFilters: current,
+          metricsSort,
           metricsPage,
           metricsPageSize,
         } = getState().analyticsSettings;
@@ -103,6 +104,10 @@ export const fetchAnalyticsAdminMetrics =
         if (filters.category) query.set('category', filters.category);
         if (filters.type) query.set('type', filters.type);
         if (filters.isActive !== '') query.set('is_active', filters.isActive);
+        if (metricsSort) {
+          query.set('sort', metricsSort.column);
+          query.set('order', metricsSort.order);
+        }
 
         const data = await adminRequest<AnalyticsAdminMetricsListResponse>(
           getState,
@@ -149,21 +154,28 @@ export const updateAnalyticsAdminMetric =
     };
 
 export const deleteAnalyticsAdminMetric =
-  (id: number) => async (dispatch: AppDispatch, getState: () => RootState) => {
-    try {
-      dispatch(metricDeleteStart(id));
-      await adminRequest<{ deleted: boolean }>(getState, `/metrics/${id}`, { method: 'DELETE' });
-      const { metrics, metricsPage } = getState().analyticsSettings;
-      dispatch(metricDeleteSuccess(id));
-      if (metrics.length <= 1 && metricsPage > 1) {
-        dispatch(setMetricsPage(metricsPage - 1));
-      } else {
-        await dispatch(fetchAnalyticsAdminMetrics());
+  (id: number, onPageChange?: (page: number) => void) =>
+    async (dispatch: AppDispatch, getState: () => RootState) => {
+      try {
+        dispatch(metricDeleteStart(id));
+        await adminRequest<{ deleted: boolean }>(getState, `/metrics/${id}`, { method: 'DELETE' });
+        const { metrics, metricsPage } = getState().analyticsSettings;
+        dispatch(metricDeleteSuccess(id));
+        if (metrics.length <= 1 && metricsPage > 1) {
+          const prevPage = metricsPage - 1;
+          dispatch(setMetricsPage(prevPage));
+          if (onPageChange) {
+            onPageChange(prevPage);
+          } else {
+            await dispatch(fetchAnalyticsAdminMetrics());
+          }
+        } else {
+          await dispatch(fetchAnalyticsAdminMetrics());
+        }
+      } finally {
+        dispatch(metricDeleteEnd());
       }
-    } finally {
-      dispatch(metricDeleteEnd());
-    }
-  };
+    };
 
 // --- Доски и версии ---
 

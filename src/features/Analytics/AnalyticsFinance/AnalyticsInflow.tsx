@@ -4,7 +4,7 @@ import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
 import { useAppSelector } from '@/redux/hooks';
 import { FinanceRootMetricKey } from '@/types/features/analytics';
 
-export default function AnalyticsLeftovers() {
+export default function AnalyticsInflow() {
   const actualDate = useAppSelector((state) => state.analytics.visualDataKpi?.actualDate);
   const periods = useAppSelector((state) => state.analytics.dashboardData?.weeks ?? []);
 
@@ -12,13 +12,7 @@ export default function AnalyticsLeftovers() {
     <>
       <AnalyticsUniversalChart
         periods={periods}
-        metricKey={FinanceRootMetricKey.Cash}
-        unit="₽"
-        compareChildMetricsEpsilon={10}
-      />
-      <AnalyticsUniversalChart
-        periods={periods}
-        metricKey="finance_cash_branches"
+        metricKey={FinanceRootMetricKey.Inflow}
         unit="₽"
         compareChildMetricsEpsilon={10}
       />

@@ -12,9 +12,9 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { TableCommon } from '@/components/TableCommon';
 import { toast } from '@/components/Toast';
+import { DEFAULT_PAGE } from '@/config';
 import { formatDateTime } from '@/lib/utils';
 import {
-  resetReportsFilters,
   setReportsFilters,
   setReportsPage,
 } from '@/redux/analyticsReports/analyticsReportsSlice';
@@ -25,10 +25,19 @@ import {
 } from '@/redux/analyticsReports/analyticsReportsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type {
+  AnalyticsReportListFilters,
   AnalyticsReportListItem,
   AnalyticsReportStatus,
 } from '@/types/features/analyticsReports';
 
+import {
+  EMPTY_ANALYTICS_REPORT_FILTERS,
+  useAnalyticsReportsPageUrl,
+} from './hooks/useAnalyticsReportsPageUrl';
+import { BuhReportModal } from './BuhReportModal';
+import { CitizenAppealsReportModal } from './CitizenAppealsReportModal';
+import { ClientsDepartmentReportModal } from './ClientsDepartmentReportModal';
+import { MechanicsReportModal } from './MechanicsReportModal';
 import { ReportStatusChip } from './ReportStatusChip';
 import { SelectBoardModal } from './SelectBoardModal';
 
@@ -94,24 +103,68 @@ export default function AnalyticsReports() {
   const router = useRouter();
   const confirm = useConfirm();
   const [boardModalOpen, setBoardModalOpen] = useState(false);
+  const [buhModalOpen, setBuhModalOpen] = useState(false);
+  const [mechanicsModalOpen, setMechanicsModalOpen] = useState(false);
+  const [clientsDeptModalOpen, setClientsDeptModalOpen] = useState(false);
+  const [citizenAppealsModalOpen, setCitizenAppealsModalOpen] = useState(false);
+  const user = useAppSelector((state) => state.auth.user);
+  const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
 
   const {
     items,
     pagination,
     filterOptions,
-    filters,
-    page,
     pageSize,
     loading,
     error,
     actionBusyIds,
   } = useAppSelector((state) => state.analyticsReports);
 
-  useEffect(() => {
-    void dispatch(fetchAnalyticsReportsList({ page, pageSize, filters }));
-  }, [dispatch, page, pageSize, filters]);
+  const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } = useAnalyticsReportsPageUrl();
+  const { boardId: boardIdFromUrl, status: statusFromUrl } = filtersFromUrl;
 
-  const hasActiveFilters = filters.boardId !== null || filters.status !== '';
+  const handleFilterChange = useCallback(
+    (patch: Partial<AnalyticsReportListFilters>) => {
+      const nextFilters: AnalyticsReportListFilters = { ...filtersFromUrl, ...patch };
+      if (
+        nextFilters.boardId === filtersFromUrl.boardId
+        && nextFilters.status === filtersFromUrl.status
+      ) {
+        return;
+      }
+      setListUrl(nextFilters, DEFAULT_PAGE);
+    },
+    [filtersFromUrl, setListUrl],
+  );
+
+  const handleReplacePage = useCallback(
+    (nextPage: number) => setPageInUrl(nextPage, true),
+    [setPageInUrl],
+  );
+
+  useEffect(() => {
+    const nextFilters: AnalyticsReportListFilters = {
+      boardId: boardIdFromUrl,
+      status: statusFromUrl,
+    };
+    dispatch(setReportsFilters(nextFilters));
+    dispatch(setReportsPage(pageFromUrl));
+    void dispatch(
+      fetchAnalyticsReportsList({ page: pageFromUrl, pageSize, filters: nextFilters }),
+    );
+  }, [dispatch, pageFromUrl, pageSize, boardIdFromUrl, statusFromUrl]);
+
+  const reloadReportsList = useCallback(() => {
+    void dispatch(
+      fetchAnalyticsReportsList({
+        page: pageFromUrl,
+        pageSize,
+        filters: { boardId: boardIdFromUrl, status: statusFromUrl },
+      }),
+    );
+  }, [dispatch, pageFromUrl, pageSize, boardIdFromUrl, statusFromUrl]);
+
+  const hasActiveFilters = filtersFromUrl.boardId !== null || filtersFromUrl.status !== '';
 
   const handleConfirmReport = useCallback(
     async (report: AnalyticsReportListItem) => {
@@ -123,13 +176,13 @@ export default function AnalyticsReports() {
       if (!accepted) return;
 
       try {
-        await dispatch(confirmAnalyticsReport(report.id));
+        await dispatch(confirmAnalyticsReport(report.id, handleReplacePage));
         toast.success('Отчёт подтверждён.');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
-    [confirm, dispatch],
+    [confirm, dispatch, handleReplacePage],
   );
 
   const handleDeleteReport = useCallback(
@@ -148,13 +201,13 @@ export default function AnalyticsReports() {
       if (!accepted) return;
 
       try {
-        await dispatch(deleteAnalyticsReport(report.id));
+        await dispatch(deleteAnalyticsReport(report.id, handleReplacePage));
         toast.success('Отчёт удалён.');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
-    [confirm, dispatch],
+    [confirm, dispatch, handleReplacePage],
   );
 
   const renderTableBody = () => {
@@ -304,15 +357,57 @@ export default function AnalyticsReports() {
             <Widget.Description>Всего отчётов: {pagination.total_items}</Widget.Description>
           </div>
 
-          <Button
-            type="button"
-            variant="primary"
-            onPress={() => setBoardModalOpen(true)}
-            className="shrink-0"
-          >
-            <Plus className="size-4" />
-            Новый отчёт
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setCitizenAppealsModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Обращений
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setClientsDeptModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Абонотдела
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setBuhModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Бухгалтерии
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setMechanicsModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Транспорта
+                </Button>
+              </>
+            ) : null}
+            <Button
+              type="button"
+              variant="primary"
+              onPress={() => setBoardModalOpen(true)}
+              className="shrink-0"
+            >
+              <Plus className="size-4" />
+              Новый отчёт
+            </Button>
+          </div>
         </Widget.Header>
 
         <div className="mb-4 flex flex-wrap items-end gap-3 px-1">
@@ -321,10 +416,10 @@ export default function AnalyticsReports() {
               label="Доска"
               allLabel="Все доски"
               className="w-full sm:w-60"
-              value={filters.boardId !== null ? String(filters.boardId) : FILTER_ALL_VALUE}
+              value={filtersFromUrl.boardId !== null ? String(filtersFromUrl.boardId) : FILTER_ALL_VALUE}
               options={filterOptions.boards}
               onChange={(raw) =>
-                dispatch(setReportsFilters({ boardId: raw ? Number(raw) : null }))
+                handleFilterChange({ boardId: raw ? Number(raw) : null })
               }
             />
           ) : null}
@@ -333,10 +428,10 @@ export default function AnalyticsReports() {
             label="Статус"
             allLabel="Все статусы"
             className="w-full sm:w-48"
-            value={filters.status || FILTER_ALL_VALUE}
+            value={filtersFromUrl.status || FILTER_ALL_VALUE}
             options={STATUS_OPTIONS}
             onChange={(raw) =>
-              dispatch(setReportsFilters({ status: (raw ?? '') as AnalyticsReportStatus | '' }))
+              handleFilterChange({ status: (raw ?? '') as AnalyticsReportStatus | '' })
             }
           />
 
@@ -344,7 +439,7 @@ export default function AnalyticsReports() {
             <Button
               type="button"
               variant="secondary"
-              onPress={() => dispatch(resetReportsFilters())}
+              onPress={() => setListUrl(EMPTY_ANALYTICS_REPORT_FILTERS, DEFAULT_PAGE)}
             >
               <ArrowRotateLeft className="size-4" />
               Сбросить
@@ -370,13 +465,37 @@ export default function AnalyticsReports() {
               totalItems={pagination.total_items}
               itemsPerPage={pagination.items_per_page}
               isLoading={loading}
-              onPageChange={(nextPage) => dispatch(setReportsPage(nextPage))}
+              onPageChange={(nextPage) => setPageInUrl(nextPage)}
             />
           </Widget.Footer>
         ) : null}
       </Widget>
 
       <SelectBoardModal isOpen={boardModalOpen} onOpenChange={setBoardModalOpen} />
+      {isAdmin ? (
+        <>
+          <CitizenAppealsReportModal
+            isOpen={citizenAppealsModalOpen}
+            onOpenChange={setCitizenAppealsModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <ClientsDepartmentReportModal
+            isOpen={clientsDeptModalOpen}
+            onOpenChange={setClientsDeptModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <BuhReportModal
+            isOpen={buhModalOpen}
+            onOpenChange={setBuhModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <MechanicsReportModal
+            isOpen={mechanicsModalOpen}
+            onOpenChange={setMechanicsModalOpen}
+            onGenerated={reloadReportsList}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

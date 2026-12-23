@@ -36,6 +36,7 @@ export default function AnalyticsUniversalChart({
   unit,
   compareChildMetricsEpsilon = 0.1,
   hideYAxis = false,
+  variant = 'bar',
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(() => resolveMetricTitle(periods, metricKey), [periods, metricKey]);
 
@@ -209,6 +210,7 @@ export default function AnalyticsUniversalChart({
                 {metricTitle}
                 {sliceFocused ? (
                   <span>
+                    &nbsp;
                     {baseStackSeries![currentSlice].name}
                     <ButtonIcon
                       label="Сбросить выбор категории"
@@ -254,6 +256,7 @@ export default function AnalyticsUniversalChart({
                 unit={unit}
                 curveType={lineType}
                 hideYAxis={hideYAxis}
+                variant={variant}
                 onChartClick={(clickIndex) => {
                   if (!sliceFocused) {
                     setSelectedPeriodIndex(clickIndex);

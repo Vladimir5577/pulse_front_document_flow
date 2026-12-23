@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp } from '@gravity-ui/icons';
 import type { Key } from '@heroui/react';
 import { Badge, Table } from '@heroui/react';
 import { Segment, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/Pagination';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -16,6 +16,7 @@ import {
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
 import type { CitizenAppealSortField } from '@/types/features/citizenAppeals';
 
+import { CallsStatsModal } from '../CallsStatsModal';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from '../constants';
 import { useCitizenAppealsAutoFilter } from '../hooks/useCitizenAppealsAutoFilter';
 import { useCitizenAppealsPageUrl, EMPTY_CITIZEN_APPEAL_FILTERS } from '../hooks/useCitizenAppealsPageUrl';
@@ -88,6 +89,7 @@ export function CitizenAppealsList({
     useCitizenAppealsAutoFilter();
   const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } =
     useCitizenAppealsPageUrl();
+  const [callsStatsOpen, setCallsStatsOpen] = useState(false);
 
   const filtersKey = JSON.stringify(filtersFromUrl);
 
@@ -269,8 +271,8 @@ export function CitizenAppealsList({
           filters={filters}
           onFilterPatch={applyFilterPatch}
           loading={loading}
-          total={total}
           onRefresh={handleRefresh}
+          onOpenCallsStats={() => setCallsStatsOpen(true)}
         />
 
         <div id="tour-citizen-appeals-status-tabs" className="shrink-0">
@@ -328,6 +330,10 @@ export function CitizenAppealsList({
           />
         ) : null}
       </Widget>
+      <CallsStatsModal
+        isOpen={callsStatsOpen}
+        onOpenChange={setCallsStatsOpen}
+      />
     </div>
   );
 }

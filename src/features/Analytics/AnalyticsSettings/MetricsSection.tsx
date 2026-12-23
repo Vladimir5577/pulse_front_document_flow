@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRotateLeft, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowDown, ArrowRotateLeft, ArrowUp, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import type { SortDescriptor } from '@heroui/react';
 import { Button, Chip, Input, Label, Spinner, Table, TextField } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -9,19 +10,28 @@ import { useConfirm } from '@/components/Dialog';
 import { Pagination } from '@/components/Pagination';
 import { TableCommon } from '@/components/TableCommon';
 import { toast } from '@/components/Toast';
+import { DEFAULT_PAGE } from '@/config';
 import { cn } from '@/lib/utils';
 import {
-  resetMetricsFilters,
   setMetricsFilters,
   setMetricsPage,
+  setMetricsSort,
 } from '@/redux/analyticsSettings/analyticsSettingsSlice';
 import {
   deleteAnalyticsAdminMetric,
   fetchAnalyticsAdminMetrics,
 } from '@/redux/analyticsSettings/analyticsSettingsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import type { AnalyticsAdminMetricItem } from '@/types/features/analyticsSettings';
+import type {
+  AnalyticsAdminMetricItem,
+  AnalyticsAdminMetricsFilters,
+  AnalyticsAdminMetricsSort,
+} from '@/types/features/analyticsSettings';
 
+import {
+  EMPTY_ANALYTICS_METRICS_FILTERS,
+  useAnalyticsMetricsPageUrl,
+} from './hooks/useAnalyticsMetricsPageUrl';
 import { MetricFormModal } from './MetricFormModal';
 import { OptionSelect } from './OptionSelect';
 
@@ -38,36 +48,116 @@ export function MetricsSection() {
   const {
     metrics,
     metricsMeta,
-    metricsFilters,
-    metricsPage,
     metricsPagination,
     metricsLoading,
     metricsError,
     metricDeletingId,
   } = useAppSelector((state) => state.analyticsSettings);
+  const {
+    pageFromUrl,
+    filtersFromUrl,
+    sortFromUrl,
+    setPageInUrl,
+    setSortInUrl,
+    setListUrl,
+  } = useAnalyticsMetricsPageUrl();
 
-  const [searchDraft, setSearchDraft] = useState(metricsFilters.search);
+  const { search: searchFromUrl, category: categoryFromUrl, type: typeFromUrl, isActive: isActiveFromUrl } =
+    filtersFromUrl;
+  const sortColumnFromUrl = sortFromUrl?.column ?? null;
+  const sortOrderFromUrl = sortFromUrl?.order ?? 'asc';
+
+  const [searchDraft, setSearchDraft] = useState(searchFromUrl);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMetric, setEditingMetric] = useState<AnalyticsAdminMetricItem | null>(null);
 
-  useEffect(() => {
-    void dispatch(fetchAnalyticsAdminMetrics());
-  }, [dispatch, metricsFilters, metricsPage]);
+  const handleFilterChange = useCallback(
+    (patch: Partial<AnalyticsAdminMetricsFilters>) => {
+      const nextFilters: AnalyticsAdminMetricsFilters = { ...filtersFromUrl, ...patch };
+      if (
+        nextFilters.search.trim() === filtersFromUrl.search
+        && nextFilters.category === filtersFromUrl.category
+        && nextFilters.type === filtersFromUrl.type
+        && nextFilters.isActive === filtersFromUrl.isActive
+      ) {
+        return;
+      }
+      setListUrl(nextFilters, DEFAULT_PAGE);
+    },
+    [filtersFromUrl, setListUrl],
+  );
+
+  const handleReplacePage = useCallback(
+    (nextPage: number) => setPageInUrl(nextPage, true),
+    [setPageInUrl],
+  );
 
   useEffect(() => {
+    setSearchDraft((prev) => (prev.trim() === searchFromUrl ? prev : searchFromUrl));
+  }, [searchFromUrl]);
+
+  useEffect(() => {
+    const nextFilters: AnalyticsAdminMetricsFilters = {
+      search: searchFromUrl,
+      category: categoryFromUrl,
+      type: typeFromUrl,
+      isActive: isActiveFromUrl,
+    };
+    const nextSort: AnalyticsAdminMetricsSort | null = sortColumnFromUrl
+      ? { column: sortColumnFromUrl, order: sortOrderFromUrl }
+      : null;
+    dispatch(setMetricsFilters(nextFilters));
+    dispatch(setMetricsSort(nextSort));
+    dispatch(setMetricsPage(pageFromUrl));
+    void dispatch(fetchAnalyticsAdminMetrics());
+  }, [
+    dispatch,
+    searchFromUrl,
+    categoryFromUrl,
+    typeFromUrl,
+    isActiveFromUrl,
+    sortColumnFromUrl,
+    sortOrderFromUrl,
+    pageFromUrl,
+  ]);
+
+  useEffect(() => {
+    const trimmed = searchDraft.trim();
+    if (trimmed === searchFromUrl) return;
     const timer = window.setTimeout(() => {
-      if (searchDraft !== metricsFilters.search) {
-        dispatch(setMetricsFilters({ search: searchDraft }));
-      }
+      handleFilterChange({ search: trimmed });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dispatch, metricsFilters.search, searchDraft]);
+  }, [handleFilterChange, searchDraft, searchFromUrl]);
+
+  const sortDescriptor = useMemo<SortDescriptor | undefined>(
+    () =>
+      sortFromUrl
+        ? {
+          column: sortFromUrl.column,
+          direction: sortFromUrl.order === 'asc' ? 'ascending' : 'descending',
+        }
+        : undefined,
+    [sortFromUrl],
+  );
+
+  const handleSortChange = useCallback(
+    (descriptor: SortDescriptor) => {
+      if (String(descriptor.column) !== 'businessKey') return;
+      setSortInUrl({
+        column: 'businessKey',
+        order: descriptor.direction === 'ascending' ? 'asc' : 'desc',
+      });
+    },
+    [setSortInUrl],
+  );
 
   const hasFilters =
-    metricsFilters.search.trim() !== '' ||
-    metricsFilters.category !== '' ||
-    metricsFilters.type !== '' ||
-    metricsFilters.isActive !== '';
+    filtersFromUrl.search !== '' ||
+    filtersFromUrl.category !== '' ||
+    filtersFromUrl.type !== '' ||
+    filtersFromUrl.isActive !== '';
+  const canReset = hasFilters || sortFromUrl !== null;
 
   const typeFilterOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -79,16 +169,16 @@ export function MetricsSection() {
         map.set(rawType, rawType);
       }
     }
-    if (metricsFilters.type && !map.has(metricsFilters.type)) {
-      map.set(metricsFilters.type, metricsFilters.type);
+    if (filtersFromUrl.type && !map.has(filtersFromUrl.type)) {
+      map.set(filtersFromUrl.type, filtersFromUrl.type);
     }
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
-  }, [metricsFilters.type, metricsMeta.distinctTypes, metricsMeta.types]);
+  }, [filtersFromUrl.type, metricsMeta.distinctTypes, metricsMeta.types]);
 
   const handleResetFilters = useCallback(() => {
     setSearchDraft('');
-    dispatch(resetMetricsFilters());
-  }, [dispatch]);
+    setListUrl(EMPTY_ANALYTICS_METRICS_FILTERS, DEFAULT_PAGE, null);
+  }, [setListUrl]);
 
   const handleOpenCreate = useCallback(() => {
     setEditingMetric(null);
@@ -111,13 +201,13 @@ export function MetricsSection() {
       if (!ok) return;
 
       try {
-        await dispatch(deleteAnalyticsAdminMetric(metric.id));
+        await dispatch(deleteAnalyticsAdminMetric(metric.id, handleReplacePage));
         toast.success('Метрика удалена');
       } catch {
         // Ошибка показана в apiFetch
       }
     },
-    [confirm, dispatch],
+    [confirm, dispatch, handleReplacePage],
   );
 
   return (
@@ -139,8 +229,8 @@ export function MetricsSection() {
             emptyOption={{ value: FILTER_ALL, label: 'Все категории' }}
             label="Категория"
             options={metricsMeta.categories}
-            value={metricsFilters.category}
-            onChange={(val) => dispatch(setMetricsFilters({ category: val }))}
+            value={filtersFromUrl.category}
+            onChange={(val) => handleFilterChange({ category: val })}
           />
 
           <OptionSelect
@@ -148,8 +238,8 @@ export function MetricsSection() {
             emptyOption={{ value: FILTER_ALL, label: 'Все типы' }}
             label="Тип"
             options={typeFilterOptions}
-            value={metricsFilters.type}
-            onChange={(val) => dispatch(setMetricsFilters({ type: val }))}
+            value={filtersFromUrl.type}
+            onChange={(val) => handleFilterChange({ type: val })}
           />
 
           <OptionSelect
@@ -157,11 +247,11 @@ export function MetricsSection() {
             emptyOption={{ value: FILTER_ALL, label: 'Все' }}
             label="Статус"
             options={ACTIVE_OPTIONS}
-            value={metricsFilters.isActive}
-            onChange={(val) => dispatch(setMetricsFilters({ isActive: val }))}
+            value={filtersFromUrl.isActive}
+            onChange={(val) => handleFilterChange({ isActive: val })}
           />
 
-          {hasFilters ? (
+          {canReset ? (
             <Button variant="tertiary" onPress={handleResetFilters}>
               <ArrowRotateLeft className="size-4" />
               Сбросить
@@ -189,10 +279,24 @@ export function MetricsSection() {
             ariaLabel="Метрики аналитики"
             className={cn('transition-opacity', metricsLoading && 'opacity-60')}
             contentClassName="min-w-[880px]"
+            sortDescriptor={sortDescriptor}
+            onSortChange={handleSortChange}
           >
             <Table.Header>
               <Table.Column className="w-[64px]">ID</Table.Column>
-              <Table.Column className="min-w-[180px]">Бизнес-ключ</Table.Column>
+              <Table.Column id="businessKey" className="min-w-[180px]" allowsSorting>
+                {({ sortDirection }) => (
+                  <span className="text-accent inline-flex items-center gap-1">
+                    <span>Бизнес-ключ</span>
+                    {sortDirection === 'ascending' ? (
+                      <ArrowUp className="size-3.5 shrink-0" aria-hidden />
+                    ) : null}
+                    {sortDirection === 'descending' ? (
+                      <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+                    ) : null}
+                  </span>
+                )}
+              </Table.Column>
               <Table.Column isRowHeader className="min-w-[220px]">
                 Название
               </Table.Column>
@@ -283,7 +387,7 @@ export function MetricsSection() {
             itemsPerPage={metricsPagination.items_per_page}
             totalItems={metricsPagination.total_items}
             totalPages={metricsPagination.total_pages}
-            onPageChange={(nextPage) => dispatch(setMetricsPage(nextPage))}
+            onPageChange={(nextPage) => setPageInUrl(nextPage)}
           />
         ) : null}
       </div>

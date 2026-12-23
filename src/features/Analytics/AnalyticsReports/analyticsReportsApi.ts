@@ -14,11 +14,28 @@ import type {
   AnalyticsReportsListApiResponse,
   AnalyticsReportTemplateApiResponse,
   AnalyticsReportUpdateApiResponse,
+  BuhReportGenerateResponse,
+  BuhReportPreviewResponse,
+  CitizenAppealsReportGenerateResponse,
+  CitizenAppealsReportPreviewResponse,
+  CitizenAppealsReportSectionKey,
+  ClientsDepartmentReportGenerateResponse,
+  ClientsDepartmentReportPreviewResponse,
+  MechanicsReportGenerateResponse,
+  MechanicsReportPreviewResponse,
 } from '@/types/features/analyticsReports';
 
 const BASE = '/spa/api/analytics/reports';
+const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
+const MECHANICS_BASE = '/spa/api/analytics/admin/mechanics-reports';
+const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
+const CITIZEN_APPEALS_BASE = '/spa/api/analytics/admin/citizen-appeals-reports';
 
-function reportRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+function requestWithBase<T>(
+  base: string,
+  path: string,
+  init?: { method?: string; body?: unknown },
+): Promise<T> {
   const accessToken = store.getState().auth.accessToken;
   const headers: Record<string, string> = {};
   if (accessToken) {
@@ -28,7 +45,7 @@ function reportRequest<T>(path: string, init?: { method?: string; body?: unknown
     headers['Content-Type'] = 'application/json';
   }
 
-  return apiFetch<T>(`${BASE}${path}`, {
+  return apiFetch<T>(`${base}${path}`, {
     method: init?.method ?? 'GET',
     credentials: 'include',
     headers,
@@ -36,10 +53,23 @@ function reportRequest<T>(path: string, init?: { method?: string; body?: unknown
   });
 }
 
+function reportRequest<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  return requestWithBase<T>(BASE, path, init);
+}
+
 export function formatReportApiError(error: unknown, fallback: string): string {
   if (isApiError(error)) {
     const translated = error.message ? i18n(error.message) : '';
-    return translated || fallback;
+    if (translated) {
+      return translated;
+    }
+    if (error.status === 500) {
+      return `${fallback} (HTTP 500 — проверьте бэкенд Symfony и БД)`;
+    }
+    if (error.status === 502 || error.status === 503 || error.status === 504) {
+      return `${fallback} (HTTP ${error.status} — недоступен бэкенд или прокси)`;
+    }
+    return error.status ? `${fallback} (HTTP ${error.status})` : fallback;
   }
   if (error instanceof Error && error.message) {
     return i18n(error.message);
@@ -122,4 +152,104 @@ export function deleteAnalyticsReportApi(id: number): Promise<AnalyticsReportDel
 
 export function exportAnalyticsReportExcel(id: number): Promise<void> {
   return downloadAuthedFile(`${BASE}/${id}/export-excel`, `report_${id}.xlsx`);
+}
+
+export function previewBuhReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: string[];
+  creditAccounts: string[];
+  salaryAccounts: string[];
+  taxesAccounts: string[];
+  cashflowAccounts: string[];
+}): Promise<BuhReportPreviewResponse> {
+  return requestWithBase<BuhReportPreviewResponse>(BUH_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateBuhReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  debitAccounts: string[];
+  creditAccounts: string[];
+  salaryAccounts: string[];
+  taxesAccounts: string[];
+  cashflowAccounts: string[];
+  confirm: boolean;
+}): Promise<BuhReportGenerateResponse> {
+  return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewMechanicsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: string[];
+  lubricantsAccounts: string[];
+}): Promise<MechanicsReportPreviewResponse> {
+  return requestWithBase<MechanicsReportPreviewResponse>(MECHANICS_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateMechanicsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  fuelAccounts: string[];
+  lubricantsAccounts: string[];
+  confirm: boolean;
+}): Promise<MechanicsReportGenerateResponse> {
+  return requestWithBase<MechanicsReportGenerateResponse>(MECHANICS_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewClientsDepartmentReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+}): Promise<ClientsDepartmentReportPreviewResponse> {
+  return requestWithBase<ClientsDepartmentReportPreviewResponse>(CLIENTS_DEPARTMENT_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateClientsDepartmentReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  confirm: boolean;
+}): Promise<ClientsDepartmentReportGenerateResponse> {
+  return requestWithBase<ClientsDepartmentReportGenerateResponse>(CLIENTS_DEPARTMENT_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewCitizenAppealsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+}): Promise<CitizenAppealsReportPreviewResponse> {
+  return requestWithBase<CitizenAppealsReportPreviewResponse>(CITIZEN_APPEALS_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateCitizenAppealsReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  sections: CitizenAppealsReportSectionKey[];
+  confirm: boolean;
+}): Promise<CitizenAppealsReportGenerateResponse> {
+  return requestWithBase<CitizenAppealsReportGenerateResponse>(CITIZEN_APPEALS_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
 }

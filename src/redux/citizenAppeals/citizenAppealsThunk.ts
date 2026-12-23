@@ -1,5 +1,8 @@
-import { apiFetch } from '@/lib/api';
+import { apiFetch, isApiError } from '@/lib/api';
+import { i18n } from '@/localization';
 import type {
+  CallsStatsDepartmentsApiResponse,
+  CallsStatsReport,
   CitizenAppealDetail,
   CitizenAppealDetailApiResponse,
   CitizenAppealFilters,
@@ -10,6 +13,12 @@ import type {
 
 import type { AppDispatch, RootState } from '../store';
 import {
+  callsStatsDepartmentsFetch,
+  callsStatsDepartmentsFetched,
+  callsStatsDepartmentsFetchError,
+  callsStatsReportFetch,
+  callsStatsReportFetched,
+  callsStatsReportFetchError,
   citizenAppealDetailFetch,
   citizenAppealDetailFetched,
   citizenAppealDetailFetchError,
@@ -134,5 +143,100 @@ export const updateCitizenAppeal = (appealId: number, payload: CitizenAppealUpda
     } catch (e: unknown) {
       dispatch(citizenAppealUpdateError());
       throw e;
+    }
+  };
+
+const FREEPBX_API_BASE = '/spa/api/external-api/freepbx';
+
+function formatCallsStatsApiError(error: unknown, fallback: string): string {
+  if (isApiError(error)) {
+    const translated = error.message ? i18n(error.message) : '';
+    if (translated) return translated;
+    return error.status ? `${fallback} (HTTP ${error.status})` : fallback;
+  }
+  if (error instanceof TypeError && error.message === 'Failed to fetch') {
+    return 'Не удалось подключиться к серверу. Проверьте соединение.';
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+export const fetchCallsStatsDepartments = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(callsStatsDepartmentsFetch());
+    try {
+      const accessToken = getState().auth.accessToken;
+      const data = await apiFetch<CallsStatsDepartmentsApiResponse>(
+        `${FREEPBX_API_BASE}/departments`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          isCustomErrorHandler: true,
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        },
+      );
+      dispatch(callsStatsDepartmentsFetched(data.items ?? []));
+      return data.items ?? [];
+    } catch (e: unknown) {
+      const message = formatCallsStatsApiError(
+        e,
+        'Не удалось загрузить справочник подразделений.',
+      );
+      dispatch(callsStatsDepartmentsFetchError(message));
+      return null;
+    }
+  };
+
+export interface FetchCallsStatsReportParams {
+  dateFrom: string;
+  dateTo: string;
+  /** `null` — все подразделения (параметр `numbers` не передаётся). */
+  numbers: string[] | null;
+  refresh?: boolean;
+}
+
+export const fetchCallsStatsReport = (params: FetchCallsStatsReportParams) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(callsStatsReportFetch());
+    try {
+      const query = new URLSearchParams({
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+      });
+      if (params.numbers !== null) {
+        query.set('numbers', params.numbers.join(','));
+      }
+      if (params.refresh) {
+        query.set('refresh', 'true');
+      }
+
+      const accessToken = getState().auth.accessToken;
+      const report = await apiFetch<CallsStatsReport>(
+        `${FREEPBX_API_BASE}/report?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          isCustomErrorHandler: true,
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        },
+      );
+
+      dispatch(
+        callsStatsReportFetched({
+          report,
+          query: {
+            dateFrom: params.dateFrom,
+            dateTo: params.dateTo,
+            numbers: params.numbers ? [...params.numbers] : null,
+          },
+        }),
+      );
+      return report;
+    } catch (e: unknown) {
+      const message = formatCallsStatsApiError(
+        e,
+        'Не удалось получить статистику звонков из FreePBX.',
+      );
+      dispatch(callsStatsReportFetchError(message));
+      return null;
     }
   };

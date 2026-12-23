@@ -1,30 +1,16 @@
 'use client';
 
-import { KpiCard } from '@/components/KpiCard';
-import { TransportFullTable } from './TransportFullTable';
-import { useAppSelector } from '@/redux/hooks';
 import Link from 'next/link';
+
+import { KpiCard } from '@/components/KpiCard';
+import { formatValueMillions } from '@/lib/utils';
+import { useAppSelector } from '@/redux/hooks';
 import {
   TransportRootMetricKey,
   type AnalyticsTransportMetricNode,
 } from '@/types/features/analyticsTransport';
 
-function periodOverPeriodDeltaPct(series: number[]): { pct: string; dir: 'up' | 'down' | 'flat' } | null {
-  if (series.length < 2) {
-    return null;
-  }
-  const prev = series[series.length - 2]!;
-  const last = series[series.length - 1]!;
-  if (prev === 0) {
-    if (last === 0) {
-      return null;
-    }
-    return { pct: '—', dir: last > 0 ? 'up' : 'flat' };
-  }
-  const raw = ((last - prev) / prev) * 100;
-  const dir = raw > 0 ? 'up' : raw < 0 ? 'down' : 'flat';
-  return { pct: `${raw.toFixed(2)}%`, dir };
-}
+import { TransportFullTable } from './TransportFullTable';
 
 function sparkSafe(values: number[] | undefined): number[] | undefined {
   if (!values?.length) {
@@ -36,25 +22,11 @@ function sparkSafe(values: number[] | undefined): number[] | undefined {
   return values;
 }
 
-function rootMetricNode(
-  reports: AnalyticsTransportMetricNode[],
-  metricKey: string,
-): AnalyticsTransportMetricNode | undefined {
-  return reports.find((node) => node.metric_key === metricKey);
-}
-
 function rootMetricValue(
   reports: AnalyticsTransportMetricNode[],
   metricKey: string,
 ): number | null {
-  return rootMetricNode(reports, metricKey)?.valueNumber ?? null;
-}
-
-function rootMetricUnit(
-  reports: AnalyticsTransportMetricNode[],
-  metricKey: string,
-): string {
-  return rootMetricNode(reports, metricKey)?.unit ?? '';
+  return reports.find((node) => node.metric_key === metricKey)?.valueNumber ?? null;
 }
 
 function extractRootMetricTrend(
@@ -74,34 +46,34 @@ export default function AnalyticsTransport() {
   const { dashboardData } = useAppSelector((state) => state.analyticsTransport);
 
   const weeks = dashboardData?.weeks ?? [];
-  const lastWeek = weeks[weeks.length - 1];
-  const mechanicFuelSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.MechanicFuelConsumption);
-  const lastWeekMechanicFuel = lastWeek
-    ? rootMetricValue(lastWeek.reports, TransportRootMetricKey.MechanicFuelConsumption)
-    : null;
-  const mechanicFuelUnit = lastWeek
-    ? rootMetricUnit(lastWeek.reports, TransportRootMetricKey.MechanicFuelConsumption)
-    : '';
-  const mechanicFuelDelta = mechanicFuelSeries.length
-    ? periodOverPeriodDeltaPct(mechanicFuelSeries)
-    : null;
+  const fuelSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.FuelCost);
+  const lubricantsSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.LubricantsCost);
+  const currentFuel = fuelSeries.length ? fuelSeries[fuelSeries.length - 1]! : null;
+  const currentLubricants = lubricantsSeries.length ? lubricantsSeries[lubricantsSeries.length - 1]! : null;
 
   return (
     <>
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href={'/analytics-transport/fuel'} className="block">
+        <Link href={'/analytics-transport/fuel-cost'} className="block">
           <KpiCard
             {...kpiIcon}
-            title="Расход топлива"
-            value={lastWeekMechanicFuel ?? ''}
-            unit={mechanicFuelUnit}
-            delta={mechanicFuelDelta?.pct}
-            deltaDir={mechanicFuelDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(mechanicFuelSeries)}
+            title="Расходы на топливо"
+            value={currentFuel !== null ? formatValueMillions(currentFuel) : ''}
+            unit="₽"
+            spark={sparkSafe(fuelSeries)}
             sparkColor="accent"
             isHoverEffect
-            dataNotActual
+          />
+        </Link>
+        <Link href={'/analytics-transport/lubricants-cost'} className="block">
+          <KpiCard
+            {...kpiIcon}
+            title="Расходы на ГСМ"
+            value={currentLubricants !== null ? formatValueMillions(currentLubricants) : ''}
+            unit="₽"
+            spark={sparkSafe(lubricantsSeries)}
+            sparkColor="accent"
+            isHoverEffect
           />
         </Link>
       </div>
