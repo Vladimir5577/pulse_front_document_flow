@@ -191,7 +191,6 @@ export interface FetchCallsStatsReportParams {
   dateTo: string;
   /** `null` — все подразделения (параметр `numbers` не передаётся). */
   numbers: string[] | null;
-  refresh?: boolean;
 }
 
 export const fetchCallsStatsReport = (params: FetchCallsStatsReportParams) =>
@@ -201,12 +200,10 @@ export const fetchCallsStatsReport = (params: FetchCallsStatsReportParams) =>
       const query = new URLSearchParams({
         dateFrom: params.dateFrom,
         dateTo: params.dateTo,
+        refresh: 'true',
       });
       if (params.numbers !== null) {
         query.set('numbers', params.numbers.join(','));
-      }
-      if (params.refresh) {
-        query.set('refresh', 'true');
       }
 
       const accessToken = getState().auth.accessToken;
