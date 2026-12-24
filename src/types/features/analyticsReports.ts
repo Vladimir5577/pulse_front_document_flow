@@ -365,3 +365,36 @@ export interface CitizenAppealsReportPreviewResponse {
 }
 
 export type CitizenAppealsReportGenerateResponse = BuhReportGenerateResponse;
+
+export interface HrReportPreviewBranch {
+  slug: string;
+  label: string;
+}
+
+export interface HrReportPreviewSection {
+  total: number;
+  byBranch: Record<string, number>;
+}
+
+export interface HrReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  staffActual: HrReportPreviewSection;
+  hired: HrReportPreviewSection;
+  fired: HrReportPreviewSection;
+  existingReport: BuhReportExistingReport | null;
+}
+
+export interface HrReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  branches: HrReportPreviewBranch[];
+  weeks: HrReportPreviewWeek[];
+  warnings: string[];
+}
+
+export type HrReportGenerateResponse = BuhReportGenerateResponse;

@@ -44,11 +44,6 @@ export default function AnalyticsPage() {
     overviewPeriod,
     { formatValue: (v) => String(v), fallbackUnit: 'чел.' },
   );
-  const staffingLevel = buildOverviewKpiMetric(
-    metricsByKey.get(HrRootMetricKey.StaffingLevelTotal),
-    overviewPeriod,
-    { formatValue: (v) => v.toFixed(1), fallbackUnit: '%', deltaMode: 'percentagePoints' },
-  );
 
   return (
     <>
@@ -58,7 +53,7 @@ export default function AnalyticsPage() {
         onChange={(period) => dispatch(setEmployeesOverviewPeriod(period))}
       />
 
-      <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
         <Link href="/analytics-employees/staff-actual" className="block">
           <KpiCard
             title="Всего Сотрудников"
@@ -97,20 +92,6 @@ export default function AnalyticsPage() {
             deltaColor={resolveOverviewDeltaColor(fired.kpiChangeDirection, 'neutral')}
             deltaSuffix="к среднему"
             spark={fired.kpiTrend}
-            sparkColor="accent"
-            isHoverEffect
-          />
-        </Link>
-        <Link href="/analytics-employees/staffing-level" className="block">
-          <KpiCard
-            title="Кадровая нагрузка"
-            value={staffingLevel.kpiCurrent}
-            unit="%"
-            delta={staffingLevel.kpiChangePercent}
-            deltaDir={staffingLevel.kpiChangeDirection}
-            deltaColor={resolveOverviewDeltaColor(staffingLevel.kpiChangeDirection, 'neutral')}
-            deltaSuffix="к среднему"
-            spark={staffingLevel.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />

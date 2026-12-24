@@ -21,6 +21,8 @@ import type {
   CitizenAppealsReportSectionKey,
   ClientsDepartmentReportGenerateResponse,
   ClientsDepartmentReportPreviewResponse,
+  HrReportGenerateResponse,
+  HrReportPreviewResponse,
   MechanicsReportGenerateResponse,
   MechanicsReportPreviewResponse,
 } from '@/types/features/analyticsReports';
@@ -30,6 +32,7 @@ const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
 const MECHANICS_BASE = '/spa/api/analytics/admin/mechanics-reports';
 const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
 const CITIZEN_APPEALS_BASE = '/spa/api/analytics/admin/citizen-appeals-reports';
+const HR_BASE = '/spa/api/analytics/admin/hr-reports';
 
 function requestWithBase<T>(
   base: string,
@@ -249,6 +252,27 @@ export function generateCitizenAppealsReport(payload: {
   confirm: boolean;
 }): Promise<CitizenAppealsReportGenerateResponse> {
   return requestWithBase<CitizenAppealsReportGenerateResponse>(CITIZEN_APPEALS_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewHrReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+}): Promise<HrReportPreviewResponse> {
+  return requestWithBase<HrReportPreviewResponse>(HR_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateHrReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  confirm: boolean;
+}): Promise<HrReportGenerateResponse> {
+  return requestWithBase<HrReportGenerateResponse>(HR_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });
