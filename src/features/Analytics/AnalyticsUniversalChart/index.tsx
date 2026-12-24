@@ -1,8 +1,8 @@
 'use client';
 
-import { Xmark } from '@gravity-ui/icons';
-import { Alert, Card, Switch, Tooltip } from '@heroui/react';
-import { useEffect, useMemo, useState } from 'react';
+import { CircleInfo, TriangleExclamation, Xmark } from '@gravity-ui/icons';
+import { Card, Popover, Switch, Tooltip } from '@heroui/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CurveType } from 'recharts/types/shape/Curve';
 
 import { StackedChart } from '@/components/StackedChart';
@@ -131,6 +131,8 @@ export default function AnalyticsUniversalChart({
   const [selectedPeriodIndex, setSelectedPeriodIndex] = useState(defaultPeriodIndex);
   const [showStacked, setShowStacked] = useState(() => stackSeries.length > 0);
   const [currentSlice, setCurrentSlice] = useState(-1);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const infoTriggerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSelectedPeriodIndex(Math.max(chartLabels.length - 1, 0));
@@ -192,62 +194,84 @@ export default function AnalyticsUniversalChart({
     : formatValueMillionsFull(periodValue);
   const weekCount = periodTotals.length;
 
+  const hasMismatches = childrenSumMismatches.length > 0;
+
   return (
     <div className="max-w-[1500px]">
-      <Alert className="mb-4" status="default">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>Информация</Alert.Title>
-          <Alert.Description>
-            При клике на график «{metricTitle}» обновятся данные по структуре за выбранный период
-          </Alert.Description>
-        </Alert.Content>
-      </Alert>
-      {childrenSumMismatches.length > 0 ? (
-        <Alert className="mb-4" status="warning">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>Несовпадение суммы подкатегорий</Alert.Title>
-            <Alert.Description>
-              Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
-            </Alert.Description>
-            <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
-              {childrenSumMismatches.map((mismatch) => (
-                <li key={mismatch.periodLabel}>
-                  {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
-                  {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
-                  {formatValueMillionsFull(mismatch.childrenSum)}
-                  {unit ? ` ${unit}` : ''}
-                </li>
-              ))}
-            </ul>
-          </Alert.Content>
-        </Alert>
-      ) : null}
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-3 md:gap-5">
         <div className="col-span-1 flex flex-col gap-2 md:col-span-2">
           <Card className="min-h-full">
             <Card.Header>
-              <Card.Title className="text-xl font-semibold leading-7 tracking-tight md:text-2xl">
-                {metricTitle}
-                {sliceFocused ? (
-                  <span>
-                    &nbsp;
-                    {baseStackSeries![currentSlice].name}
-                    <ButtonIcon
-                      label="Сбросить выбор категории"
-                      size="sm"
-                      variant="tertiary"
-                      className="ml-2 bg-danger/10 text-danger active:bg-danger/15"
-                      onPress={() => {
-                        setCurrentSlice(-1);
-                      }}
-                    >
-                      <Xmark className="size-4" />
-                    </ButtonIcon>
-                  </span>
-                ) : null}
-              </Card.Title>
+              <div className="flex flex-wrap items-center gap-2">
+                <Card.Title className="text-xl font-semibold leading-7 tracking-tight md:text-2xl">
+                  {metricTitle}
+                  {sliceFocused ? (
+                    <span>
+                      &nbsp;
+                      {baseStackSeries![currentSlice].name}
+                      <ButtonIcon
+                        label="Сбросить выбор категории"
+                        size="sm"
+                        variant="tertiary"
+                        className="ml-2 bg-danger/10 text-danger active:bg-danger/15"
+                        onPress={() => {
+                          setCurrentSlice(-1);
+                        }}
+                      >
+                        <Xmark className="size-4" />
+                      </ButtonIcon>
+                    </span>
+                  ) : null}
+                </Card.Title>
+                <Popover isOpen={isInfoOpen} onOpenChange={setIsInfoOpen}>
+                  <Popover.Trigger
+                    ref={infoTriggerRef}
+                    aria-label={hasMismatches ? 'Несовпадение суммы подкатегорий' : 'Информация'}
+                    className="inline-flex shrink-0 cursor-default items-center rounded-full p-0.5 text-muted transition-colors hover:text-foreground"
+                    onMouseEnter={() => setIsInfoOpen(true)}
+                    onMouseLeave={() => setIsInfoOpen(false)}
+                  >
+                    {hasMismatches ? (
+                      <TriangleExclamation className="size-5 text-warning" />
+                    ) : (
+                      <CircleInfo className="size-5" />
+                    )}
+                  </Popover.Trigger>
+                  <Popover.Content
+                    className="pointer-events-none max-w-md"
+                    isNonModal
+                    placement="bottom"
+                    triggerRef={infoTriggerRef}
+                  >
+                    <Popover.Dialog className="space-y-2 p-3 text-left text-xs">
+                      <div>
+                        <Popover.Heading className="text-xs font-semibold">Информация</Popover.Heading>
+                        <p className="mt-0.5 text-xs">
+                          При клике на график «{metricTitle}» обновятся данные по структуре за выбранный период
+                        </p>
+                      </div>
+                      {hasMismatches ? (
+                        <div className="border-t border-border/50 pt-2">
+                          <div className="font-semibold text-warning">Несовпадение суммы подкатегорий</div>
+                          <p className="mt-0.5">
+                            Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
+                          </p>
+                          <ul className="mt-1 list-inside list-disc space-y-0.5">
+                            {childrenSumMismatches.map((mismatch) => (
+                              <li key={mismatch.periodLabel}>
+                                {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
+                                {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
+                                {formatValueMillionsFull(mismatch.childrenSum)}
+                                {unit ? ` ${unit}` : ''}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </Popover.Dialog>
+                  </Popover.Content>
+                </Popover>
+              </div>
               <Card.Description className="mb-2 mt-2">
                 {metricTitle} за последние {weekCount} недель
               </Card.Description>
