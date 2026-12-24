@@ -1,3 +1,24 @@
+export type PluralForms = readonly [one: string, few: string, many: string];
+
+/**
+ * Русское склонение после числа: `pluralize(2, ['строка', 'строки', 'строк'])` → «2 строки».
+ */
+export function pluralize(n: number, forms: PluralForms): string {
+  const absolute = Math.abs(Math.trunc(n)) % 100;
+  const tail = absolute % 10;
+  let word: string;
+  if (absolute > 10 && absolute < 20) {
+    word = forms[2];
+  } else if (tail === 1) {
+    word = forms[0];
+  } else if (tail >= 2 && tail <= 4) {
+    word = forms[1];
+  } else {
+    word = forms[2];
+  }
+  return `${n} ${word}`;
+}
+
 export interface TimedEventRow {
   text: string;
   from: string;

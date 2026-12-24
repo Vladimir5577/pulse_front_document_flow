@@ -48,7 +48,7 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     cleanupTestPolygonsByIds(createdPolygonIds);
   });
 
-  test('T1. Пункт меню «Заполнение ТКО», 3 вкладки, заполнение, модалки, вертикальный tabIndex и сохранение', async ({ page }) => {
+  test('T1. Пункт меню «Заполнение ТКО», вкладки, inline-панели, массовая модалка, вертикальный tabIndex и сохранение', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
     await page.goto('/');
 
@@ -59,9 +59,8 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await navItem.click();
     await expect(page).toHaveURL(/\/tko-fill/);
 
-    await expect(page.getByRole('radio', { name: 'Заполнение' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Просмотр' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Сводка за неделю' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Заполнение' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Справочник техники' })).toBeVisible();
 
     // Выбираем тестовый полигон в левом списке
     const polyOption = page.getByRole('option', { name: testPolygonName });
@@ -92,43 +91,89 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await expect(monGarbage).toHaveAttribute('aria-invalid', 'false');
     await monWeight.fill('318,25');
 
-    // Модалка «Работа техники»
-    await page.locator('button[aria-label^="Конструктор «Работа техники» (Пн "]').click();
-    const machDialog = page.getByRole('dialog');
-    await expect(machDialog).toBeVisible();
-    await machDialog.getByRole('textbox', { name: 'Техника' }).first().fill('Трактор');
-    await machDialog.getByRole('textbox', { name: 'Моточасы' }).first().fill('8');
-    await machDialog.getByRole('button', { name: 'Добавить технику' }).click();
-    await machDialog.getByRole('textbox', { name: 'Техника' }).nth(1).fill('Бульдозер');
-    await machDialog.getByRole('textbox', { name: 'Моточасы' }).nth(1).fill('4.5');
-    await machDialog.getByRole('button', { name: 'Применить' }).click();
-    await expect(machDialog).toBeHidden();
-
-    const monMachInput = page.locator('input[aria-label^="Работа техники (часы) — Пн "]');
-    await expect(monMachInput).toHaveValue('Трактор: 8 моточасов; Бульдозер: 4.5 моточасов');
-
-    // Модалка «Интервал» (Задымление) с маской HH:MM
+    // Inline-панель timed-метрики: chevron, Clock-шорткат и конструктор интервалов без модалки
+    await page.getByRole('button', { name: 'Развернуть «Задымление (случаи)»' }).click();
+    await expect(page.getByRole('button', { name: 'Свернуть «Задымление (случаи)»' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     await page.locator('button[aria-label^="Конструктор интервалов «Задымление (случаи)» (Пн "]').click();
-    const timedDialog = page.getByRole('dialog');
-    await expect(timedDialog).toBeVisible();
-    await timedDialog.getByRole('textbox', { name: 'Описание' }).first().fill('Восточный склон');
-    await timedDialog.getByRole('textbox', { name: 'С (ЧЧ:ММ)' }).first().fill('1015');
-    await timedDialog.getByRole('textbox', { name: 'По (ЧЧ:ММ)' }).first().fill('1230');
-    await expect(timedDialog.getByRole('textbox', { name: 'С (ЧЧ:ММ)' }).first()).toHaveValue('10:15');
-    await expect(timedDialog.getByRole('textbox', { name: 'По (ЧЧ:ММ)' }).first()).toHaveValue('12:30');
-    await timedDialog.getByRole('button', { name: 'Применить' }).click();
-    await expect(timedDialog).toBeHidden();
+    await expect(page.getByRole('tab', { name: /Пн/ })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('textbox', { name: 'Описание', exact: true }).first().fill('Восточный склон');
+    await page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first().fill('1015');
+    await page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first().fill('1230');
+    await expect(page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first()).toHaveValue('10:15');
+    await expect(page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first()).toHaveValue('12:30');
+    await page.getByRole('button', { name: 'Применить', exact: true }).click();
+    await expect(page.getByRole('tab', { name: /Пн/ })).toBeHidden();
 
     const monSmokeInput = page.locator('input[aria-label^="Задымление (случаи) — Пн "]');
     await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
-
-    // Проверяем предупреждение о несохранённых правках при попытке переключить вкладку
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
-    await page.getByRole('radio', { name: 'Просмотр' }).click();
-    const unsavedDialog = page.getByRole('dialog');
-    await expect(unsavedDialog).toContainText('Есть несохранённые изменения');
-    await unsavedDialog.getByRole('button', { name: 'Остаться' }).click();
-    await expect(unsavedDialog).toBeHidden();
+
+    // Переключение вкладок не теряет черновик и не показывает диалог подтверждения
+    await page.getByRole('tab', { name: 'Справочник техники' }).click();
+    await expect(page).toHaveURL(/tab=machinery/);
+    await expect(page.getByRole('button', { name: 'Добавить вид техники' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Заполнение' }).click();
+    await expect(page).not.toHaveURL(/tab=machinery/);
+    await expect(monGarbage).toHaveValue('1 234,5');
+    await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
+    await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
+
+    // Inline-панель состава техники: кнопка тулбара и chevron заголовка блока
+    const machineryToolbarButton = page.getByRole('button', { name: 'Работа техники', exact: true });
+    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'false');
+    await machineryToolbarButton.click();
+    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Готово', exact: true }).click();
+    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeHidden();
+    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'false');
+
+    await page.getByRole('button', { name: 'Развернуть блок «Работа техники»' }).click();
+    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Свернуть блок «Работа техники»' }).click();
+    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeHidden();
+
+    // Массовая модалка: выделение строки, ошибка/валидация, «Изменено», применение в черновик
+    const garbageRowCheckbox = page
+      .locator('[data-slot="checkbox"]')
+      .filter({ has: page.getByRole('checkbox', { name: 'Выделить строку: Мусоровозы (м³)' }) });
+    await garbageRowCheckbox.locator('[data-slot="checkbox-control"]').click();
+    await expect(page.getByRole('checkbox', { name: 'Выделить строку: Мусоровозы (м³)' })).toBeChecked();
+    await expect(page.getByText('Выбрано: 1 строка')).toBeVisible();
+    await page.getByRole('button', { name: 'Редактировать 1 строку' }).click();
+
+    const bulkDialog = page.getByRole('dialog');
+    await expect(bulkDialog).toBeVisible();
+    await expect(bulkDialog.getByRole('heading', { name: 'Редактировать 1 строку' })).toBeVisible();
+    await expect(bulkDialog.getByText('Изменений нет')).toBeVisible();
+
+    const garbageModalField = bulkDialog
+      .getByRole('textbox', { name: /^Мусоровозы \(м³\) — Пн .* \(массовое редактирование\)$/ })
+      .first();
+    await garbageModalField.fill('abc');
+    await expect(bulkDialog.getByText('Некорректное число')).toBeVisible();
+    await expect(bulkDialog.getByRole('button', { name: '1 ошибка', exact: true })).toBeVisible();
+    await expect(bulkDialog.getByRole('button', { name: 'Применить к таблице' })).toBeDisabled();
+
+    await garbageModalField.fill('1234,5');
+    await expect(bulkDialog.getByText('Некорректное число')).toHaveCount(0);
+    await expect(bulkDialog.getByText('1 изменение в 1 строке')).toBeVisible();
+    await expect(bulkDialog.getByText('1 изменение', { exact: true })).toBeVisible();
+    await expect(bulkDialog.getByRole('button', { name: 'Применить к таблице' })).toBeEnabled();
+    await bulkDialog.getByRole('button', { name: 'Применить к таблице' }).click();
+
+    await expect(bulkDialog).toBeHidden();
+    await expect(monGarbage).toHaveValue('1234,5');
+    await expect(page.getByText('Применено изменений: 1')).toBeVisible();
+    await expect(page.getByText('Выбрано: 1 строка')).toBeVisible();
+    await page.getByRole('button', { name: 'Отменить выделение' }).click();
+    await expect(page.getByText('Выбрано: 1 строка')).toBeHidden();
+
+    // Чип несохранённых правок остаётся активным до сохранения
+    await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
     // Сохраняем через PUT /spa/api/tko/analytics
     const savePromise = page.waitForResponse(
@@ -144,9 +189,6 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await page.getByRole('option', { name: testPolygonName }).click();
     await expect(page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]')).toHaveValue('1234.5');
     await expect(page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]')).toHaveValue('318.25');
-    await expect(page.locator('input[aria-label^="Работа техники (часы) — Пн "]')).toHaveValue(
-      'Трактор: 8 моточасов; Бульдозер: 4.5 моточасов',
-    );
     await expect(page.locator('input[aria-label^="Задымление (случаи) — Пн "]')).toHaveValue(
       'Восточный склон: 10:15–12:30',
     );
