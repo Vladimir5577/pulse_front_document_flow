@@ -20,15 +20,16 @@ export function formatWeekChartLabel(
   isLast = false,
 ): string {
   void startDate;
-  if (isLast) {
-    return formatDayMonthHumanized(endDate);
-  }
+  return formatDayMonthHumanized(resolveWeekEndIso(endDate, isLast));
+}
+
+export function resolveWeekEndIso(endDate: string, isLast: boolean): string {
   const date = new Date(endDate);
-  if (Number.isNaN(date.getTime())) {
-    return formatDayMonthHumanized(endDate);
+  if (isLast || Number.isNaN(date.getTime())) {
+    return endDate;
   }
   date.setDate(date.getDate() + 1);
-  return formatDayMonthHumanized(date.toISOString());
+  return date.toISOString();
 }
 
 export function findMetricByKey(
@@ -94,11 +95,19 @@ export function buildStackedChartData(
   stackSeries: StackedChartStackSeries[],
 ): StackedChartDatum[] {
   if (stackSeries.length === 0) {
-    return trendWithValues.map((point) => ({ label: point.label, value: point.value }));
+    return trendWithValues.map((point) => ({
+      label: point.label,
+      tooltipLabel: point.rangeLabel,
+      value: point.value,
+    }));
   }
 
   return trendWithValues.map((point, index) => {
-    const row: StackedChartDatum = { label: point.label, value: point.value };
+    const row: StackedChartDatum = {
+      label: point.label,
+      tooltipLabel: point.rangeLabel,
+      value: point.value,
+    };
     stackSeries.forEach((stack) => {
       row[stack.dataKey] = breakdownSeries[stack.dataKey]?.[index] ?? 0;
     });

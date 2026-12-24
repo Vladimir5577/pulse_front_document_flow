@@ -27,11 +27,12 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
   }
 
   const itemPayload = payload[0].payload;
+  const title = itemPayload.tooltipLabel ?? itemPayload.label ?? '';
 
   if (stackSeries?.length) {
     return (
       <div className="grid min-w-36 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
-        <div className="font-medium text-foreground">{itemPayload.label ?? ''}</div>
+        <div className="font-medium text-foreground">{title}</div>
         {stackSeries.map((series) => {
           const raw = itemPayload[series.dataKey];
           const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
@@ -56,7 +57,7 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
   return (
     <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
       <div className="flex w-full items-center justify-between gap-1">
-        <span className="text-muted-foreground">{`${itemPayload.label ?? ''}:`}</span>
+        <span className="text-muted-foreground">{`${title}:`}</span>
         <span className="font-bold">
           {formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}
         </span>

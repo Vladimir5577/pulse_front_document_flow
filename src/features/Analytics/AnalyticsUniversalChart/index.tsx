@@ -8,7 +8,7 @@ import type { CurveType } from 'recharts/types/shape/Curve';
 import { StackedChart } from '@/components/StackedChart';
 import { RadialChart } from '@/components/RadialChart';
 import { ButtonIcon } from '@/components/ButtonIcon';
-import { formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
+import { formatDayMonthRangeHumanized, formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 import type { StackedChartDatum } from '@/types/charts';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -22,6 +22,7 @@ import {
   findChildrenSumMismatches,
   formatWeekChartLabel,
   resolveMetricTitle,
+  resolveWeekEndIso,
 } from './utils';
 
 export type {
@@ -68,6 +69,17 @@ export default function AnalyticsUniversalChart({
     [periods],
   );
 
+  const chartRangeLabels = useMemo(
+    () =>
+      periods.map((week, index) =>
+        formatDayMonthRangeHumanized(
+          week.startDate,
+          resolveWeekEndIso(week.endDate, index === periods.length - 1),
+        ),
+      ),
+    [periods],
+  );
+
   const defaultPeriodIndex = Math.max(chartLabels.length - 1, 0);
 
   const breakdownData = useMemo(
@@ -89,6 +101,7 @@ export default function AnalyticsUniversalChart({
     const totals: PeriodTotal[] = trend.map((value, i) => ({
       value,
       label: chartLabels[i] ?? '',
+      rangeLabel: chartRangeLabels[i] ?? '',
     }));
 
     const { series: breakdownSeries, labels: breakdownLabels } = breakdownData;
@@ -101,7 +114,7 @@ export default function AnalyticsUniversalChart({
       stackSeries: series,
       stackedChartData: stacked,
     };
-  }, [periods, metricKey, chartLabels, breakdownData, sortedBreakdownKeys]);
+  }, [periods, metricKey, chartLabels, chartRangeLabels, breakdownData, sortedBreakdownKeys]);
 
   const childrenSumMismatches = useMemo(() => {
     if (compareChildMetricsEpsilon === false) {
@@ -142,7 +155,11 @@ export default function AnalyticsUniversalChart({
   const useStacked = Boolean(showStacked && stackSeries.length);
   const baseChartData = useStacked
     ? stackedChartData
-    : periodTotals.map((point) => ({ label: point.label, value: point.value }));
+    : periodTotals.map((point) => ({
+      label: point.label,
+      tooltipLabel: point.rangeLabel,
+      value: point.value,
+    }));
   const baseStackSeries = useStacked ? stackSeries : undefined;
 
   const sliceFocused =
@@ -156,6 +173,7 @@ export default function AnalyticsUniversalChart({
       const key = baseStackSeries![currentSlice].dataKey;
       return {
         label: row.label,
+        tooltipLabel: row.tooltipLabel,
         value: row.value,
         [key]: row[key],
       };
@@ -164,7 +182,7 @@ export default function AnalyticsUniversalChart({
 
   const stackSeriesForView = sliceFocused ? [baseStackSeries![currentSlice]] : baseStackSeries;
 
-  const periodLabel = periodTotals[clampedPeriodIndex]?.label ?? '';
+  const periodRangeLabel = periodTotals[clampedPeriodIndex]?.rangeLabel ?? '';
   const periodValue = Number(periodTotals[clampedPeriodIndex]?.value ?? 0);
   const periodValueShort = unit
     ? `${formatValueMillions(periodValue)} ${unit}`
@@ -274,7 +292,7 @@ export default function AnalyticsUniversalChart({
         <Card className="flex flex-col">
           <Card.Header className="items-center pb-0">
             <Card.Title className="font-bold">
-              Структура «{metricTitle}» на {periodLabel}
+              Структура «{metricTitle}» за {periodRangeLabel}
             </Card.Title>
             <div className="mt-2">
               <Tooltip delay={300}>

@@ -29,7 +29,7 @@ export type AnalyticsUniversalChartProps = {
 export type BreakdownSeries = Record<string, number[]>;
 export type BreakdownLabels = Record<string, string>;
 
-export type PeriodTotal = { label: string; value: number };
+export type PeriodTotal = { label: string; rangeLabel: string; value: number };
 
 export type RadialSlice = { label: string; value: number; fill: string };
 
