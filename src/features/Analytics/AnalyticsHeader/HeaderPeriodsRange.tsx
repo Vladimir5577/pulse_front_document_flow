@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import RangeSlider, { type RangeSliderLabelMapItem } from '@/components/RangeSlider';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
-  DEFAULT_ANALYTICS_PERIOD_WEEKS,
   resetAnalyticsFilters,
   setAnalyticsFilters,
 } from '@/redux/analyticsFilters/analyticsFiltersSlice';
@@ -16,11 +15,23 @@ import {
 } from '@/types/features/analyticsReports';
 const TKO_SUMMARY_MAX_LIMIT = 12;
 const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT;
-const HEADER_SLIDER_HIDDEN_PATHS = new Set(['/analytics-finance/debit']);
+const HEADER_SLIDER_HIDDEN_PREFIXES = [
+  '/analytics-finance',
+  '/analytics-appeals',
+  '/analytics-employees',
+  '/analytics-transport',
+  '/analytics-clients-department',
+];
+const HEADER_SLIDER_EXCEPTIONS = new Set(['/analytics-employees/employees-turnover']);
 
-function isHeaderSliderHidden(pathname: string): boolean {
+export function isHeaderSliderHidden(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return HEADER_SLIDER_HIDDEN_PATHS.has(normalized);
+  if (HEADER_SLIDER_EXCEPTIONS.has(normalized)) {
+    return false;
+  }
+  return HEADER_SLIDER_HIDDEN_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
+  );
 }
 
 export function resolveAnalyticsReportTypeFromPath(
@@ -106,82 +117,34 @@ export function HeaderPeriodsRange() {
   );
   const showRangeSlider = reportTypeFromPath !== null && !isHeaderSliderHidden(pathname);
 
-  const { dashboardData: summaryData, loading: summaryLoading } = useAppSelector(
-    (state) => state.analyticsSummary,
-  );
   const { dashboardData: employeesData, loading: employeesLoading } = useAppSelector(
     (state) => state.analyticsEmployees,
   );
-  const { dashboardData: financeData, loading: financeLoading } = useAppSelector(
-    (state) => state.analytics,
-  );
-  const { dashboardData: appealsData, loading: appealsLoading } = useAppSelector(
-    (state) => state.analyticsAppeals,
-  );
   const tkoData = useAppSelector((state) => state.analyticsTko.dashboardData);
   const tkoLoading = useAppSelector((state) => state.analyticsTko.loading);
-  const transportData = useAppSelector((state) => state.analyticsTransport.dashboardData);
-  const transportLoading = useAppSelector((state) => state.analyticsTransport.loading);
-  const clientsDepartmentData = useAppSelector((state) => state.analyticsClientsDepartment.dashboardData);
-  const clientsDepartmentLoading = useAppSelector((state) => state.analyticsClientsDepartment.loading);
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
     switch (reportTypeFromPath) {
-      case AnalyticsReportType.Summary:
-        return {
-          availableWeeks: summaryData?.availableWeeks ?? [],
-          dashboardLoading: summaryLoading,
-        };
       case AnalyticsReportType.Hr:
         return {
           availableWeeks: employeesData?.availableWeeks ?? [],
           dashboardLoading: employeesLoading,
-        };
-      case AnalyticsReportType.Finance:
-        return {
-          availableWeeks: financeData?.availableWeeks ?? [],
-          dashboardLoading: financeLoading,
-        };
-      case AnalyticsReportType.CitizenAppeals:
-        return {
-          availableWeeks: appealsData?.availableWeeks ?? [],
-          dashboardLoading: appealsLoading,
         };
       case AnalyticsReportType.Tko:
         return {
           availableWeeks: tkoData?.availableWeeks ?? [],
           dashboardLoading: tkoLoading,
         };
-      case AnalyticsReportType.Transport:
-        return {
-          availableWeeks: transportData?.availableWeeks ?? [],
-          dashboardLoading: transportLoading,
-        };
-      case AnalyticsReportType.ClientsDepartment:
-        return {
-          availableWeeks: clientsDepartmentData?.availableWeeks ?? [],
-          dashboardLoading: clientsDepartmentLoading,
-        };
       default:
         return { availableWeeks: [], dashboardLoading: false };
     }
   }, [
-    appealsData?.availableWeeks,
-    appealsLoading,
-    summaryData?.availableWeeks,
-    summaryLoading,
     employeesData?.availableWeeks,
     employeesLoading,
-    financeData?.availableWeeks,
-    financeLoading,
     reportTypeFromPath,
     tkoData?.availableWeeks,
     tkoLoading,
-    transportData?.availableWeeks,
-    transportLoading,
-    clientsDepartmentData?.availableWeeks,
-    clientsDepartmentLoading,
   ]);
 
   useEffect(() => {
@@ -195,24 +158,6 @@ export function HeaderPeriodsRange() {
 
   const periodsLoading = dashboardLoading && availableWeeks.length === 0;
 
-  const defaultRange = useMemo((): [number, number] | null => {
-    const last = labelsMap[labelsMap.length - 1];
-    if (!last) {
-      return null;
-    }
-    const from = Math.max(labelsMap.length - (DEFAULT_ANALYTICS_PERIOD_WEEKS + 1), 0);
-    const to = labelsMap.length - 1;
-    return [from, to];
-  }, [labelsMap]);
-
-  useEffect(() => {
-    if (!defaultRange || labelsMap.length === 0 || offset !== -1 || periodsLoading || !reportTypeFromPath) {
-      return;
-    }
-
-    dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, defaultRange, reportTypeFromPath)));
-  }, [defaultRange, dispatch, labelsMap.length, offset, periodsLoading, reportTypeFromPath]);
-
   if (!showRangeSlider) {
     return null;
   }
@@ -221,14 +166,13 @@ export function HeaderPeriodsRange() {
   const maxSpanHint =
     maxSpan !== undefined && availableWeeks.length > maxSpan ? `макс. ${maxSpan} нед.` : undefined;
 
-  if (labelsMap.length > 0 && defaultRange) {
+  if (labelsMap.length > 0) {
     const selectedRange = analyticsFiltersToRange(labelsMap.length, offset, limit, maxSpan);
     return (
       <RangeSlider
         key={`${reportTypeFromPath}-${labelsMap.map((item) => item.value).join('-')}`}
         labelsMap={labelsMap}
         value={selectedRange}
-        defaultRange={defaultRange}
         maxSpan={maxSpan}
         maxSpanHint={maxSpanHint}
         onChange={(range) => {

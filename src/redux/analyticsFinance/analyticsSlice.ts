@@ -1,14 +1,20 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { AnalyticsState, FinanceReportsApiResponse } from '@/types/features/analytics';
-
-import { buildFinanceKpiVisualDataFromReports } from './utils/adapterKpi';
+import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+  AnalyticsState,
+  FinanceReportsApiResponse,
+} from '@/types/features/analytics';
 
 const initialState: AnalyticsState = {
   dashboardData: null,
-  visualDataKpi: null,
   loading: false,
   error: null,
+  overviewData: null,
+  overviewLoading: false,
+  overviewError: null,
+  overviewPeriod: 'month',
 };
 
 const analyticsSlice = createSlice({
@@ -22,11 +28,25 @@ const analyticsSlice = createSlice({
     dashboardDataFetched: (state, action: PayloadAction<FinanceReportsApiResponse>) => {
       state.loading = false;
       state.dashboardData = action.payload;
-      state.visualDataKpi = buildFinanceKpiVisualDataFromReports(action.payload);
     },
     dashboardDataFetchError: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
+    },
+    financeOverviewFetch: (state) => {
+      state.overviewLoading = true;
+      state.overviewError = null;
+    },
+    financeOverviewFetched: (state, action: PayloadAction<AnalyticsOverviewApiResponse>) => {
+      state.overviewLoading = false;
+      state.overviewData = action.payload;
+    },
+    financeOverviewFetchError: (state, action: PayloadAction<string>) => {
+      state.overviewLoading = false;
+      state.overviewError = action.payload;
+    },
+    setFinanceOverviewPeriod: (state, action: PayloadAction<AnalyticsOverviewPeriod>) => {
+      state.overviewPeriod = action.payload;
     },
   },
 });
@@ -35,6 +55,10 @@ export const {
   dashboardDataFetch,
   dashboardDataFetched,
   dashboardDataFetchError,
+  financeOverviewFetch,
+  financeOverviewFetched,
+  financeOverviewFetchError,
+  setFinanceOverviewPeriod,
 } = analyticsSlice.actions;
 
 export const { actions: analyticsActions, reducer: analyticsReducer } = analyticsSlice;

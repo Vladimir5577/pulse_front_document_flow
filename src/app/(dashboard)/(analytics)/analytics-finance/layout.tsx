@@ -12,14 +12,19 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
+  const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
+  const isOverviewPage = normalizedPathname === '/analytics-finance';
+
   const backLinkTitle = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-finance' ? '' : 'Аналитика финансов';
-  }, [pathname]);
+    return isOverviewPage ? '' : 'Аналитика финансов';
+  }, [isOverviewPage]);
 
   useEffect(() => {
+    if (isOverviewPage) {
+      return;
+    }
     void dispatch(fetchDashboardData({ limit, offset }));
-  }, [dispatch, limit, offset]);
+  }, [dispatch, isOverviewPage, limit, offset]);
 
   return (
     <>

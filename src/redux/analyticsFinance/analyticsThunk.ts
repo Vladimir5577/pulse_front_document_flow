@@ -1,7 +1,17 @@
 import { apiFetch } from '@/lib/api';
-import { FinanceReportsApiResponse } from '@/types/features/analytics';
+import type {
+  AnalyticsOverviewApiResponse,
+  FinanceReportsApiResponse,
+} from '@/types/features/analytics';
 import type { AppDispatch, RootState } from '../store';
-import { dashboardDataFetch, dashboardDataFetched, dashboardDataFetchError } from './analyticsSlice';
+import {
+  dashboardDataFetch,
+  dashboardDataFetched,
+  dashboardDataFetchError,
+  financeOverviewFetch,
+  financeOverviewFetched,
+  financeOverviewFetchError,
+} from './analyticsSlice';
 
 interface DashboardDataParams {
   limit?: number;
@@ -40,6 +50,33 @@ export const fetchDashboardData = (params: DashboardDataParams = {}) =>
         dispatch(dashboardDataFetchError(e.message));
       } else {
         dispatch(dashboardDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export const fetchFinanceOverview = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(financeOverviewFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<AnalyticsOverviewApiResponse>(
+        '/spa/api/analytics/finance/overview',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(financeOverviewFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(financeOverviewFetchError(e.message));
+      } else {
+        dispatch(financeOverviewFetchError('An unknown error occurred'));
       }
       throw e;
     }

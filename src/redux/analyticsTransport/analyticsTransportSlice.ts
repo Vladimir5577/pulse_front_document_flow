@@ -1,6 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from '@/types/features/analytics';
+import type {
   AnalyticsTransportReportsApiResponse,
   AnalyticsTransportState,
 } from '@/types/features/analyticsTransport';
@@ -9,6 +13,10 @@ const initialState: AnalyticsTransportState = {
   dashboardData: null,
   loading: false,
   error: null,
+  overviewData: null,
+  overviewLoading: false,
+  overviewError: null,
+  overviewPeriod: 'month',
 };
 
 const analyticsTransportSlice = createSlice({
@@ -27,6 +35,21 @@ const analyticsTransportSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    transportOverviewFetch: (state) => {
+      state.overviewLoading = true;
+      state.overviewError = null;
+    },
+    transportOverviewFetched: (state, action: PayloadAction<AnalyticsOverviewApiResponse>) => {
+      state.overviewLoading = false;
+      state.overviewData = action.payload;
+    },
+    transportOverviewFetchError: (state, action: PayloadAction<string>) => {
+      state.overviewLoading = false;
+      state.overviewError = action.payload;
+    },
+    setTransportOverviewPeriod: (state, action: PayloadAction<AnalyticsOverviewPeriod>) => {
+      state.overviewPeriod = action.payload;
+    },
   },
 });
 
@@ -34,6 +57,10 @@ export const {
   transportDashboardDataFetch,
   transportDashboardDataFetched,
   transportDashboardDataFetchError,
+  transportOverviewFetch,
+  transportOverviewFetched,
+  transportOverviewFetchError,
+  setTransportOverviewPeriod,
 } = analyticsTransportSlice.actions;
 
 export const { actions: analyticsTransportActions, reducer: analyticsTransportReducer } =

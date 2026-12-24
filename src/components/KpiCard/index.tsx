@@ -1,65 +1,6 @@
 import React from 'react';
 import { Badge, Card } from '@heroui/react';
-import { Bell, ChartMixed, CircleRuble, Handset, Person } from '@gravity-ui/icons';
 import { cn } from '@/lib/utils';
-
-type IconName =
-  | 'home'
-  | 'truck'
-  | 'chat'
-  | 'coin'
-  | 'grid'
-  | 'bell'
-  | 'search'
-  | 'filter'
-  | 'arrowUp'
-  | 'arrowDown'
-  | 'arrowRight'
-  | 'chevronRight'
-  | 'alert'
-  | 'check'
-  | 'clock'
-  | 'refresh'
-  | 'users'
-  | 'map'
-  | 'fuel'
-  | 'trash'
-  | 'moreH'
-  | 'plus'
-  | 'download'
-  | 'building'
-  | 'settings'
-  | 'wallet'
-  | 'chart'
-  | 'sparkles'
-  | 'inbox'
-  | 'flag'
-  | 'phone';
-
-const iconByName: Partial<Record<IconName, React.FC>> = {
-  coin: CircleRuble,
-  users: Person,
-  bell: Bell,
-  map: ChartMixed,
-  phone: Handset,
-};
-
-export const Icon = React.memo(function Icon({
-  name,
-  size = 20,
-  color = 'currentColor',
-}: {
-  name: IconName;
-  size?: number;
-  color?: string;
-}) {
-  const IconComponent = iconByName[name] ?? CircleRuble;
-  return (
-    <span style={{ color }}>
-      <IconComponent width={size} height={size} />
-    </span>
-  );
-});
 
 export type KpiColor = 'success' | 'danger' | 'muted' | 'accent' | 'foreground';
 
@@ -157,9 +98,6 @@ export const Delta = React.memo(function Delta({
 });
 
 export const KpiCard = React.memo(function KpiCard({
-  icon,
-  iconBg,
-  iconColor,
   title,
   value,
   unit,
@@ -174,9 +112,6 @@ export const KpiCard = React.memo(function KpiCard({
   isHoverEffect = false,
   dataNotActual = false,
 }: {
-  icon: IconName;
-  iconBg: string;
-  iconColor: KpiColor;
   title: string;
   value: string | number;
   unit?: string;
@@ -191,8 +126,6 @@ export const KpiCard = React.memo(function KpiCard({
   isHoverEffect?: boolean;
   dataNotActual?: boolean;
 }) {
-  const resolvedIconColor = kpiColorValues[iconColor];
-
   return (
     <div className="relative">
       <Card
@@ -211,17 +144,6 @@ export const KpiCard = React.memo(function KpiCard({
       >
         <Card.Header className="pb-0">
           <div className="flex items-center gap-2">
-            <div
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--icon-bg)] text-[var(--icon-color)] dark:bg-[color-mix(in_oklab,var(--icon-color)_20%,transparent)]"
-              style={
-                {
-                  '--icon-bg': iconBg,
-                  '--icon-color': resolvedIconColor,
-                } as React.CSSProperties
-              }
-            >
-              <Icon name={icon} size={16} />
-            </div>
             <div className="text-sm font-medium text-muted-foreground">{title}</div>
             <div className="ml-auto">
               {status ? (

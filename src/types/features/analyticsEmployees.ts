@@ -1,3 +1,8 @@
+import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from './analytics';
+
 /** Ответ `GET /spa/api/analytics/hr/reports`. */
 export interface AnalyticsHrReportsApiResponse {
   availableWeeks: { startDate: string; endDate: string }[];
@@ -31,4 +36,8 @@ export interface AnalyticsEmployeesState {
   dashboardData: AnalyticsHrReportsApiResponse | null;
   loading: boolean;
   error: string | null;
+  overviewData: AnalyticsOverviewApiResponse | null;
+  overviewLoading: boolean;
+  overviewError: string | null;
+  overviewPeriod: AnalyticsOverviewPeriod;
 }

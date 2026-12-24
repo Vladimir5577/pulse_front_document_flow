@@ -1,10 +1,14 @@
 import { apiFetch } from '@/lib/api';
+import type { AnalyticsOverviewApiResponse } from '@/types/features/analytics';
 import type { AnalyticsClientsDepartmentReportsApiResponse } from '@/types/features/analyticsClientsDepartment';
 import type { AppDispatch, RootState } from '../store';
 import {
   clientsDepartmentDashboardDataFetch,
   clientsDepartmentDashboardDataFetched,
   clientsDepartmentDashboardDataFetchError,
+  clientsDepartmentOverviewFetch,
+  clientsDepartmentOverviewFetched,
+  clientsDepartmentOverviewFetchError,
 } from './analyticsClientsDepartmentSlice';
 
 interface ClientsDepartmentDashboardParams {
@@ -44,6 +48,33 @@ export const fetchClientsDepartmentDashboardData = (params: ClientsDepartmentDas
         dispatch(clientsDepartmentDashboardDataFetchError(e.message));
       } else {
         dispatch(clientsDepartmentDashboardDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export const fetchClientsDepartmentOverview = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(clientsDepartmentOverviewFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<AnalyticsOverviewApiResponse>(
+        '/spa/api/analytics/clients-department/overview',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(clientsDepartmentOverviewFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(clientsDepartmentOverviewFetchError(e.message));
+      } else {
+        dispatch(clientsDepartmentOverviewFetchError('An unknown error occurred'));
       }
       throw e;
     }

@@ -12,14 +12,19 @@ export default function AnalyticsTransportLayout({ children }: { children: React
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
+  const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
+  const isOverviewPage = normalizedPathname === '/analytics-transport';
+
   const backLinkTitle = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-transport' ? '' : 'Аналитика транспорта';
-  }, [pathname]);
+    return isOverviewPage ? '' : 'Аналитика транспорта';
+  }, [isOverviewPage]);
 
   useEffect(() => {
+    if (isOverviewPage) {
+      return;
+    }
     void dispatch(fetchTransportDashboardData({ limit, offset }));
-  }, [dispatch, limit, offset]);
+  }, [dispatch, isOverviewPage, limit, offset]);
 
   return (
     <>

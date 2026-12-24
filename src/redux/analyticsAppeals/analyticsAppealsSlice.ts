@@ -1,6 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from '@/types/features/analytics';
+import type {
   AnalyticsAppealsState,
   AnalyticsCitizenAppealsReportsApiResponse,
 } from '@/types/features/analyticsAppeals';
@@ -9,6 +13,10 @@ const initialState: AnalyticsAppealsState = {
   dashboardData: null,
   loading: false,
   error: null,
+  overviewData: null,
+  overviewLoading: false,
+  overviewError: null,
+  overviewPeriod: 'month',
 };
 
 const analyticsAppealsSlice = createSlice({
@@ -27,6 +35,21 @@ const analyticsAppealsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    appealsOverviewFetch: (state) => {
+      state.overviewLoading = true;
+      state.overviewError = null;
+    },
+    appealsOverviewFetched: (state, action: PayloadAction<AnalyticsOverviewApiResponse>) => {
+      state.overviewLoading = false;
+      state.overviewData = action.payload;
+    },
+    appealsOverviewFetchError: (state, action: PayloadAction<string>) => {
+      state.overviewLoading = false;
+      state.overviewError = action.payload;
+    },
+    setAppealsOverviewPeriod: (state, action: PayloadAction<AnalyticsOverviewPeriod>) => {
+      state.overviewPeriod = action.payload;
+    },
   },
 });
 
@@ -34,6 +57,10 @@ export const {
   appealsDashboardDataFetch,
   appealsDashboardDataFetched,
   appealsDashboardDataFetchError,
+  appealsOverviewFetch,
+  appealsOverviewFetched,
+  appealsOverviewFetchError,
+  setAppealsOverviewPeriod,
 } = analyticsAppealsSlice.actions;
 
 export const { actions: analyticsAppealsActions, reducer: analyticsAppealsReducer } = analyticsAppealsSlice;

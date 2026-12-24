@@ -1,3 +1,8 @@
+import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from './analytics';
+
 /** Ответ `GET /spa/api/analytics/citizen-appeals/reports`. */
 export interface AnalyticsCitizenAppealsReportsApiResponse {
   availableWeeks: { startDate: string; endDate: string }[];
@@ -35,4 +40,8 @@ export interface AnalyticsAppealsState {
   dashboardData: AnalyticsCitizenAppealsReportsApiResponse | null;
   loading: boolean;
   error: string | null;
+  overviewData: AnalyticsOverviewApiResponse | null;
+  overviewLoading: boolean;
+  overviewError: string | null;
+  overviewPeriod: AnalyticsOverviewPeriod;
 }

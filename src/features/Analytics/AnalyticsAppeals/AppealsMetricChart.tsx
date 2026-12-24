@@ -1,12 +1,15 @@
 'use client';
 
-import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
+import { AnalyticsChartPeriodSlider } from '@/features/Analytics/AnalyticsChartPeriodSlider';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import {
   CitizenAppealsRootMetricKey,
   type CitizenAppealsRootMetricKeyValue,
 } from '@/types/features/analyticsAppeals';
+import { AnalyticsReportType } from '@/types/features/analyticsReports';
+
+import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
 
 const METRIC_FALLBACK_TITLES: Record<CitizenAppealsRootMetricKeyValue, string> = {
   [CitizenAppealsRootMetricKey.AppealsTotal]: 'Обращения',
@@ -24,6 +27,7 @@ export function AppealsMetricChart({ metricKey }: AppealsMetricChartProps) {
   const { dashboardData } = useAppSelector((state) => state.analyticsAppeals);
 
   const weeks = dashboardData?.weeks ?? [];
+  const availableWeeks = dashboardData?.availableWeeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
   const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
 
@@ -43,6 +47,12 @@ export function AppealsMetricChart({ metricKey }: AppealsMetricChartProps) {
         metricKey={metricKey}
         unit={unit}
         fallbackTitle={METRIC_FALLBACK_TITLES[metricKey]}
+        chartFooter={
+          <AnalyticsChartPeriodSlider
+            availableWeeks={availableWeeks}
+            reportType={AnalyticsReportType.CitizenAppeals}
+          />
+        }
       />
       <div className="text-muted mt-4 text-xs">
         Актуальность данных: {actualDateLabel}

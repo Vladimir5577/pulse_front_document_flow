@@ -1,6 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from '@/types/features/analytics';
+import type {
   AnalyticsEmployeesState,
   AnalyticsHrReportsApiResponse,
 } from '@/types/features/analyticsEmployees';
@@ -9,6 +13,10 @@ const initialState: AnalyticsEmployeesState = {
   dashboardData: null,
   loading: false,
   error: null,
+  overviewData: null,
+  overviewLoading: false,
+  overviewError: null,
+  overviewPeriod: 'month',
 };
 
 const analyticsEmployeesSlice = createSlice({
@@ -27,6 +35,21 @@ const analyticsEmployeesSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    employeesOverviewFetch: (state) => {
+      state.overviewLoading = true;
+      state.overviewError = null;
+    },
+    employeesOverviewFetched: (state, action: PayloadAction<AnalyticsOverviewApiResponse>) => {
+      state.overviewLoading = false;
+      state.overviewData = action.payload;
+    },
+    employeesOverviewFetchError: (state, action: PayloadAction<string>) => {
+      state.overviewLoading = false;
+      state.overviewError = action.payload;
+    },
+    setEmployeesOverviewPeriod: (state, action: PayloadAction<AnalyticsOverviewPeriod>) => {
+      state.overviewPeriod = action.payload;
+    },
   },
 });
 
@@ -34,6 +57,10 @@ export const {
   employeesDashboardDataFetch,
   employeesDashboardDataFetched,
   employeesDashboardDataFetchError,
+  employeesOverviewFetch,
+  employeesOverviewFetched,
+  employeesOverviewFetchError,
+  setEmployeesOverviewPeriod,
 } = analyticsEmployeesSlice.actions;
 
 export const { actions: analyticsEmployeesActions, reducer: analyticsEmployeesReducer } = analyticsEmployeesSlice;

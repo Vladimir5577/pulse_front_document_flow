@@ -63,12 +63,6 @@ function formatKpiValue(value: number | null): string | number {
   return Number.isInteger(value) ? value : value.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 }
 
-const kpiIcon = {
-  icon: 'trash' as const,
-  iconBg: 'var(--color-accent-soft)',
-  iconColor: 'accent' as const,
-};
-
 const primaryTkoKpiKeys = new Set<string>([
   TkoRootMetricKey.TerminalVolume,
   TkoRootMetricKey.MachineryWork,
@@ -83,7 +77,6 @@ function buildKpiCard(kpi: (typeof TKO_KPI_DEFINITIONS)[number], weeks: Analytic
 
   return (
     <KpiCard
-      {...kpiIcon}
       title={kpi.title}
       value={formatKpiValue(lastValue)}
       unit={unit}

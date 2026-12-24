@@ -1,13 +1,17 @@
 'use client';
 
-import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
+import { AnalyticsChartPeriodSlider } from '@/features/Analytics/AnalyticsChartPeriodSlider';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
+import { AnalyticsReportType } from '@/types/features/analyticsReports';
 import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
+
+import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
 
 export default function FuelCost() {
   const { dashboardData } = useAppSelector((state) => state.analyticsTransport);
   const weeks = dashboardData?.weeks ?? [];
+  const availableWeeks = dashboardData?.availableWeeks ?? [];
   const lastWeek = weeks[weeks.length - 1];
   const actualDateLabel = lastWeek ? formatDateHumanized(lastWeek.endDate) : null;
 
@@ -19,6 +23,12 @@ export default function FuelCost() {
         unit="₽"
         compareChildMetricsEpsilon={10}
         variant="bar"
+        chartFooter={
+          <AnalyticsChartPeriodSlider
+            availableWeeks={availableWeeks}
+            reportType={AnalyticsReportType.Transport}
+          />
+        }
       />
       {actualDateLabel ? (
         <div className="text-muted mt-4 text-xs">Актуальность данных: {actualDateLabel}</div>

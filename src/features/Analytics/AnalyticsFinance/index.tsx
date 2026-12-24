@@ -1,98 +1,131 @@
 'use client';
 
-import { KpiCard } from '@/components/KpiCard';
-import { useAppSelector } from '@/redux/hooks';
+import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
+
+import { KpiCard } from '@/components/KpiCard';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
+import {
+  buildOverviewKpiMetric,
+  resolveOverviewDeltaColor,
+} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+import { setFinanceOverviewPeriod } from '@/redux/analyticsFinance/analyticsSlice';
+import { fetchFinanceOverview } from '@/redux/analyticsFinance/analyticsThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { FinanceRootMetricKey } from '@/types/features/analytics';
+
 import { FinanceFullTable } from './FinanceFullTable';
 
 export default function AnalyticsFinance() {
-  const visualData = useAppSelector((state) => state.analytics.visualDataKpi);
-  const kpi = visualData?.kpi;
+  const dispatch = useAppDispatch();
+  const overviewData = useAppSelector((state) => state.analytics.overviewData);
+  const overviewPeriod = useAppSelector((state) => state.analytics.overviewPeriod);
+
+  useEffect(() => {
+    void dispatch(fetchFinanceOverview());
+  }, [dispatch]);
+
+  const metricsByKey = useMemo(
+    () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),
+    [overviewData?.metrics],
+  );
+
+  const debit = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Debit), overviewPeriod);
+  const credit = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Credit), overviewPeriod);
+  const salary = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Salary), overviewPeriod);
+  const taxes = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Taxes), overviewPeriod);
+  const inflow = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Inflow), overviewPeriod);
+  const outflow = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Outflow), overviewPeriod);
 
   return (
     <>
+      <AnalyticsOverviewPeriodBar
+        period={overviewPeriod}
+        periods={overviewData?.periods}
+        onChange={(period) => dispatch(setFinanceOverviewPeriod(period))}
+      />
+
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         <Link href={'/analytics-finance/debit'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Дебиторка"
-            value={kpi?.debit.kpiCurrent ?? ''}
+            value={debit.kpiCurrent}
             unit="₽"
-            delta={kpi?.debit.kpiChangePercent}
-            deltaDir={kpi?.debit.kpiChangeDirection}
-            deltaSuffix="к прошлой неделе"
-            spark={kpi?.debit.kpiTrend ?? []}
+            delta={debit.kpiChangePercent}
+            deltaDir={debit.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(debit.kpiChangeDirection, 'positive-up')}
+            deltaSuffix="к среднему"
+            spark={debit.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
         <Link href={'/analytics-finance/credit'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Кредиторка"
-            value={kpi?.credit.kpiCurrent ?? ''}
+            value={credit.kpiCurrent}
             unit="₽"
-            delta={kpi?.credit.kpiChangePercent}
-            deltaDir={kpi?.credit.kpiChangeDirection}
-            deltaColor={kpi?.credit.kpiChangeDirection === 'up' ? 'danger' : 'success'}
-            deltaSuffix="к прошлой неделе"
-            spark={kpi?.credit.kpiTrend ?? []}
+            delta={credit.kpiChangePercent}
+            deltaDir={credit.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(credit.kpiChangeDirection, 'positive-down')}
+            deltaSuffix="к среднему"
+            spark={credit.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
         <Link href={'/analytics-finance/salary'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Начисленная Зарплата"
-            value={kpi?.salary.kpiCurrent ?? ''}
+            value={salary.kpiCurrent}
             unit="₽"
-            spark={kpi?.salary.kpiTrend ?? []}
+            delta={salary.kpiChangePercent}
+            deltaDir={salary.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(salary.kpiChangeDirection, 'neutral')}
+            deltaSuffix="к среднему"
+            spark={salary.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
         <Link href={'/analytics-finance/taxes'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Начисленные налоги"
-            value={kpi?.taxes.kpiCurrent ?? ''}
+            value={taxes.kpiCurrent}
             unit="₽"
-            spark={kpi?.taxes.kpiTrend ?? []}
+            delta={taxes.kpiChangePercent}
+            deltaDir={taxes.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(taxes.kpiChangeDirection, 'neutral')}
+            deltaSuffix="к среднему"
+            spark={taxes.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
         <Link href={'/analytics-finance/inflow'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Поступления средств"
-            value={kpi?.inflow.kpiCurrent ?? ''}
+            value={inflow.kpiCurrent}
             unit="₽"
-            spark={kpi?.inflow.kpiTrend ?? []}
+            delta={inflow.kpiChangePercent}
+            deltaDir={inflow.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(inflow.kpiChangeDirection, 'positive-up')}
+            deltaSuffix="к среднему"
+            spark={inflow.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
         <Link href={'/analytics-finance/outflow'} className="block">
           <KpiCard
-            icon="coin"
-            iconBg="var(--color-accent-soft)"
-            iconColor="accent"
             title="Списания средств"
-            value={kpi?.outflow.kpiCurrent ?? ''}
+            value={outflow.kpiCurrent}
             unit="₽"
-            spark={kpi?.outflow.kpiTrend ?? []}
+            delta={outflow.kpiChangePercent}
+            deltaDir={outflow.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(outflow.kpiChangeDirection, 'positive-down')}
+            deltaSuffix="к среднему"
+            spark={outflow.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
@@ -100,7 +133,7 @@ export default function AnalyticsFinance() {
       </div>
 
       <div className="flex flex-col gap-4 pt-5 pb-10">
-        <FinanceFullTable/>
+        <FinanceFullTable />
       </div>
     </>
   );

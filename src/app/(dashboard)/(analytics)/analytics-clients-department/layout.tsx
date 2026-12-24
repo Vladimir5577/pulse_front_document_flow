@@ -12,14 +12,19 @@ export default function AnalyticsClientsDepartmentLayout({ children }: { childre
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
+  const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
+  const isOverviewPage = normalizedPathname === '/analytics-clients-department';
+
   const backLinkTitle = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-clients-department' ? '' : 'Аналитика абонотдела';
-  }, [pathname]);
+    return isOverviewPage ? '' : 'Аналитика абонотдела';
+  }, [isOverviewPage]);
 
   useEffect(() => {
+    if (isOverviewPage) {
+      return;
+    }
     void dispatch(fetchClientsDepartmentDashboardData({ limit, offset }));
-  }, [dispatch, limit, offset]);
+  }, [dispatch, isOverviewPage, limit, offset]);
 
   return (
     <>

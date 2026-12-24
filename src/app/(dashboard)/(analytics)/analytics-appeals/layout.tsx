@@ -12,14 +12,19 @@ export default function AnalyticsAppealsLayout({ children }: { children: ReactNo
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
+  const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
+  const isOverviewPage = normalizedPathname === '/analytics-appeals';
+
   const backLinkTitle = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-appeals' ? '' : 'Аналитика обращений';
-  }, [pathname]);
+    return isOverviewPage ? '' : 'Аналитика обращений';
+  }, [isOverviewPage]);
 
   useEffect(() => {
+    if (isOverviewPage) {
+      return;
+    }
     void dispatch(fetchAppealsDashboardData({ limit, offset }));
-  }, [dispatch, limit, offset]);
+  }, [dispatch, isOverviewPage, limit, offset]);
 
   return (
     <>

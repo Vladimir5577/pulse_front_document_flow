@@ -1,3 +1,8 @@
+import type {
+  AnalyticsOverviewApiResponse,
+  AnalyticsOverviewPeriod,
+} from './analytics';
+
 /** Ответ `GET /spa/api/analytics/mechanics/reports`. */
 export interface AnalyticsTransportReportsApiResponse {
   availableWeeks: { startDate: string; endDate: string }[];
@@ -29,4 +34,8 @@ export interface AnalyticsTransportState {
   dashboardData: AnalyticsTransportReportsApiResponse | null;
   loading: boolean;
   error: string | null;
+  overviewData: AnalyticsOverviewApiResponse | null;
+  overviewLoading: boolean;
+  overviewError: string | null;
+  overviewPeriod: AnalyticsOverviewPeriod;
 }

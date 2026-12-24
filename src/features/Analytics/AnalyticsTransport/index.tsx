@@ -1,77 +1,85 @@
 'use client';
 
+import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { formatValueMillions } from '@/lib/utils';
-import { useAppSelector } from '@/redux/hooks';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
 import {
-  TransportRootMetricKey,
-  type AnalyticsTransportMetricNode,
-} from '@/types/features/analyticsTransport';
+  buildOverviewKpiMetric,
+  resolveOverviewDeltaColor,
+} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+import { formatValueMillions } from '@/lib/utils';
+import { setTransportOverviewPeriod } from '@/redux/analyticsTransport/analyticsTransportSlice';
+import { fetchTransportOverview } from '@/redux/analyticsTransport/analyticsTransportThunk';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
 
 import { TransportFullTable } from './TransportFullTable';
 
-function sparkSafe(values: number[] | undefined): number[] | undefined {
-  if (!values?.length) {
-    return;
-  }
-  if (values.length < 2) {
-    return [0, values[0]];
-  }
-  return values;
-}
-
-function rootMetricValue(
-  reports: AnalyticsTransportMetricNode[],
-  metricKey: string,
-): number | null {
-  return reports.find((node) => node.metric_key === metricKey)?.valueNumber ?? null;
-}
-
-function extractRootMetricTrend(
-  weeks: { reports: AnalyticsTransportMetricNode[] }[],
-  metricKey: string,
-): number[] {
-  return weeks.map((week) => rootMetricValue(week.reports, metricKey) ?? 0);
-}
-
-const kpiIcon = {
-  icon: 'truck' as const,
-  iconBg: 'var(--color-accent-soft)',
-  iconColor: 'accent' as const,
-};
-
 export default function AnalyticsTransport() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsTransport);
+  const dispatch = useAppDispatch();
+  const { overviewData, overviewPeriod } = useAppSelector((state) => state.analyticsTransport);
 
-  const weeks = dashboardData?.weeks ?? [];
-  const fuelSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.FuelCost);
-  const lubricantsSeries = extractRootMetricTrend(weeks, TransportRootMetricKey.LubricantsCost);
-  const currentFuel = fuelSeries.length ? fuelSeries[fuelSeries.length - 1]! : null;
-  const currentLubricants = lubricantsSeries.length ? lubricantsSeries[lubricantsSeries.length - 1]! : null;
+  useEffect(() => {
+    void dispatch(fetchTransportOverview());
+  }, [dispatch]);
+
+  const metricsByKey = useMemo(
+    () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),
+    [overviewData?.metrics],
+  );
+
+  const fuel = buildOverviewKpiMetric(
+    metricsByKey.get(TransportRootMetricKey.FuelCost),
+    overviewPeriod,
+    {
+      formatValue: (v) => formatValueMillions(v),
+      fallbackUnit: '₽',
+    },
+  );
+  const lubricants = buildOverviewKpiMetric(
+    metricsByKey.get(TransportRootMetricKey.LubricantsCost),
+    overviewPeriod,
+    {
+      formatValue: (v) => formatValueMillions(v),
+      fallbackUnit: '₽',
+    },
+  );
 
   return (
     <>
+      <AnalyticsOverviewPeriodBar
+        period={overviewPeriod}
+        periods={overviewData?.periods}
+        onChange={(period) => dispatch(setTransportOverviewPeriod(period))}
+      />
+
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         <Link href={'/analytics-transport/fuel-cost'} className="block">
           <KpiCard
-            {...kpiIcon}
             title="Расходы на топливо"
-            value={currentFuel !== null ? formatValueMillions(currentFuel) : ''}
+            value={fuel.kpiCurrent}
             unit="₽"
-            spark={sparkSafe(fuelSeries)}
+            delta={fuel.kpiChangePercent}
+            deltaDir={fuel.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(fuel.kpiChangeDirection, 'positive-down')}
+            deltaSuffix="к среднему"
+            spark={fuel.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />
         </Link>
         <Link href={'/analytics-transport/lubricants-cost'} className="block">
           <KpiCard
-            {...kpiIcon}
             title="Расходы на ГСМ"
-            value={currentLubricants !== null ? formatValueMillions(currentLubricants) : ''}
+            value={lubricants.kpiCurrent}
             unit="₽"
-            spark={sparkSafe(lubricantsSeries)}
+            delta={lubricants.kpiChangePercent}
+            deltaDir={lubricants.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(lubricants.kpiChangeDirection, 'positive-down')}
+            deltaSuffix="к среднему"
+            spark={lubricants.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />
