@@ -39,6 +39,7 @@ export default function AnalyticsUniversalChart({
   compareChildMetricsEpsilon = 0.1,
   hideYAxis = false,
   variant = 'bar',
+  chartFooter,
 }: AnalyticsUniversalChartProps) {
   const metricTitle = useMemo(
     () => resolveMetricTitle(periods, metricKey, fallbackTitle),
@@ -193,6 +194,10 @@ export default function AnalyticsUniversalChart({
     ? `${formatValueMillionsFull(periodValue)} ${unit}`
     : formatValueMillionsFull(periodValue);
   const weekCount = periodTotals.length;
+  const selectedPeriodLabel = formatDayMonthRangeHumanized(
+    periods[0]!.startDate,
+    periods[periods.length - 1]!.endDate,
+  );
 
   const hasMismatches = childrenSumMismatches.length > 0;
 
@@ -204,10 +209,10 @@ export default function AnalyticsUniversalChart({
             <Card.Header>
               <div className="flex flex-wrap items-center gap-2">
                 <Card.Title className="text-xl font-semibold leading-7 tracking-tight md:text-2xl">
-                  {metricTitle}
+                  {selectedPeriodLabel} &nbsp; {metricTitle}
                   {sliceFocused ? (
                     <span>
-                      &nbsp;
+                      &nbsp;&nbsp;
                       {baseStackSeries![currentSlice].name}
                       <ButtonIcon
                         label="Сбросить выбор категории"
@@ -223,54 +228,56 @@ export default function AnalyticsUniversalChart({
                     </span>
                   ) : null}
                 </Card.Title>
-                <Popover isOpen={isInfoOpen} onOpenChange={setIsInfoOpen}>
-                  <Popover.Trigger
-                    ref={infoTriggerRef}
-                    aria-label={hasMismatches ? 'Несовпадение суммы подкатегорий' : 'Информация'}
-                    className="inline-flex shrink-0 cursor-default items-center rounded-full p-0.5 text-muted transition-colors hover:text-foreground"
-                    onMouseEnter={() => setIsInfoOpen(true)}
-                    onMouseLeave={() => setIsInfoOpen(false)}
-                  >
-                    {hasMismatches ? (
-                      <TriangleExclamation className="size-5 text-warning" />
-                    ) : (
-                      <CircleInfo className="size-5" />
-                    )}
-                  </Popover.Trigger>
-                  <Popover.Content
-                    className="pointer-events-none max-w-md"
-                    isNonModal
-                    placement="bottom"
-                    triggerRef={infoTriggerRef}
-                  >
-                    <Popover.Dialog className="space-y-2 p-3 text-left text-xs">
-                      <div>
-                        <Popover.Heading className="text-xs font-semibold">Информация</Popover.Heading>
-                        <p className="mt-0.5 text-xs">
-                          При клике на график «{metricTitle}» обновятся данные по структуре за выбранный период
-                        </p>
-                      </div>
+                {!sliceFocused ? (
+                  <Popover isOpen={isInfoOpen} onOpenChange={setIsInfoOpen}>
+                    <Popover.Trigger
+                      ref={infoTriggerRef}
+                      aria-label={hasMismatches ? 'Несовпадение суммы подкатегорий' : 'Информация'}
+                      className="inline-flex shrink-0 cursor-default items-center rounded-full p-0.5 text-muted transition-colors hover:text-foreground"
+                      onMouseEnter={() => setIsInfoOpen(true)}
+                      onMouseLeave={() => setIsInfoOpen(false)}
+                    >
                       {hasMismatches ? (
-                        <div className="border-t border-border/50 pt-2">
-                          <div className="font-semibold text-warning">Несовпадение суммы подкатегорий</div>
-                          <p className="mt-0.5">
-                            Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
+                        <TriangleExclamation className="size-5 text-warning" />
+                      ) : (
+                        <CircleInfo className="size-5" />
+                      )}
+                    </Popover.Trigger>
+                    <Popover.Content
+                      className="pointer-events-none max-w-md"
+                      isNonModal
+                      placement="bottom"
+                      triggerRef={infoTriggerRef}
+                    >
+                      <Popover.Dialog className="space-y-2 p-3 text-left text-xs">
+                        <div>
+                          <Popover.Heading className="text-xs font-semibold">Информация</Popover.Heading>
+                          <p className="mt-0.5 text-xs">
+                            При клике на график «{metricTitle}» обновятся данные по структуре за выбранный период
                           </p>
-                          <ul className="mt-1 list-inside list-disc space-y-0.5">
-                            {childrenSumMismatches.map((mismatch) => (
-                              <li key={mismatch.periodLabel}>
-                                {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
-                                {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
-                                {formatValueMillionsFull(mismatch.childrenSum)}
-                                {unit ? ` ${unit}` : ''}
-                              </li>
-                            ))}
-                          </ul>
                         </div>
-                      ) : null}
-                    </Popover.Dialog>
-                  </Popover.Content>
-                </Popover>
+                        {hasMismatches ? (
+                          <div className="border-t border-border/50 pt-2">
+                            <div className="font-semibold text-warning">Несовпадение суммы подкатегорий</div>
+                            <p className="mt-0.5">
+                              Значение «{metricTitle}» не совпадает с суммой подкатегорий в периодах:
+                            </p>
+                            <ul className="mt-1 list-inside list-disc space-y-0.5">
+                              {childrenSumMismatches.map((mismatch) => (
+                                <li key={mismatch.periodLabel}>
+                                  {mismatch.periodLabel}: итог {formatValueMillionsFull(mismatch.parentValue)}
+                                  {unit ? ` ${unit}` : ''}, сумма подкатегорий{' '}
+                                  {formatValueMillionsFull(mismatch.childrenSum)}
+                                  {unit ? ` ${unit}` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </Popover.Dialog>
+                    </Popover.Content>
+                  </Popover>
+                ) : null}
               </div>
               <Card.Description className="mb-2 mt-2">
                 {metricTitle} за последние {weekCount} недель
@@ -309,6 +316,7 @@ export default function AnalyticsUniversalChart({
                   }
                 }}
               />
+              {chartFooter}
             </Card.Content>
           </Card>
         </div>

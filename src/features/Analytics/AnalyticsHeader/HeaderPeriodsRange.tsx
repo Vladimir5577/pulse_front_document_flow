@@ -16,6 +16,12 @@ import {
 } from '@/types/features/analyticsReports';
 const TKO_SUMMARY_MAX_LIMIT = 12;
 const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT;
+const HEADER_SLIDER_HIDDEN_PATHS = new Set(['/analytics-finance/debit']);
+
+function isHeaderSliderHidden(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return HEADER_SLIDER_HIDDEN_PATHS.has(normalized);
+}
 
 export function resolveAnalyticsReportTypeFromPath(
   pathname: string,
@@ -77,6 +83,19 @@ export function rangeToAnalyticsFilters(
   };
 }
 
+export function analyticsFiltersToRange(
+  labelsMapLength: number,
+  offset: number,
+  limit: number,
+  maxSpan?: number,
+): [number, number] {
+  const maxIndex = Math.max(labelsMapLength - 1, 0);
+  const to = Math.min(Math.max(maxIndex - Math.max(offset, 0), maxIndex > 0 ? 1 : 0), maxIndex);
+  const effectiveLimit = maxSpan !== undefined && maxSpan > 0 ? Math.min(limit, maxSpan) : limit;
+  const from = Math.min(Math.max(to - Math.max(effectiveLimit, 1), 0), Math.max(to - 1, 0));
+  return [from, to];
+}
+
 export function HeaderPeriodsRange() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
@@ -85,7 +104,7 @@ export function HeaderPeriodsRange() {
     () => resolveAnalyticsReportTypeFromPath(pathname),
     [pathname],
   );
-  const showRangeSlider = reportTypeFromPath !== null;
+  const showRangeSlider = reportTypeFromPath !== null && !isHeaderSliderHidden(pathname);
 
   const { dashboardData: summaryData, loading: summaryLoading } = useAppSelector(
     (state) => state.analyticsSummary,
@@ -105,7 +124,7 @@ export function HeaderPeriodsRange() {
   const transportLoading = useAppSelector((state) => state.analyticsTransport.loading);
   const clientsDepartmentData = useAppSelector((state) => state.analyticsClientsDepartment.dashboardData);
   const clientsDepartmentLoading = useAppSelector((state) => state.analyticsClientsDepartment.loading);
-  const { offset } = useAppSelector((state) => state.analyticsFilters);
+  const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
     switch (reportTypeFromPath) {
@@ -203,10 +222,12 @@ export function HeaderPeriodsRange() {
     maxSpan !== undefined && availableWeeks.length > maxSpan ? `макс. ${maxSpan} нед.` : undefined;
 
   if (labelsMap.length > 0 && defaultRange) {
+    const selectedRange = analyticsFiltersToRange(labelsMap.length, offset, limit, maxSpan);
     return (
       <RangeSlider
         key={`${reportTypeFromPath}-${labelsMap.map((item) => item.value).join('-')}`}
         labelsMap={labelsMap}
+        value={selectedRange}
         defaultRange={defaultRange}
         maxSpan={maxSpan}
         maxSpanHint={maxSpanHint}

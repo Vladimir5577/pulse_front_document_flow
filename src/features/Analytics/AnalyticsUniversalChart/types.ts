@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export type AnalyticsUniversalChartMetricNode = {
   metric_key: string;
   name: string;
@@ -24,6 +26,8 @@ export type AnalyticsUniversalChartProps = {
   hideYAxis?: boolean;
   /** Тип графика: области (`area`, по умолчанию) или столбцы (`bar`). */
   variant?: 'area' | 'bar';
+  /** Дополнительный блок под основным графиком (например, слайдер периода). */
+  chartFooter?: ReactNode;
 };
 
 export type BreakdownSeries = Record<string, number[]>;
