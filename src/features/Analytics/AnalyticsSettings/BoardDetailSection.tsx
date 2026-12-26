@@ -21,8 +21,8 @@ import {
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { AnalyticsAdminBoardVersionItem } from '@/types/features/analyticsSettings';
 
-import { BoardFormModal } from './BoardFormModal';
-import { OptionSelect } from './OptionSelect';
+import { OptionSelect } from './components/OptionSelect';
+import { BoardFormModal } from './modals/BoardFormModal';
 
 interface BoardDetailSectionProps {
   boardId: number;

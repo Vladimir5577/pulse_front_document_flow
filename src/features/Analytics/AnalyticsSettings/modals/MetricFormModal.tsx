@@ -15,7 +15,7 @@ import type {
   AnalyticsAdminMetricsMeta,
 } from '@/types/features/analyticsSettings';
 
-import { OptionSelect } from './OptionSelect';
+import { OptionSelect } from '../components/OptionSelect';
 
 const EMPTY_INPUT_TYPE = '__none__';
 

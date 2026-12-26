@@ -28,12 +28,12 @@ import type {
   AnalyticsAdminMetricsSort,
 } from '@/types/features/analyticsSettings';
 
+import { OptionSelect } from './components/OptionSelect';
 import {
   EMPTY_ANALYTICS_METRICS_FILTERS,
   useAnalyticsMetricsPageUrl,
 } from './hooks/useAnalyticsMetricsPageUrl';
-import { MetricFormModal } from './MetricFormModal';
-import { OptionSelect } from './OptionSelect';
+import { MetricFormModal } from './modals/MetricFormModal';
 
 const FILTER_ALL = '__all__';
 

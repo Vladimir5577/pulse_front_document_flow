@@ -16,7 +16,7 @@ import type {
   AnalyticsAdminBoardsMeta,
 } from '@/types/features/analyticsSettings';
 
-import { OptionSelect } from './OptionSelect';
+import { OptionSelect } from '../components/OptionSelect';
 
 const NO_ROLE = '__none__';
 

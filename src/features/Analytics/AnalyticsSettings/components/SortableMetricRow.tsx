@@ -8,8 +8,8 @@ import { memo, useMemo } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { cn } from '@/lib/utils';
 
+import { type DraftMetricRow, getDescendantIds } from '../utils/versionMetricTree';
 import { OptionSelect } from './OptionSelect';
-import { type DraftMetricRow, getDescendantIds } from './versionMetricTree';
 
 export const METRIC_ROW_GRID_CLASS =
   'grid grid-cols-[36px_44px_minmax(220px,1fr)_240px_110px_48px] items-center gap-2 px-3';
