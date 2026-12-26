@@ -3,8 +3,8 @@
 import { memo, useCallback, useState } from 'react';
 import { ArrowDown, ArrowUp } from '@gravity-ui/icons';
 import { ButtonLink } from '@/components/ButtonLink';
-import { TableAnalytics } from '@/components/TableAnalytics';
-import type { MetricValueClickHandler } from '@/components/TableAnalytics/MetricValue';
+import { TableAnalytics } from '@/features/Analytics/components/TableAnalytics';
+import type { MetricValueClickHandler } from '@/features/Analytics/components/TableAnalytics/MetricValue';
 import { useAppSelector } from '@/redux/hooks';
 import { FinanceReportsApiResponse } from '@/types/features/analytics';
 

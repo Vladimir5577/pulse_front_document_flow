@@ -17,6 +17,44 @@ export const OVERVIEW_PERIOD_OPTIONS: { id: AnalyticsOverviewPeriod; label: stri
   { id: 'year', label: 'Год' },
 ];
 
+const OVERVIEW_PERIOD_MONTH_WEEKS = 4;
+const OVERVIEW_PERIOD_QUARTER_MIN_WEEKS = 3;
+const OVERVIEW_PERIOD_QUARTER_FALLBACK_WEEKS = 13;
+const OVERVIEW_PERIOD_YEAR_WEEKS = 52;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function resolveOverviewPeriodWeeks(
+  period: AnalyticsOverviewPeriod,
+  overviewData: AnalyticsOverviewApiResponse | null,
+): number {
+  if (period === 'month') {
+    return OVERVIEW_PERIOD_MONTH_WEEKS;
+  }
+  if (period === 'year') {
+    return OVERVIEW_PERIOD_YEAR_WEEKS;
+  }
+
+  const trendWeeks = (overviewData?.metrics ?? []).reduce(
+    (max, metric) => Math.max(max, metric.periods.quarter.trend.length),
+    0,
+  );
+  if (trendWeeks > 0) {
+    return Math.max(OVERVIEW_PERIOD_QUARTER_MIN_WEEKS, trendWeeks);
+  }
+
+  const quarterRange = overviewData?.periods?.quarter;
+  if (quarterRange) {
+    const startMs = Date.parse(quarterRange.startDate);
+    const endMs = Date.parse(quarterRange.endDate);
+    if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
+      const approxWeeks = Math.floor((endMs - startMs) / WEEK_MS) + 1;
+      return Math.max(OVERVIEW_PERIOD_QUARTER_MIN_WEEKS, approxWeeks);
+    }
+  }
+
+  return OVERVIEW_PERIOD_QUARTER_FALLBACK_WEEKS;
+}
+
 const SEASON_LABELS: Record<AnalyticsOverviewSeason, string> = {
   winter: 'Зима',
   spring: 'Весна',

@@ -3,13 +3,12 @@
 import { useMemo } from 'react';
 
 import RangeSlider from '@/components/RangeSlider';
+import { useAnalyticsRangeUrl } from '../hooks/useAnalyticsRangeUrl';
 import {
   analyticsFiltersToRange,
   buildAvailableWeeksPeriodLabelsMap,
   rangeToAnalyticsFilters,
-} from '@/features/Analytics/AnalyticsHeader/HeaderPeriodsRange';
-import { setAnalyticsFilters } from '@/redux/analyticsFilters/analyticsFiltersSlice';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+} from './AnalyticsHeader/HeaderPeriodsRange';
 import type { AnalyticsReportTypeValue } from '@/types/features/analyticsReports';
 
 interface AnalyticsChartPeriodSliderProps {
@@ -21,8 +20,7 @@ export function AnalyticsChartPeriodSlider({
   availableWeeks,
   reportType,
 }: AnalyticsChartPeriodSliderProps) {
-  const dispatch = useAppDispatch();
-  const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const { limit, offset, setRangeInUrl } = useAnalyticsRangeUrl();
 
   const labelsMap = useMemo(
     () => buildAvailableWeeksPeriodLabelsMap(availableWeeks),
@@ -45,11 +43,8 @@ export function AnalyticsChartPeriodSlider({
         value={selectedRange}
         hideHeader
         onChange={(range) => {
-          dispatch(
-            setAnalyticsFilters(
-              rangeToAnalyticsFilters(labelsMap.length, range, reportType),
-            ),
-          );
+          const next = rangeToAnalyticsFilters(labelsMap.length, range, reportType);
+          setRangeInUrl(next.limit, next.offset);
         }}
         className="min-w-0 max-w-none md:min-w-0"
       />

@@ -4,21 +4,30 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
+import { AnalyticsFullTable } from '@/features/Analytics/components/AnalyticsFullTable';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/components/AnalyticsOverviewPeriodBar';
+import { useAnalyticsOverviewPeriod } from '@/features/Analytics/hooks/useAnalyticsOverviewPeriod';
 import {
   buildOverviewKpiMetric,
   resolveOverviewDeltaColor,
-} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+  resolveOverviewPeriodWeeks,
+} from '@/features/Analytics/utils/overviewUtils';
 import { setEmployeesOverviewPeriod } from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
-import { fetchEmployeesOverview } from '@/redux/analyticsEmployees/analyticsEmployeesThunk';
+import {
+  fetchEmployeesDashboardData,
+  fetchEmployeesOverview,
+} from '@/redux/analyticsEmployees/analyticsEmployeesThunk';
+import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { HrRootMetricKey } from '@/types/features/analyticsEmployees';
 
-import { EmployeesFullTable } from './EmployeesFullTable';
-
 export default function AnalyticsPage() {
   const dispatch = useAppDispatch();
-  const { overviewData, overviewPeriod } = useAppSelector((state) => state.analyticsEmployees);
+  const { dashboardData, loading, overviewData } = useAppSelector(
+    (state) => state.analyticsEmployees,
+  );
+  const { period: overviewPeriod, setPeriod: handlePeriodChange } =
+    useAnalyticsOverviewPeriod(setEmployeesOverviewPeriod);
 
   useEffect(() => {
     void dispatch(fetchEmployeesOverview());
@@ -45,16 +54,18 @@ export default function AnalyticsPage() {
     { formatValue: (v) => String(v), fallbackUnit: 'чел.' },
   );
 
+  const chartLimit = resolveOverviewPeriodWeeks(overviewPeriod, overviewData);
+
   return (
     <>
       <AnalyticsOverviewPeriodBar
         period={overviewPeriod}
         periods={overviewData?.periods}
-        onChange={(period) => dispatch(setEmployeesOverviewPeriod(period))}
+        onChange={handlePeriodChange}
       />
 
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-        <Link href="/analytics-employees/staff-actual" className="block">
+        <Link href={`/analytics-employees/staff-actual?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Всего Сотрудников"
             value={headcount.kpiCurrent}
@@ -68,7 +79,7 @@ export default function AnalyticsPage() {
             isHoverEffect
           />
         </Link>
-        <Link href="/analytics-employees/staff-hired" className="block">
+        <Link href={`/analytics-employees/staff-hired?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Принято Сотрудников"
             value={hired.kpiCurrent}
@@ -82,7 +93,7 @@ export default function AnalyticsPage() {
             isHoverEffect
           />
         </Link>
-        <Link href="/analytics-employees/staff-fired" className="block">
+        <Link href={`/analytics-employees/staff-fired?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Уволено Сотрудников"
             value={fired.kpiCurrent}
@@ -101,12 +112,21 @@ export default function AnalyticsPage() {
         <div>
           <Link
             className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
-            href="/analytics-employees/employees-turnover"
+            href={`/analytics-employees/employees-turnover?limit=${chartLimit}`}
           >
             Текучесть кадров
           </Link>
         </div>
-        <EmployeesFullTable />
+        <AnalyticsFullTable
+          title="Полные данные аналитики кадров"
+          dashboardData={dashboardData}
+          loading={loading}
+          onLoad={() => {
+            void dispatch(
+              fetchEmployeesDashboardData({ limit: DEFAULT_ANALYTICS_PERIOD_WEEKS, offset: 0 }),
+            );
+          }}
+        />
       </div>
     </>
   );

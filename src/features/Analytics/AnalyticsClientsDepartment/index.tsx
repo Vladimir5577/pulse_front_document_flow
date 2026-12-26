@@ -4,23 +4,30 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
+import { AnalyticsFullTable } from '@/features/Analytics/components/AnalyticsFullTable';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/components/AnalyticsOverviewPeriodBar';
+import { useAnalyticsOverviewPeriod } from '@/features/Analytics/hooks/useAnalyticsOverviewPeriod';
 import {
   buildOverviewKpiMetric,
   resolveOverviewDeltaColor,
-} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+  resolveOverviewPeriodWeeks,
+} from '@/features/Analytics/utils/overviewUtils';
 import { setClientsDepartmentOverviewPeriod } from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentSlice';
-import { fetchClientsDepartmentOverview } from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentThunk';
+import {
+  fetchClientsDepartmentDashboardData,
+  fetchClientsDepartmentOverview,
+} from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentThunk';
+import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ClientsDepartmentRootMetricKey } from '@/types/features/analyticsClientsDepartment';
 
-import { ClientsDepartmentFullTable } from './ClientsDepartmentFullTable';
-
 export default function AnalyticsClientsDepartment() {
   const dispatch = useAppDispatch();
-  const { overviewData, overviewPeriod } = useAppSelector(
+  const { dashboardData, loading, overviewData } = useAppSelector(
     (state) => state.analyticsClientsDepartment,
   );
+  const { period: overviewPeriod, setPeriod: handlePeriodChange } =
+    useAnalyticsOverviewPeriod(setClientsDepartmentOverviewPeriod);
 
   useEffect(() => {
     void dispatch(fetchClientsDepartmentOverview());
@@ -37,16 +44,21 @@ export default function AnalyticsClientsDepartment() {
     { formatValue: (v) => String(v), fallbackUnit: 'шт.' },
   );
 
+  const chartLimit = resolveOverviewPeriodWeeks(overviewPeriod, overviewData);
+
   return (
     <>
       <AnalyticsOverviewPeriodBar
         period={overviewPeriod}
         periods={overviewData?.periods}
-        onChange={(period) => dispatch(setClientsDepartmentOverviewPeriod(period))}
+        onChange={handlePeriodChange}
       />
 
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href="/analytics-clients-department/contract-applications" className="block">
+        <Link
+          href={`/analytics-clients-department/contract-applications?limit=${chartLimit}`}
+          className="block"
+        >
           <KpiCard
             title="Заявки на договор"
             value={applyCount.kpiCurrent}
@@ -62,7 +74,19 @@ export default function AnalyticsClientsDepartment() {
         </Link>
       </div>
       <div className="flex flex-col gap-4 pt-5 pb-10">
-        <ClientsDepartmentFullTable />
+        <AnalyticsFullTable
+          title="Полные данные аналитики абонотдела"
+          dashboardData={dashboardData}
+          loading={loading}
+          onLoad={() => {
+            void dispatch(
+              fetchClientsDepartmentDashboardData({
+                limit: DEFAULT_ANALYTICS_PERIOD_WEEKS,
+                offset: 0,
+              }),
+            );
+          }}
+        />
       </div>
     </>
   );

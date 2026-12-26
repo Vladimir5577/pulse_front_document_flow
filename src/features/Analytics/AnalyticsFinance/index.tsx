@@ -4,22 +4,25 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
+import { AnalyticsFullTable } from '@/features/Analytics/components/AnalyticsFullTable';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/components/AnalyticsOverviewPeriodBar';
+import { useAnalyticsOverviewPeriod } from '@/features/Analytics/hooks/useAnalyticsOverviewPeriod';
 import {
   buildOverviewKpiMetric,
   resolveOverviewDeltaColor,
-} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+  resolveOverviewPeriodWeeks,
+} from '@/features/Analytics/utils/overviewUtils';
+import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { setFinanceOverviewPeriod } from '@/redux/analyticsFinance/analyticsSlice';
-import { fetchFinanceOverview } from '@/redux/analyticsFinance/analyticsThunk';
+import { fetchDashboardData, fetchFinanceOverview } from '@/redux/analyticsFinance/analyticsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { FinanceRootMetricKey } from '@/types/features/analytics';
 
-import { FinanceFullTable } from './FinanceFullTable';
-
 export default function AnalyticsFinance() {
   const dispatch = useAppDispatch();
-  const overviewData = useAppSelector((state) => state.analytics.overviewData);
-  const overviewPeriod = useAppSelector((state) => state.analytics.overviewPeriod);
+  const { dashboardData, loading, overviewData } = useAppSelector((state) => state.analytics);
+  const { period: overviewPeriod, setPeriod: handlePeriodChange } =
+    useAnalyticsOverviewPeriod(setFinanceOverviewPeriod);
 
   useEffect(() => {
     void dispatch(fetchFinanceOverview());
@@ -37,30 +40,32 @@ export default function AnalyticsFinance() {
   const inflow = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Inflow), overviewPeriod);
   const outflow = buildOverviewKpiMetric(metricsByKey.get(FinanceRootMetricKey.Outflow), overviewPeriod);
 
+  const chartLimit = resolveOverviewPeriodWeeks(overviewPeriod, overviewData);
+
   return (
     <>
       <AnalyticsOverviewPeriodBar
         period={overviewPeriod}
         periods={overviewData?.periods}
-        onChange={(period) => dispatch(setFinanceOverviewPeriod(period))}
+        onChange={handlePeriodChange}
       />
 
       <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href={'/analytics-finance/debit'} className="block">
+        <Link href={`/analytics-finance/debit?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Дебиторка"
             value={debit.kpiCurrent}
             unit="₽"
             delta={debit.kpiChangePercent}
             deltaDir={debit.kpiChangeDirection}
-            deltaColor={resolveOverviewDeltaColor(debit.kpiChangeDirection, 'positive-up')}
+            deltaColor={resolveOverviewDeltaColor(debit.kpiChangeDirection, 'positive-down')}
             deltaSuffix="к среднему"
             spark={debit.kpiTrend}
             sparkColor="accent"
             isHoverEffect={true}
           />
         </Link>
-        <Link href={'/analytics-finance/credit'} className="block">
+        <Link href={`/analytics-finance/credit?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Кредиторка"
             value={credit.kpiCurrent}
@@ -74,7 +79,7 @@ export default function AnalyticsFinance() {
             isHoverEffect={true}
           />
         </Link>
-        <Link href={'/analytics-finance/salary'} className="block">
+        <Link href={`/analytics-finance/salary?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Начисленная Зарплата"
             value={salary.kpiCurrent}
@@ -88,7 +93,7 @@ export default function AnalyticsFinance() {
             isHoverEffect={true}
           />
         </Link>
-        <Link href={'/analytics-finance/taxes'} className="block">
+        <Link href={`/analytics-finance/taxes?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Начисленные налоги"
             value={taxes.kpiCurrent}
@@ -102,7 +107,7 @@ export default function AnalyticsFinance() {
             isHoverEffect={true}
           />
         </Link>
-        <Link href={'/analytics-finance/inflow'} className="block">
+        <Link href={`/analytics-finance/inflow?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Поступления средств"
             value={inflow.kpiCurrent}
@@ -116,7 +121,7 @@ export default function AnalyticsFinance() {
             isHoverEffect={true}
           />
         </Link>
-        <Link href={'/analytics-finance/outflow'} className="block">
+        <Link href={`/analytics-finance/outflow?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Списания средств"
             value={outflow.kpiCurrent}
@@ -133,7 +138,14 @@ export default function AnalyticsFinance() {
       </div>
 
       <div className="flex flex-col gap-4 pt-5 pb-10">
-        <FinanceFullTable />
+        <AnalyticsFullTable
+          title="Полные данные финансовой аналитики"
+          dashboardData={dashboardData}
+          loading={loading}
+          onLoad={() => {
+            void dispatch(fetchDashboardData({ limit: DEFAULT_ANALYTICS_PERIOD_WEEKS, offset: 0 }));
+          }}
+        />
       </div>
     </>
   );

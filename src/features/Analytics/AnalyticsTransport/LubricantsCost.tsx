@@ -1,12 +1,11 @@
 'use client';
 
-import { AnalyticsChartPeriodSlider } from '@/features/Analytics/AnalyticsChartPeriodSlider';
+import { AnalyticsChartPeriodSlider } from '@/features/Analytics/components/AnalyticsChartPeriodSlider';
+import AnalyticsUniversalChart from '@/features/Analytics/components/AnalyticsUniversalChart';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import { AnalyticsReportType } from '@/types/features/analyticsReports';
 import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
-
-import AnalyticsUniversalChart from '../AnalyticsUniversalChart';
 
 export default function LubricantsCost() {
   const { dashboardData } = useAppSelector((state) => state.analyticsTransport);

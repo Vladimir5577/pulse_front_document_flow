@@ -38,6 +38,10 @@ const analyticsClientsDepartmentSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearClientsDepartmentDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     clientsDepartmentOverviewFetch: (state) => {
       state.overviewLoading = true;
       state.overviewError = null;
@@ -60,6 +64,7 @@ export const {
   clientsDepartmentDashboardDataFetch,
   clientsDepartmentDashboardDataFetched,
   clientsDepartmentDashboardDataFetchError,
+  clearClientsDepartmentDashboardData,
   clientsDepartmentOverviewFetch,
   clientsDepartmentOverviewFetched,
   clientsDepartmentOverviewFetchError,

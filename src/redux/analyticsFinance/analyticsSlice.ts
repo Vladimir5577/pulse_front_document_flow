@@ -33,6 +33,10 @@ const analyticsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearFinanceDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     financeOverviewFetch: (state) => {
       state.overviewLoading = true;
       state.overviewError = null;
@@ -55,6 +59,7 @@ export const {
   dashboardDataFetch,
   dashboardDataFetched,
   dashboardDataFetchError,
+  clearFinanceDashboardData,
   financeOverviewFetch,
   financeOverviewFetched,
   financeOverviewFetchError,

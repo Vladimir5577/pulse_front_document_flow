@@ -13,6 +13,8 @@ import {
   AnalyticsReportType,
   type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
+
+import { useAnalyticsRangeUrl } from '../../hooks/useAnalyticsRangeUrl';
 const TKO_SUMMARY_MAX_LIMIT = 12;
 const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT;
 const HEADER_SLIDER_HIDDEN_PREFIXES = [
@@ -107,15 +109,14 @@ export function analyticsFiltersToRange(
   return [from, to];
 }
 
-export function HeaderPeriodsRange() {
+function HeaderPeriodsRangeContent({
+  reportType,
+}: {
+  reportType: AnalyticsReportTypeValue;
+}) {
   const dispatch = useAppDispatch();
-  const pathname = usePathname();
-
-  const reportTypeFromPath = useMemo(
-    () => resolveAnalyticsReportTypeFromPath(pathname),
-    [pathname],
-  );
-  const showRangeSlider = reportTypeFromPath !== null && !isHeaderSliderHidden(pathname);
+  const { limit: urlLimit, offset: urlOffset, setRangeInUrl } = useAnalyticsRangeUrl();
+  const usesUrlRange = reportType === AnalyticsReportType.Hr;
 
   const { dashboardData: employeesData, loading: employeesLoading } = useAppSelector(
     (state) => state.analyticsEmployees,
@@ -125,7 +126,7 @@ export function HeaderPeriodsRange() {
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
 
   const { availableWeeks, dashboardLoading } = useMemo(() => {
-    switch (reportTypeFromPath) {
+    switch (reportType) {
       case AnalyticsReportType.Hr:
         return {
           availableWeeks: employeesData?.availableWeeks ?? [],
@@ -142,14 +143,20 @@ export function HeaderPeriodsRange() {
   }, [
     employeesData?.availableWeeks,
     employeesLoading,
-    reportTypeFromPath,
+    reportType,
     tkoData?.availableWeeks,
     tkoLoading,
   ]);
 
   useEffect(() => {
+    if (usesUrlRange) {
+      return;
+    }
     dispatch(resetAnalyticsFilters());
-  }, [dispatch, reportTypeFromPath]);
+    return () => {
+      dispatch(resetAnalyticsFilters());
+    };
+  }, [dispatch, reportType, usesUrlRange]);
 
   const labelsMap = useMemo(
     () => buildAvailableWeeksPeriodLabelsMap(availableWeeks),
@@ -157,29 +164,28 @@ export function HeaderPeriodsRange() {
   );
 
   const periodsLoading = dashboardLoading && availableWeeks.length === 0;
-
-  if (!showRangeSlider) {
-    return null;
-  }
-
-  const maxSpan = reportTypeFromPath === AnalyticsReportType.Tko ? TKO_MAX_SLIDER_SPAN : undefined;
+  const maxSpan = reportType === AnalyticsReportType.Tko ? TKO_MAX_SLIDER_SPAN : undefined;
   const maxSpanHint =
     maxSpan !== undefined && availableWeeks.length > maxSpan ? `макс. ${maxSpan} нед.` : undefined;
 
   if (labelsMap.length > 0) {
-    const selectedRange = analyticsFiltersToRange(labelsMap.length, offset, limit, maxSpan);
+    const activeLimit = usesUrlRange ? urlLimit : limit;
+    const activeOffset = usesUrlRange ? urlOffset : offset;
+    const selectedRange = analyticsFiltersToRange(labelsMap.length, activeOffset, activeLimit, maxSpan);
     return (
       <RangeSlider
-        key={`${reportTypeFromPath}-${labelsMap.map((item) => item.value).join('-')}`}
+        key={`${reportType}-${labelsMap.map((item) => item.value).join('-')}`}
         labelsMap={labelsMap}
         value={selectedRange}
         maxSpan={maxSpan}
         maxSpanHint={maxSpanHint}
         onChange={(range) => {
-          if (!reportTypeFromPath) {
-            return;
+          const next = rangeToAnalyticsFilters(labelsMap.length, range, reportType);
+          if (usesUrlRange) {
+            setRangeInUrl(next.limit, next.offset);
+          } else {
+            dispatch(setAnalyticsFilters(next));
           }
-          dispatch(setAnalyticsFilters(rangeToAnalyticsFilters(labelsMap.length, range, reportTypeFromPath)));
         }}
         label="Период"
         className="w-auto pt-3"
@@ -208,4 +214,18 @@ export function HeaderPeriodsRange() {
   }
 
   return null;
+}
+
+export function HeaderPeriodsRange() {
+  const pathname = usePathname();
+  const reportTypeFromPath = useMemo(
+    () => resolveAnalyticsReportTypeFromPath(pathname),
+    [pathname],
+  );
+
+  if (reportTypeFromPath === null || isHeaderSliderHidden(pathname)) {
+    return null;
+  }
+
+  return <HeaderPeriodsRangeContent reportType={reportTypeFromPath} />;
 }

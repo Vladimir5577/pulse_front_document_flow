@@ -35,6 +35,10 @@ const analyticsEmployeesSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearEmployeesDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     employeesOverviewFetch: (state) => {
       state.overviewLoading = true;
       state.overviewError = null;
@@ -57,6 +61,7 @@ export const {
   employeesDashboardDataFetch,
   employeesDashboardDataFetched,
   employeesDashboardDataFetchError,
+  clearEmployeesDashboardData,
   employeesOverviewFetch,
   employeesOverviewFetched,
   employeesOverviewFetchError,

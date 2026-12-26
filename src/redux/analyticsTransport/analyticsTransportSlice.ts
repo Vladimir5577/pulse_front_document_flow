@@ -35,6 +35,10 @@ const analyticsTransportSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearTransportDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     transportOverviewFetch: (state) => {
       state.overviewLoading = true;
       state.overviewError = null;
@@ -57,6 +61,7 @@ export const {
   transportDashboardDataFetch,
   transportDashboardDataFetched,
   transportDashboardDataFetchError,
+  clearTransportDashboardData,
   transportOverviewFetch,
   transportOverviewFetched,
   transportOverviewFetchError,

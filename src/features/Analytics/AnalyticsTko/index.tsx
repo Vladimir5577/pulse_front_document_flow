@@ -7,7 +7,7 @@ import { KpiCard } from '@/components/KpiCard';
 import { TkoFullTable } from './TkoFullTable';
 import { TkoWeekModal } from './TkoWeekModal';
 import { getTkoKpiHref } from './utils/parseTkoMetricKey';
-import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricValue';
+import type { MetricValueClickProps } from '@/features/Analytics/components/TableAnalytics/MetricValue';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setShowAllKpi } from '@/redux/analyticsTko/analyticsTkoSlice';
 import {

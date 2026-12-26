@@ -9,7 +9,7 @@ import type {
   AnalyticsOverviewPeriod,
 } from '@/types/features/analytics';
 
-import { formatOverviewPeriodLabel, OVERVIEW_PERIOD_OPTIONS } from './overviewUtils';
+import { formatOverviewPeriodLabel, OVERVIEW_PERIOD_OPTIONS } from '../utils/overviewUtils';
 
 interface AnalyticsOverviewPeriodBarProps {
   period: AnalyticsOverviewPeriod;

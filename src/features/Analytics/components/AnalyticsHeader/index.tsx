@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
-import { HeaderPeriodsRange, isHeaderSliderHidden } from './HeaderPeriodsRange';
 import { BackLink } from '@/components/BackLink';
+import { DEFAULT_OVERVIEW_PERIOD } from '../../hooks/useAnalyticsOverviewPeriod';
+import { useAppSelector } from '@/redux/hooks';
+import { HeaderPeriodsRange, isHeaderSliderHidden } from './HeaderPeriodsRange';
 
 interface AnalyticsHeaderProps {
   backLinkTitle: string;
@@ -12,17 +14,31 @@ interface AnalyticsHeaderProps {
 export default function AnalyticsHeader({ backLinkTitle }: AnalyticsHeaderProps) {
   const pathname = usePathname();
   const hasTitle = Boolean(backLinkTitle.trim());
+  const overviewPeriod = useAppSelector((state) => {
+    if (pathname.startsWith('/analytics-finance/')) return state.analytics.overviewPeriod;
+    if (pathname.startsWith('/analytics-appeals/')) return state.analyticsAppeals.overviewPeriod;
+    if (pathname.startsWith('/analytics-employees/')) return state.analyticsEmployees.overviewPeriod;
+    if (pathname.startsWith('/analytics-transport/')) return state.analyticsTransport.overviewPeriod;
+    if (pathname.startsWith('/analytics-clients-department/')) {
+      return state.analyticsClientsDepartment.overviewPeriod;
+    }
+    return null;
+  });
 
   const { backHref, showBackLink } = useMemo(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
     const segments = normalized === '/' ? [] : normalized.split('/').filter(Boolean);
     const parent =
       segments.length <= 1 ? '/' : '/' + segments.slice(0, -1).join('/');
+    const href =
+      overviewPeriod && overviewPeriod !== DEFAULT_OVERVIEW_PERIOD
+        ? `${parent}?period=${overviewPeriod}`
+        : parent;
     return {
-      backHref: parent,
+      backHref: href,
       showBackLink: segments.length >= 1,
     };
-  }, [pathname]);
+  }, [overviewPeriod, pathname]);
 
   const hideSlider = isHeaderSliderHidden(pathname);
   const hasVisibleBackLink = showBackLink && hasTitle;

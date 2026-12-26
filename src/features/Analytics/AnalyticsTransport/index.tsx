@@ -4,22 +4,31 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/AnalyticsOverview/AnalyticsOverviewPeriodBar';
+import { AnalyticsFullTable } from '@/features/Analytics/components/AnalyticsFullTable';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/components/AnalyticsOverviewPeriodBar';
+import { useAnalyticsOverviewPeriod } from '@/features/Analytics/hooks/useAnalyticsOverviewPeriod';
 import {
   buildOverviewKpiMetric,
   resolveOverviewDeltaColor,
-} from '@/features/Analytics/AnalyticsOverview/overviewUtils';
+  resolveOverviewPeriodWeeks,
+} from '@/features/Analytics/utils/overviewUtils';
 import { formatValueMillions } from '@/lib/utils';
+import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { setTransportOverviewPeriod } from '@/redux/analyticsTransport/analyticsTransportSlice';
-import { fetchTransportOverview } from '@/redux/analyticsTransport/analyticsTransportThunk';
+import {
+  fetchTransportDashboardData,
+  fetchTransportOverview,
+} from '@/redux/analyticsTransport/analyticsTransportThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
 
-import { TransportFullTable } from './TransportFullTable';
-
 export default function AnalyticsTransport() {
   const dispatch = useAppDispatch();
-  const { overviewData, overviewPeriod } = useAppSelector((state) => state.analyticsTransport);
+  const { dashboardData, loading, overviewData } = useAppSelector(
+    (state) => state.analyticsTransport,
+  );
+  const { period: overviewPeriod, setPeriod: handlePeriodChange } =
+    useAnalyticsOverviewPeriod(setTransportOverviewPeriod);
 
   useEffect(() => {
     void dispatch(fetchTransportOverview());
@@ -47,16 +56,18 @@ export default function AnalyticsTransport() {
     },
   );
 
+  const chartLimit = resolveOverviewPeriodWeeks(overviewPeriod, overviewData);
+
   return (
     <>
       <AnalyticsOverviewPeriodBar
         period={overviewPeriod}
         periods={overviewData?.periods}
-        onChange={(period) => dispatch(setTransportOverviewPeriod(period))}
+        onChange={handlePeriodChange}
       />
 
       <div className="mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href={'/analytics-transport/fuel-cost'} className="block">
+        <Link href={`/analytics-transport/fuel-cost?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Расходы на топливо"
             value={fuel.kpiCurrent}
@@ -70,7 +81,7 @@ export default function AnalyticsTransport() {
             isHoverEffect
           />
         </Link>
-        <Link href={'/analytics-transport/lubricants-cost'} className="block">
+        <Link href={`/analytics-transport/lubricants-cost?limit=${chartLimit}`} className="block">
           <KpiCard
             title="Расходы на ГСМ"
             value={lubricants.kpiCurrent}
@@ -86,7 +97,16 @@ export default function AnalyticsTransport() {
         </Link>
       </div>
       <div className="flex flex-col gap-4 pt-5 pb-10">
-        <TransportFullTable />
+        <AnalyticsFullTable
+          title="Полные данные аналитики транспорта"
+          dashboardData={dashboardData}
+          loading={loading}
+          onLoad={() => {
+            void dispatch(
+              fetchTransportDashboardData({ limit: DEFAULT_ANALYTICS_PERIOD_WEEKS, offset: 0 }),
+            );
+          }}
+        />
       </div>
     </>
   );

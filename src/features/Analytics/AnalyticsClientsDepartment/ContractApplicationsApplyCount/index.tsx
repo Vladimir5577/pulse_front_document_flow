@@ -1,12 +1,11 @@
 'use client';
 
-import { AnalyticsChartPeriodSlider } from '@/features/Analytics/AnalyticsChartPeriodSlider';
+import { AnalyticsChartPeriodSlider } from '@/features/Analytics/components/AnalyticsChartPeriodSlider';
+import AnalyticsUniversalChart from '@/features/Analytics/components/AnalyticsUniversalChart';
 import { formatDateHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 import { ClientsDepartmentRootMetricKey } from '@/types/features/analyticsClientsDepartment';
 import { AnalyticsReportType } from '@/types/features/analyticsReports';
-
-import AnalyticsUniversalChart from '../../AnalyticsUniversalChart';
 
 export default function AnalyticsContractApplicationsApplyCount() {
   const { dashboardData } = useAppSelector((state) => state.analyticsClientsDepartment);

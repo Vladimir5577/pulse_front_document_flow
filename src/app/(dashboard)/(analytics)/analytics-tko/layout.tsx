@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { BackLink } from '@/components/BackLink';
-import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
+import AnalyticsHeader from '@/features/Analytics/components/AnalyticsHeader';
 import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 

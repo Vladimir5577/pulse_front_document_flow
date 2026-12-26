@@ -35,6 +35,10 @@ const analyticsAppealsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearAppealsDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     appealsOverviewFetch: (state) => {
       state.overviewLoading = true;
       state.overviewError = null;
@@ -57,6 +61,7 @@ export const {
   appealsDashboardDataFetch,
   appealsDashboardDataFetched,
   appealsDashboardDataFetchError,
+  clearAppealsDashboardData,
   appealsOverviewFetch,
   appealsOverviewFetched,
   appealsOverviewFetchError,
