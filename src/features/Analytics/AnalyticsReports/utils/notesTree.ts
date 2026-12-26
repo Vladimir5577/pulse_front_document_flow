@@ -18,7 +18,7 @@ export function cloneNotesTree(
   }));
 }
 
-export function serializeNotesTree(
+function serializeNotesTree(
   nodes: readonly AnalyticsMetricNoteNode[] | undefined,
   depth = 0,
 ): AnalyticsMetricNoteNode[] {

@@ -50,13 +50,6 @@ const analyticsReportsSlice = createSlice({
       };
       state.page = DEFAULT_PAGE;
     },
-    resetReportsFilters: (state) => {
-      state.filters = {
-        boardId: null,
-        status: '',
-      };
-      state.page = DEFAULT_PAGE;
-    },
     reportsListFetch: (state) => {
       state.loading = true;
       state.error = null;
@@ -110,7 +103,6 @@ const analyticsReportsSlice = createSlice({
 export const {
   setReportsPage,
   setReportsFilters,
-  resetReportsFilters,
   reportsListFetch,
   reportsListFetched,
   reportsListFetchError,

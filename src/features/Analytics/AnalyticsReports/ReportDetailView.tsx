@@ -18,10 +18,10 @@ import {
   fetchAnalyticsReportDetail,
   formatReportApiError,
 } from './analyticsReportsApi';
-import { MetricNotesView } from './MetricNotesView';
-import { MetricNameCell } from './ReportMetricsForm';
-import { ReportScreenFallback } from './ReportScreenFallback';
-import { ReportStatusChip } from './ReportStatusChip';
+import { MetricNotesView } from './components/MetricNotesView';
+import { MetricNameCell } from './components/ReportMetricsForm';
+import { ReportScreenFallback } from './components/ReportScreenFallback';
+import { ReportStatusChip } from './components/ReportStatusChip';
 
 interface ReportDetailViewProps {
   reportId: number;

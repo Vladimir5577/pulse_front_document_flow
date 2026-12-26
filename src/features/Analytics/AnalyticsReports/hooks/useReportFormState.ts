@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import type { AnalyticsMetricNoteNode } from '@/types/features/analyticsReports';
 
-import { cloneNotesTree, createEmptyNoteNode } from './notesTree';
+import { cloneNotesTree, createEmptyNoteNode } from '../utils/notesTree';
 
 export function useReportFormState(canEdit: boolean) {
   const [values, setValues] = useState<Record<string, string>>({});

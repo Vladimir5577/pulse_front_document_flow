@@ -6,138 +6,29 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import type {
-  BuhReportPreviewAccount,
-  BuhReportPreviewResponse,
-  BuhReportPreviewSection,
-} from '@/types/features/analyticsReports';
+import type { BuhReportPreviewResponse } from '@/types/features/analyticsReports';
 
 import {
   formatReportApiError,
   generateBuhReport,
   previewBuhReport,
-} from './analyticsReportsApi';
+} from '../analyticsReportsApi';
+import { AccountBreakdownTable } from '../components/AccountBreakdownTable';
+import { ReportDiffValue } from '../components/ReportDiffValue';
 import {
+  formatReportAmount,
+  getExistingMetricValue,
   getTodayMoscowDate,
   MAX_REPORT_WEEKS,
+  parseAccountsInput,
   validateWeeklyDateRange,
-} from './reportModalUtils';
+} from '../utils/reportModalUtils';
 
 const DEFAULT_DEBIT_ACCOUNTS_INPUT = '62.01, 60.02';
 const DEFAULT_CREDIT_ACCOUNTS_INPUT = '60.01, 62.02';
 const DEFAULT_SALARY_ACCOUNTS_INPUT = '70';
 const DEFAULT_TAXES_ACCOUNTS_INPUT = '68.01, 68.02, 68.04.1, 68.06, 68.07, 68.08, 68.10';
 const DEFAULT_CASHFLOW_ACCOUNTS_INPUT = '51';
-
-const amountFormatter = new Intl.NumberFormat('ru-RU', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-function formatAmount(value: number): string {
-  return amountFormatter.format(value).replace(/[\u00A0\u202F]/g, ' ');
-}
-
-function parseAccountsInput(raw: string): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-
-  for (const part of raw.split(/[\s,;]+/)) {
-    const code = part.trim();
-    if (!code || seen.has(code)) continue;
-    seen.add(code);
-    result.push(code);
-  }
-
-  return result;
-}
-
-interface SectionBreakdownTableProps {
-  title: string;
-  accounts: BuhReportPreviewAccount[];
-  section: BuhReportPreviewSection;
-}
-
-function SectionBreakdownTable({ title, accounts, section }: SectionBreakdownTableProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="text-foreground text-xs font-semibold">{title}</div>
-      <div className="border-border bg-surface overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[400px] border-collapse text-xs">
-          <thead>
-            <tr className="border-border border-b text-left">
-              <th className="text-muted px-3 py-2 font-semibold">Филиал</th>
-              {accounts.map((account) => (
-                <th
-                  key={account.code}
-                  className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap"
-                  title={account.name || undefined}
-                >
-                  {account.code}
-                </th>
-              ))}
-              <th className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap">
-                Итого
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {section.rows.map((row) => (
-              <tr key={row.metricKey} className="border-border/60 border-b">
-                <td className="px-3 py-1.5 font-medium">{row.label}</td>
-                {accounts.map((account) => {
-                  const amount = row.byAccount[account.code] ?? 0;
-                  return (
-                    <td
-                      key={account.code}
-                      className={`px-3 py-1.5 text-right tabular-nums whitespace-nowrap ${
-                        amount < 0 ? 'text-danger font-medium' : ''
-                      }`}
-                    >
-                      {formatAmount(amount)}
-                    </td>
-                  );
-                })}
-                <td
-                  className={`px-3 py-1.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                    row.total < 0 ? 'text-danger' : ''
-                  }`}
-                >
-                  {formatAmount(row.total)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="bg-default/20 border-border border-t font-semibold">
-              <td className="px-3 py-2">Итого</td>
-              {accounts.map((account) => {
-                const total = section.accountTotals[account.code] ?? 0;
-                return (
-                  <td
-                    key={account.code}
-                    className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${
-                      total < 0 ? 'text-danger' : ''
-                    }`}
-                  >
-                    {formatAmount(total)}
-                  </td>
-                );
-              })}
-              <td
-                className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${
-                  section.grandTotal < 0 ? 'text-danger' : ''
-                }`}
-              >
-                {formatAmount(section.grandTotal)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 interface BuhReportModalProps {
   isOpen: boolean;
@@ -316,7 +207,7 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
         <Modal.Dialog className="max-w-[95vw] xl:max-w-7xl">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Новый отчет Бухгалтерии</Modal.Heading>
+            <Modal.Heading>Новый отчёт Бухгалтерии</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-sm">
@@ -570,47 +461,53 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                               <td className="text-muted px-3 py-2.5 tabular-nums whitespace-nowrap">
                                 {week.snapshotDate}
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.debit.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.debit.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.debit.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_debit')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.credit.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.credit.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.credit.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_credit')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.salary.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.salary.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.salary.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_salary')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.taxes.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.taxes.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.taxes.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_taxes')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.inflow.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.inflow.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.inflow.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_inflow')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.outflow.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.outflow.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.outflow.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'finance_outflow')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
                               <td className="px-3 py-2.5 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
@@ -652,35 +549,47 @@ export function BuhReportModal({ isOpen, onOpenChange, onGenerated }: BuhReportM
                                   ) : null}
 
                                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Дебиторская задолженность (closing_dt)"
+                                      rootMetricKey="finance_debit"
                                       accounts={preview.debitAccounts}
                                       section={week.debit}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Кредиторская задолженность (closing_kt)"
+                                      rootMetricKey="finance_credit"
                                       accounts={preview.creditAccounts}
                                       section={week.credit}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Начисленная зарплата — ФОТ (turnover_kt, Пн–Вс)"
+                                      rootMetricKey="finance_salary"
                                       accounts={preview.salaryAccounts}
                                       section={week.salary}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Начисленные налоги (turnover_kt, Пн–Вс)"
+                                      rootMetricKey="finance_taxes"
                                       accounts={preview.taxesAccounts}
                                       section={week.taxes}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Поступления средств (turnover_dt, Пн–Вс)"
+                                      rootMetricKey="finance_inflow"
                                       accounts={preview.cashflowAccounts}
                                       section={week.inflow}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Списания средств (turnover_kt, Пн–Вс)"
+                                      rootMetricKey="finance_outflow"
                                       accounts={preview.cashflowAccounts}
                                       section={week.outflow}
+                                      existingReport={week.existingReport}
                                     />
                                   </div>
                                 </td>

@@ -14,10 +14,10 @@ import {
   fetchAnalyticsReportTemplate,
   formatReportApiError,
 } from './analyticsReportsApi';
-import { serializeAllNotes } from './notesTree';
-import { ReportMetricsForm } from './ReportMetricsForm';
-import { ReportScreenFallback } from './ReportScreenFallback';
-import { useReportFormState } from './useReportFormState';
+import { ReportMetricsForm } from './components/ReportMetricsForm';
+import { ReportScreenFallback } from './components/ReportScreenFallback';
+import { useReportFormState } from './hooks/useReportFormState';
+import { serializeAllNotes } from './utils/notesTree';
 
 interface ReportCreateViewProps {
   boardId: number;

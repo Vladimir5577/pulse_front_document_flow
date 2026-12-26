@@ -6,7 +6,7 @@ import { Button, Input } from '@heroui/react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import type { AnalyticsMetricNoteNode } from '@/types/features/analyticsReports';
 
-import { createEmptyNoteNode, NOTES_FIELD_MAX_LEN, NOTES_MAX_DEPTH } from './notesTree';
+import { createEmptyNoteNode, NOTES_FIELD_MAX_LEN, NOTES_MAX_DEPTH } from '../utils/notesTree';
 
 interface MetricNotesEditorProps {
   nodes: AnalyticsMetricNoteNode[];

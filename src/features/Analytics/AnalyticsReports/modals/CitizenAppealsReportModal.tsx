@@ -7,6 +7,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import type {
+  BulkReportExistingReport,
   CitizenAppealsReportPreviewResponse,
   CitizenAppealsReportPreviewSection,
   CitizenAppealsReportSectionKey,
@@ -16,12 +17,15 @@ import {
   formatReportApiError,
   generateCitizenAppealsReport,
   previewCitizenAppealsReport,
-} from './analyticsReportsApi';
+} from '../analyticsReportsApi';
+import { ReportDiffValue } from '../components/ReportDiffValue';
 import {
   formatReportCount as formatCount,
+  getExistingMetricValue,
+  getFooterPreviousTotal,
   getTodayMoscowDate,
   validateWeeklyDateRange,
-} from './reportModalUtils';
+} from '../utils/reportModalUtils';
 
 const MAX_CITIZEN_APPEALS_REPORT_DAYS = 31;
 
@@ -33,6 +37,7 @@ interface BreakdownRowMeta {
 
 const SECTION_CONFIGS: ReadonlyArray<{
   key: CitizenAppealsReportSectionKey;
+  metricPrefix: string;
   checkboxLabel: string;
   columnLabel: string;
   tableTitle: string;
@@ -40,6 +45,7 @@ const SECTION_CONFIGS: ReadonlyArray<{
 }> = [
   {
     key: 'publicRequests',
+    metricPrefix: 'citizen_appeal_public_request',
     checkboxLabel: 'Обращения граждан (don_snab)',
     columnLabel: 'Обращения',
     tableTitle: 'Обращения граждан (don_snab)',
@@ -47,6 +53,7 @@ const SECTION_CONFIGS: ReadonlyArray<{
   },
   {
     key: 'voicemail',
+    metricPrefix: 'citizen_appeal_voicemail',
     checkboxLabel: 'Голосовые сообщения (все)',
     columnLabel: 'Голосовые (все)',
     tableTitle: 'Голосовые сообщения (все статусы)',
@@ -54,6 +61,7 @@ const SECTION_CONFIGS: ReadonlyArray<{
   },
   {
     key: 'voicemailUnprocessed',
+    metricPrefix: 'citizen_appeal_voicemail_unprocessed',
     checkboxLabel: 'Необработанные голосовые (Новое)',
     columnLabel: 'Необработанные (Новое)',
     tableTitle: 'Необработанные голосовые (Новое)',
@@ -61,6 +69,7 @@ const SECTION_CONFIGS: ReadonlyArray<{
   },
   {
     key: 'calls',
+    metricPrefix: 'citizen_appeal_calls',
     checkboxLabel: 'Звонки (все)',
     columnLabel: 'Звонки (все)',
     tableTitle: 'Всего звонков (FreePBX)',
@@ -68,6 +77,7 @@ const SECTION_CONFIGS: ReadonlyArray<{
   },
   {
     key: 'callsUnanswered',
+    metricPrefix: 'citizen_appeal_calls_unanswered',
     checkboxLabel: 'Неотвеченные звонки',
     columnLabel: 'Неотвеченные',
     tableTitle: 'Неотвечено звонков (FreePBX)',
@@ -103,14 +113,18 @@ function resolveRowsForSource(
 
 interface SectionBreakdownTableProps {
   title: string;
+  metricPrefix: string;
   rows: BreakdownRowMeta[];
   section: CitizenAppealsReportPreviewSection;
+  existingReport: BulkReportExistingReport | null;
 }
 
 function SectionBreakdownTable({
   title,
+  metricPrefix,
   rows,
   section,
+  existingReport,
 }: SectionBreakdownTableProps) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -140,7 +154,13 @@ function SectionBreakdownTable({
                     ) : null}
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    <div className="font-semibold whitespace-nowrap">{formatCount(count)}</div>
+                    <div className="font-semibold whitespace-nowrap">
+                      <ReportDiffValue
+                        value={count}
+                        previousValue={getExistingMetricValue(existingReport, `${metricPrefix}_${branch.slug}`)}
+                        format={formatCount}
+                      />
+                    </div>
                     {nonZeroBreakdown.length > 0 ? (
                       <div className="text-muted mt-0.5 text-[11px] leading-tight">
                         {nonZeroBreakdown
@@ -157,7 +177,11 @@ function SectionBreakdownTable({
             <tr className="bg-default/20 border-border border-t font-semibold">
               <td className="px-3 py-2">Итого</td>
               <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
-                {formatCount(section.total)}
+                <ReportDiffValue
+                  value={section.total}
+                  previousValue={getExistingMetricValue(existingReport, `${metricPrefix}_total`)}
+                  format={formatCount}
+                />
               </td>
             </tr>
           </tfoot>
@@ -237,7 +261,6 @@ export function CitizenAppealsReportModal({
 
   const handleLoadPreview = async () => {
     const dateError = validateWeeklyDateRange(dateFrom, dateTo, {
-      disallowFutureWeeks: true,
       maxDays: MAX_CITIZEN_APPEALS_REPORT_DAYS,
     });
     if (dateError) {
@@ -525,12 +548,16 @@ export function CitizenAppealsReportModal({
                               <td className="px-3 py-2.5 font-medium whitespace-nowrap">
                                 {week.period.humanLabel}
                               </td>
-                              {previewSectionConfigs.map(({ key: sectionKey }) => (
+                              {previewSectionConfigs.map(({ key: sectionKey, metricPrefix }) => (
                                 <td
                                   key={sectionKey}
                                   className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap"
                                 >
-                                  {formatCount(week[sectionKey]?.total ?? 0)}
+                                  <ReportDiffValue
+                                    value={week[sectionKey]?.total ?? 0}
+                                    previousValue={getExistingMetricValue(week.existingReport, `${metricPrefix}_total`)}
+                                    format={formatCount}
+                                  />
                                 </td>
                               ))}
                               <td className="px-3 py-2.5 whitespace-nowrap">
@@ -554,15 +581,17 @@ export function CitizenAppealsReportModal({
                               <tr className="border-border/70 bg-background/60 border-b">
                                 <td colSpan={3 + previewSectionConfigs.length} className="p-3">
                                   <div className={detailGridClass}>
-                                    {previewSectionConfigs.map(({ key: sectionKey, tableTitle, rowSource }) => {
+                                    {previewSectionConfigs.map(({ key: sectionKey, metricPrefix, tableTitle, rowSource }) => {
                                       const section = week[sectionKey];
                                       if (!section) return null;
                                       return (
                                         <SectionBreakdownTable
                                           key={sectionKey}
                                           title={tableTitle}
+                                          metricPrefix={metricPrefix}
                                           rows={resolveRowsForSource(preview, rowSource)}
                                           section={section}
+                                          existingReport={week.existingReport}
                                         />
                                       );
                                     })}
@@ -579,7 +608,7 @@ export function CitizenAppealsReportModal({
                         <tr className="bg-default/20 border-border border-t font-semibold">
                           <td className="px-2 py-2.5" />
                           <td className="px-3 py-2.5 whitespace-nowrap">Итого</td>
-                          {previewSectionConfigs.map(({ key: sectionKey }) => {
+                          {previewSectionConfigs.map(({ key: sectionKey, metricPrefix }) => {
                             const sectionTotal = preview.weeks.reduce(
                               (acc, w) => acc + (w[sectionKey]?.total ?? 0),
                               0,
@@ -589,7 +618,15 @@ export function CitizenAppealsReportModal({
                                 key={sectionKey}
                                 className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"
                               >
-                                {formatCount(sectionTotal)}
+                                <ReportDiffValue
+                                  value={sectionTotal}
+                                  previousValue={getFooterPreviousTotal(
+                                    preview.weeks,
+                                    (w) => w[sectionKey]?.total ?? 0,
+                                    `${metricPrefix}_total`,
+                                  )}
+                                  format={formatCount}
+                                />
                               </td>
                             );
                           })}

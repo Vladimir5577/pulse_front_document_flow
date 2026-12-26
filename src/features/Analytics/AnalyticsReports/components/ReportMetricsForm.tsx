@@ -10,8 +10,8 @@ import type {
   AnalyticsReportMetricItem,
 } from '@/types/features/analyticsReports';
 
+import { countNotesTreeNodes } from '../utils/notesTree';
 import { MetricNotesEditor } from './MetricNotesEditor';
-import { countNotesTreeNodes } from './notesTree';
 
 const NUMERIC_METRIC_TYPES = new Set(['number', 'currency', 'distance', 'liters', 'count']);
 

@@ -5,35 +5,190 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import type { ClientsDepartmentReportPreviewResponse } from '@/types/features/analyticsReports';
+import type {
+  HrReportPreviewBranch,
+  HrReportPreviewResponse,
+  HrReportPreviewWeek,
+} from '@/types/features/analyticsReports';
 
 import {
   formatReportApiError,
-  generateClientsDepartmentReport,
-  previewClientsDepartmentReport,
-} from './analyticsReportsApi';
+  generateHrReport,
+  previewHrReport,
+} from '../analyticsReportsApi';
+import { ReportDiffValue } from '../components/ReportDiffValue';
 import {
   formatReportCount as formatCount,
+  getExistingMetricValue,
+  getFooterPreviousTotal,
   getTodayMoscowDate,
   MAX_REPORT_WEEKS,
   validateWeeklyDateRange,
-} from './reportModalUtils';
+} from '../utils/reportModalUtils';
 
-interface ClientsDepartmentReportModalProps {
+interface HrReportModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onGenerated?: () => void;
 }
 
-export function ClientsDepartmentReportModal({
+type HrSectionKey = 'staffActual' | 'hired' | 'fired';
+
+const SECTIONS: readonly { key: HrSectionKey; metricPrefix: string; title: string; showFooterSum: boolean }[] = [
+  { key: 'staffActual', metricPrefix: 'hr_staff_actual', title: 'Всего (на конец недели)', showFooterSum: false },
+  { key: 'hired', metricPrefix: 'hr_hired', title: 'Принято за неделю', showFooterSum: true },
+  { key: 'fired', metricPrefix: 'hr_fired', title: 'Уволено за неделю', showFooterSum: true },
+];
+
+interface HrSectionTableProps {
+  title: string;
+  sectionKey: HrSectionKey;
+  metricPrefix: string;
+  showFooterSum: boolean;
+  branches: HrReportPreviewBranch[];
+  weeks: HrReportPreviewWeek[];
+}
+
+function HrSectionTable({
+  title,
+  sectionKey,
+  metricPrefix,
+  showFooterSum,
+  branches,
+  weeks,
+}: HrSectionTableProps) {
+  const weeksCount = weeks.length;
+  const grandTotal = weeks.reduce((acc, w) => acc + w[sectionKey].total, 0);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h4 className="text-sm font-semibold">{title}</h4>
+      <div className="border-border bg-surface overflow-auto rounded-xl border">
+        <table className="w-full min-w-[960px] border-collapse text-sm">
+          <thead className="bg-surface sticky top-0 z-10">
+            <tr className="border-border border-b text-left">
+              <th className="text-muted px-3 py-2 font-semibold whitespace-nowrap">
+                Неделя
+              </th>
+              <th className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap">
+                Всего
+              </th>
+              {branches.map((branch) => (
+                <th
+                  key={branch.slug}
+                  className="text-muted px-3 py-2 text-right font-semibold"
+                >
+                  {branch.label}
+                </th>
+              ))}
+              <th className="text-muted px-3 py-2 font-semibold whitespace-nowrap">
+                Статус
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((week) => {
+              const section = week[sectionKey];
+              return (
+                <tr
+                  key={week.period.startDate}
+                  className="border-border/70 hover:bg-default/15 border-b"
+                >
+                  <td className="px-3 py-2 font-medium whitespace-nowrap">
+                    {week.period.humanLabel}
+                  </td>
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums whitespace-nowrap">
+                    <ReportDiffValue
+                      value={section.total}
+                      previousValue={getExistingMetricValue(week.existingReport, `${metricPrefix}_total`)}
+                      format={formatCount}
+                    />
+                  </td>
+                  {branches.map((branch) => (
+                    <td
+                      key={branch.slug}
+                      className="px-3 py-2 text-right tabular-nums whitespace-nowrap"
+                    >
+                      <ReportDiffValue
+                        value={section.byBranch[branch.slug] ?? 0}
+                        previousValue={getExistingMetricValue(week.existingReport, `${metricPrefix}_${branch.slug}`)}
+                        format={formatCount}
+                      />
+                    </td>
+                  ))}
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {week.existingReport ? (
+                      <Chip size="sm" color="warning" variant="soft">
+                        <Chip.Label>
+                          Перезапись #{week.existingReport.id}
+                        </Chip.Label>
+                      </Chip>
+                    ) : (
+                      <Chip size="sm" color="accent" variant="soft">
+                        <Chip.Label>Новый</Chip.Label>
+                      </Chip>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          {showFooterSum && weeksCount > 1 ? (
+            <tfoot>
+              <tr className="bg-default/20 border-border border-t font-semibold">
+                <td className="px-3 py-2 whitespace-nowrap">Итого</td>
+                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
+                  <ReportDiffValue
+                    value={grandTotal}
+                    previousValue={getFooterPreviousTotal(
+                      weeks,
+                      (w) => w[sectionKey].total,
+                      `${metricPrefix}_total`,
+                    )}
+                    format={formatCount}
+                  />
+                </td>
+                {branches.map((branch) => {
+                  const branchTotal = weeks.reduce(
+                    (acc, w) => acc + (w[sectionKey].byBranch[branch.slug] ?? 0),
+                    0,
+                  );
+                  return (
+                    <td
+                      key={branch.slug}
+                      className="px-3 py-2 text-right tabular-nums whitespace-nowrap"
+                    >
+                      <ReportDiffValue
+                        value={branchTotal}
+                        previousValue={getFooterPreviousTotal(
+                          weeks,
+                          (w) => w[sectionKey].byBranch[branch.slug] ?? 0,
+                          `${metricPrefix}_${branch.slug}`,
+                        )}
+                        format={formatCount}
+                      />
+                    </td>
+                  );
+                })}
+                <td className="px-3 py-2" />
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function HrReportModal({
   isOpen,
   onOpenChange,
   onGenerated,
-}: ClientsDepartmentReportModalProps) {
+}: HrReportModalProps) {
   const router = useRouter();
   const [dateFrom, setDateFrom] = useState(getTodayMoscowDate);
   const [dateTo, setDateTo] = useState(getTodayMoscowDate);
-  const [preview, setPreview] = useState<ClientsDepartmentReportPreviewResponse | null>(null);
+  const [preview, setPreview] = useState<HrReportPreviewResponse | null>(null);
   const [confirmImmediately, setConfirmImmediately] = useState(true);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -61,7 +216,7 @@ export function ClientsDepartmentReportModal({
   };
 
   const handleLoadPreview = async () => {
-    const dateError = validateWeeklyDateRange(dateFrom, dateTo, { disallowFutureWeeks: true });
+    const dateError = validateWeeklyDateRange(dateFrom, dateTo);
     if (dateError) {
       setError(dateError);
       return;
@@ -72,10 +227,10 @@ export function ClientsDepartmentReportModal({
     setPreview(null);
 
     try {
-      const response = await previewClientsDepartmentReport({ dateFrom, dateTo });
+      const response = await previewHrReport({ dateFrom, dateTo });
       setPreview(response);
     } catch (err) {
-      setError(formatReportApiError(err, 'Не удалось загрузить заявки на договор.'));
+      setError(formatReportApiError(err, 'Не удалось рассчитать показатели кадров.'));
     } finally {
       setLoadingPreview(false);
     }
@@ -88,7 +243,7 @@ export function ClientsDepartmentReportModal({
     setError(null);
 
     try {
-      const result = await generateClientsDepartmentReport({
+      const result = await generateHrReport({
         dateFrom: preview.dateFrom,
         dateTo: preview.dateTo,
         confirm: confirmImmediately,
@@ -126,20 +281,19 @@ export function ClientsDepartmentReportModal({
     ? (overwrittenCount > 0 ? 'Перезаписать отчёт' : 'Создать отчёт')
     : `Сформировать отчёты (${weeksCount})`;
 
-  const grandTotal = preview?.weeks.reduce((acc, w) => acc + w.total, 0) ?? 0;
-
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container placement="center" size="lg">
         <Modal.Dialog className="max-w-[95vw] xl:max-w-7xl">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Новый отчёт Абонотдела</Modal.Heading>
+            <Modal.Heading>Новый отчёт Кадров</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-muted text-sm">
-              Количество заявок на договор из don_snab за каждую ISO-неделю Пн–Вс (Europe/Moscow) с
-              разбивкой по филиалам (максимум
+              Расчёт по текущей базе пользователей (даты приёма и увольнения, без удалённых и
+              сторонних организаций) за каждую ISO-неделю Пн–Вс (Europe/Moscow) с разбивкой по
+              филиалам (максимум
               {' '}
               {MAX_REPORT_WEEKS}
               {' '}
@@ -148,9 +302,9 @@ export function ClientsDepartmentReportModal({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[180px_180px_auto] sm:items-end">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="clients-dept-report-date-from">Дата начала</Label>
+                <Label htmlFor="hr-report-date-from">Дата начала</Label>
                 <Input
-                  id="clients-dept-report-date-from"
+                  id="hr-report-date-from"
                   type="date"
                   variant="secondary"
                   value={dateFrom}
@@ -160,9 +314,9 @@ export function ClientsDepartmentReportModal({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="clients-dept-report-date-to">Дата окончания</Label>
+                <Label htmlFor="hr-report-date-to">Дата окончания</Label>
                 <Input
-                  id="clients-dept-report-date-to"
+                  id="hr-report-date-to"
                   type="date"
                   variant="secondary"
                   value={dateTo}
@@ -179,7 +333,7 @@ export function ClientsDepartmentReportModal({
                 onPress={() => void handleLoadPreview()}
               >
                 {loadingPreview ? <Spinner size="sm" color="current" /> : null}
-                Загрузить заявки
+                Рассчитать
               </Button>
             </div>
 
@@ -199,8 +353,8 @@ export function ClientsDepartmentReportModal({
 
             {loadingPreview ? (
               <div className="flex items-center justify-center gap-2 py-8">
-                <Spinner aria-label="Загрузка заявок на договор" color="accent" size="md" />
-                <span className="text-muted text-sm">Загрузка заявок на договор...</span>
+                <Spinner aria-label="Расчёт показателей кадров" color="accent" size="md" />
+                <span className="text-muted text-sm">Расчёт показателей кадров...</span>
               </div>
             ) : null}
 
@@ -251,91 +405,18 @@ export function ClientsDepartmentReportModal({
                   </Alert>
                 ) : null}
 
-                <div className="border-border bg-surface max-h-[55vh] overflow-auto rounded-xl border">
-                  <table className="w-full min-w-[960px] border-collapse text-sm">
-                    <thead className="bg-surface sticky top-0 z-10">
-                      <tr className="border-border border-b text-left">
-                        <th className="text-muted px-3 py-2.5 font-semibold whitespace-nowrap">
-                          Неделя
-                        </th>
-                        <th className="text-muted px-3 py-2.5 text-right font-semibold whitespace-nowrap">
-                          Всего
-                        </th>
-                        {preview.branches.map((branch) => (
-                          <th
-                            key={branch.metricKey}
-                            className="text-muted px-3 py-2.5 text-right font-semibold"
-                          >
-                            {branch.label}
-                          </th>
-                        ))}
-                        <th className="text-muted px-3 py-2.5 font-semibold whitespace-nowrap">
-                          Статус
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {preview.weeks.map((week) => (
-                        <tr
-                          key={week.period.startDate}
-                          className="border-border/70 hover:bg-default/15 border-b"
-                        >
-                          <td className="px-3 py-2.5 font-medium whitespace-nowrap">
-                            {week.period.humanLabel}
-                          </td>
-                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
-                            {formatCount(week.total)}
-                          </td>
-                          {preview.branches.map((branch) => (
-                            <td
-                              key={branch.metricKey}
-                              className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"
-                            >
-                              {formatCount(week.byBranch[branch.metricKey] ?? 0)}
-                            </td>
-                          ))}
-                          <td className="px-3 py-2.5 whitespace-nowrap">
-                            {week.existingReport ? (
-                              <Chip size="sm" color="warning" variant="soft">
-                                <Chip.Label>
-                                  Перезапись #{week.existingReport.id}
-                                </Chip.Label>
-                              </Chip>
-                            ) : (
-                              <Chip size="sm" color="accent" variant="soft">
-                                <Chip.Label>Новый</Chip.Label>
-                              </Chip>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    {weeksCount > 1 ? (
-                      <tfoot>
-                        <tr className="bg-default/20 border-border border-t font-semibold">
-                          <td className="px-3 py-2.5 whitespace-nowrap">Итого</td>
-                          <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
-                            {formatCount(grandTotal)}
-                          </td>
-                          {preview.branches.map((branch) => {
-                            const branchTotal = preview.weeks.reduce(
-                              (acc, w) => acc + (w.byBranch[branch.metricKey] ?? 0),
-                              0,
-                            );
-                            return (
-                              <td
-                                key={branch.metricKey}
-                                className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"
-                              >
-                                {formatCount(branchTotal)}
-                              </td>
-                            );
-                          })}
-                          <td className="px-3 py-2.5" />
-                        </tr>
-                      </tfoot>
-                    ) : null}
-                  </table>
+                <div className="flex max-h-[55vh] flex-col gap-4 overflow-auto pr-1">
+                  {SECTIONS.map((section) => (
+                    <HrSectionTable
+                      key={section.key}
+                      title={section.title}
+                      sectionKey={section.key}
+                      metricPrefix={section.metricPrefix}
+                      showFooterSum={section.showFooterSum}
+                      branches={preview.branches}
+                      weeks={preview.weeks}
+                    />
+                  ))}
                 </div>
 
                 <Checkbox

@@ -6,135 +6,26 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 
 import { toast } from '@/components/Toast';
-import type {
-  BuhReportPreviewAccount,
-  BuhReportPreviewSection,
-  MechanicsReportPreviewResponse,
-} from '@/types/features/analyticsReports';
+import type { MechanicsReportPreviewResponse } from '@/types/features/analyticsReports';
 
 import {
   formatReportApiError,
   generateMechanicsReport,
   previewMechanicsReport,
-} from './analyticsReportsApi';
+} from '../analyticsReportsApi';
+import { AccountBreakdownTable } from '../components/AccountBreakdownTable';
+import { ReportDiffValue } from '../components/ReportDiffValue';
 import {
+  formatReportAmount,
+  getExistingMetricValue,
   getTodayMoscowDate,
   MAX_REPORT_WEEKS,
+  parseAccountsInput,
   validateWeeklyDateRange,
-} from './reportModalUtils';
+} from '../utils/reportModalUtils';
 
 const DEFAULT_FUEL_ACCOUNTS_INPUT = '10.03.1, 10.3С.1';
 const DEFAULT_LUBRICANTS_ACCOUNTS_INPUT = '10.03.3, 10.3С.3';
-
-const amountFormatter = new Intl.NumberFormat('ru-RU', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-function formatAmount(value: number): string {
-  return amountFormatter.format(value).replace(/[\u00A0\u202F]/g, ' ');
-}
-
-function parseAccountsInput(raw: string): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-
-  for (const part of raw.split(/[\s,;]+/)) {
-    const code = part.trim();
-    if (!code || seen.has(code)) continue;
-    seen.add(code);
-    result.push(code);
-  }
-
-  return result;
-}
-
-interface SectionBreakdownTableProps {
-  title: string;
-  accounts: BuhReportPreviewAccount[];
-  section: BuhReportPreviewSection;
-}
-
-function SectionBreakdownTable({ title, accounts, section }: SectionBreakdownTableProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="text-foreground text-xs font-semibold">{title}</div>
-      <div className="border-border bg-surface overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[400px] border-collapse text-xs">
-          <thead>
-            <tr className="border-border border-b text-left">
-              <th className="text-muted px-3 py-2 font-semibold">Филиал</th>
-              {accounts.map((account) => (
-                <th
-                  key={account.code}
-                  className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap"
-                  title={account.name || undefined}
-                >
-                  {account.code}
-                </th>
-              ))}
-              <th className="text-muted px-3 py-2 text-right font-semibold whitespace-nowrap">
-                Итого
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {section.rows.map((row) => (
-              <tr key={row.metricKey} className="border-border/60 border-b">
-                <td className="px-3 py-1.5 font-medium">{row.label}</td>
-                {accounts.map((account) => {
-                  const amount = row.byAccount[account.code] ?? 0;
-                  return (
-                    <td
-                      key={account.code}
-                      className={`px-3 py-1.5 text-right tabular-nums whitespace-nowrap ${
-                        amount < 0 ? 'text-danger font-medium' : ''
-                      }`}
-                    >
-                      {formatAmount(amount)}
-                    </td>
-                  );
-                })}
-                <td
-                  className={`px-3 py-1.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                    row.total < 0 ? 'text-danger' : ''
-                  }`}
-                >
-                  {formatAmount(row.total)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="bg-default/20 border-border border-t font-semibold">
-              <td className="px-3 py-2">Итого</td>
-              {accounts.map((account) => {
-                const total = section.accountTotals[account.code] ?? 0;
-                return (
-                  <td
-                    key={account.code}
-                    className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${
-                      total < 0 ? 'text-danger' : ''
-                    }`}
-                  >
-                    {formatAmount(total)}
-                  </td>
-                );
-              })}
-              <td
-                className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${
-                  section.grandTotal < 0 ? 'text-danger' : ''
-                }`}
-              >
-                {formatAmount(section.grandTotal)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 interface MechanicsReportModalProps {
   isOpen: boolean;
@@ -472,19 +363,21 @@ export function MechanicsReportModal({ isOpen, onOpenChange, onGenerated }: Mech
                               <td className="px-3 py-2.5 font-medium whitespace-nowrap">
                                 {week.period.humanLabel}
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.fuel.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.fuel.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.fuel.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'mechanic_fuel_cost')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${
-                                  week.lubricants.grandTotal < 0 ? 'text-danger' : ''
-                                }`}
-                              >
-                                {formatAmount(week.lubricants.grandTotal)}
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                                <ReportDiffValue
+                                  value={week.lubricants.grandTotal}
+                                  previousValue={getExistingMetricValue(week.existingReport, 'mechanic_lubricants_cost')}
+                                  format={formatReportAmount}
+                                  highlightNegative
+                                />
                               </td>
                               <td className="px-3 py-2.5 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
@@ -526,15 +419,19 @@ export function MechanicsReportModal({ isOpen, onOpenChange, onGenerated }: Mech
                                   ) : null}
 
                                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Поступление топлива на склад (turnover_dt, Пн–Вс)"
+                                      rootMetricKey="mechanic_fuel_cost"
                                       accounts={preview.fuelAccounts}
                                       section={week.fuel}
+                                      existingReport={week.existingReport}
                                     />
-                                    <SectionBreakdownTable
+                                    <AccountBreakdownTable
                                       title="Расходы на ГСМ (turnover_kt, Пн–Вс)"
+                                      rootMetricKey="mechanic_lubricants_cost"
                                       accounts={preview.lubricantsAccounts}
                                       section={week.lubricants}
+                                      existingReport={week.existingReport}
                                     />
                                   </div>
                                 </td>
