@@ -1,0 +1,332 @@
+import type { BiomeId, BiomeSpec, WorldRuleId, WorldRuleSpec } from './types';
+
+export const BIOMES: readonly BiomeSpec[] = [
+  {
+    id: 'emerald_cliffs',
+    actNumber: 1,
+    name: 'Изумрудные Утёсы',
+    skyTopColor: '#2563a6',
+    skyMidColor: '#5da2d5',
+    skyBottomColor: '#cde6f5',
+    farMountainColor: '#6d94b3',
+    nearMountainColor: '#43697a',
+    terrainSurfaceColor: '#4fa64d',
+    terrainSoilColor: '#7c5636',
+    terrainRockColor: '#4e4842',
+    terrainContourColor: '#161b14',
+    waterTopColor: '#2c93c9',
+    waterDeepColor: '#11416b',
+    isLavaWater: false,
+    ambientParticleColor: '#eef8c8',
+    torchGlowColor: '#ffb347',
+    windRange: [-25, 25],
+  },
+  {
+    id: 'iron_mines',
+    actNumber: 2,
+    name: 'Железные Копи',
+    skyTopColor: '#2c1e26',
+    skyMidColor: '#6b3f35',
+    skyBottomColor: '#c97e53',
+    farMountainColor: '#5d3a37',
+    nearMountainColor: '#3f2728',
+    terrainSurfaceColor: '#a85b37',
+    terrainSoilColor: '#683b2c',
+    terrainRockColor: '#3a3438',
+    terrainContourColor: '#140e0e',
+    waterTopColor: '#48606b',
+    waterDeepColor: '#1c262d',
+    isLavaWater: false,
+    ambientParticleColor: '#ffae62',
+    torchGlowColor: '#ff7b29',
+    windRange: [-30, 30],
+  },
+  {
+    id: 'clockwork_valley',
+    actNumber: 3,
+    name: 'Заводная Долина',
+    skyTopColor: '#3b4f6b',
+    skyMidColor: '#8d7a64',
+    skyBottomColor: '#e7c98f',
+    farMountainColor: '#7b6d62',
+    nearMountainColor: '#524943',
+    terrainSurfaceColor: '#8c9648',
+    terrainSoilColor: '#8c5e3c',
+    terrainRockColor: '#4e4742',
+    terrainContourColor: '#1a1510',
+    waterTopColor: '#348e91',
+    waterDeepColor: '#15444c',
+    isLavaWater: false,
+    ambientParticleColor: '#ffe08a',
+    torchGlowColor: '#ffbe3d',
+    windRange: [-35, 35],
+  },
+  {
+    id: 'alchemist_marsh',
+    actNumber: 4,
+    name: 'Болота Алхимиков',
+    skyTopColor: '#1a2d33',
+    skyMidColor: '#375852',
+    skyBottomColor: '#8eb386',
+    farMountainColor: '#3c554c',
+    nearMountainColor: '#263a35',
+    terrainSurfaceColor: '#6d9b41',
+    terrainSoilColor: '#534532',
+    terrainRockColor: '#323836',
+    terrainContourColor: '#0e1712',
+    waterTopColor: '#4db876',
+    waterDeepColor: '#184a36',
+    isLavaWater: false,
+    ambientParticleColor: '#bdfc7e',
+    torchGlowColor: '#b7f542',
+    windRange: [-28, 28],
+  },
+  {
+    id: 'cloud_spires',
+    actNumber: 5,
+    name: 'Облачные Шпили',
+    skyTopColor: '#1d4ed8',
+    skyMidColor: '#60a5fa',
+    skyBottomColor: '#eff6ff',
+    farMountainColor: '#93b4d8',
+    nearMountainColor: '#6483a8',
+    terrainSurfaceColor: '#7eb67d',
+    terrainSoilColor: '#a68c6e',
+    terrainRockColor: '#69727e',
+    terrainContourColor: '#192230',
+    waterTopColor: '#6ec5f0',
+    waterDeepColor: '#286090',
+    isLavaWater: false,
+    ambientParticleColor: '#ffffff',
+    torchGlowColor: '#ffd452',
+    windRange: [-50, 50],
+  },
+  {
+    id: 'frost_fjord',
+    actNumber: 6,
+    name: 'Ледяной Фьорд',
+    skyTopColor: '#162742',
+    skyMidColor: '#3c6b8e',
+    skyBottomColor: '#b8e0f2',
+    farMountainColor: '#6b94b2',
+    nearMountainColor: '#3e5e7a',
+    terrainSurfaceColor: '#dceff8',
+    terrainSoilColor: '#6a8299',
+    terrainRockColor: '#3a495c',
+    terrainContourColor: '#0e1726',
+    waterTopColor: '#4aa8cf',
+    waterDeepColor: '#143c5e',
+    isLavaWater: false,
+    ambientParticleColor: '#f0f9ff',
+    torchGlowColor: '#ffaa44',
+    windRange: [-45, 45],
+  },
+  {
+    id: 'storm_ridge',
+    actNumber: 7,
+    name: 'Грозовой Хребет',
+    skyTopColor: '#13162b',
+    skyMidColor: '#2f3959',
+    skyBottomColor: '#6d7a99',
+    farMountainColor: '#3c4561',
+    nearMountainColor: '#252c40',
+    terrainSurfaceColor: '#587058',
+    terrainSoilColor: '#4e443d',
+    terrainRockColor: '#2d313d',
+    terrainContourColor: '#0b0d14',
+    waterTopColor: '#3d7994',
+    waterDeepColor: '#152d40',
+    isLavaWater: false,
+    ambientParticleColor: '#c7d8ff',
+    torchGlowColor: '#ffc247',
+    windRange: [-65, 65],
+  },
+  {
+    id: 'mirror_ruins',
+    actNumber: 8,
+    name: 'Руины Зеркал',
+    skyTopColor: '#261844',
+    skyMidColor: '#6a478f',
+    skyBottomColor: '#e2b6d5',
+    farMountainColor: '#685082',
+    nearMountainColor: '#433159',
+    terrainSurfaceColor: '#bfa8c9',
+    terrainSoilColor: '#7a5f75',
+    terrainRockColor: '#3c314a',
+    terrainContourColor: '#140d1f',
+    waterTopColor: '#56b5d6',
+    waterDeepColor: '#224773',
+    isLavaWater: false,
+    ambientParticleColor: '#f5d0fe',
+    torchGlowColor: '#e879f9',
+    windRange: [-40, 40],
+  },
+  {
+    id: 'obsidian_crater',
+    actNumber: 9,
+    name: 'Обсидиановый Кратер',
+    skyTopColor: '#1c0c10',
+    skyMidColor: '#591c18',
+    skyBottomColor: '#c2491d',
+    farMountainColor: '#471e1b',
+    nearMountainColor: '#2b1314',
+    terrainSurfaceColor: '#61423c',
+    terrainSoilColor: '#3e2726',
+    terrainRockColor: '#21191d',
+    terrainContourColor: '#0a0608',
+    waterTopColor: '#ff771c',
+    waterDeepColor: '#9e190b',
+    isLavaWater: true,
+    ambientParticleColor: '#ff9233',
+    torchGlowColor: '#ff5a1f',
+    windRange: [-55, 55],
+  },
+  {
+    id: 'eternal_citadel',
+    actNumber: 10,
+    name: 'Вечная Цитадель',
+    skyTopColor: '#151936',
+    skyMidColor: '#4a3560',
+    skyBottomColor: '#e3a65b',
+    farMountainColor: '#524263',
+    nearMountainColor: '#322942',
+    terrainSurfaceColor: '#c9a66b',
+    terrainSoilColor: '#785a46',
+    terrainRockColor: '#3c3845',
+    terrainContourColor: '#110f18',
+    waterTopColor: '#347ab8',
+    waterDeepColor: '#132d54',
+    isLavaWater: false,
+    ambientParticleColor: '#fde68a',
+    torchGlowColor: '#ffd166',
+    windRange: [-60, 60],
+  },
+];
+
+export const BIOME_BY_ID: Record<BiomeId, BiomeSpec> = BIOMES.reduce(
+  (biomeMap, biomeSpec) => {
+    biomeMap[biomeSpec.id] = biomeSpec;
+    return biomeMap;
+  },
+  {} as Record<BiomeId, BiomeSpec>,
+);
+
+export const ALL_BIOME_IDS: readonly BiomeId[] = BIOMES.map((biomeSpec) => biomeSpec.id);
+
+export function getBiomeSpec(id: BiomeId): BiomeSpec {
+  return BIOME_BY_ID[id];
+}
+
+export function getBiomeForAct(actNumber: number): BiomeSpec {
+  const clampedIndex = Math.max(0, Math.min(BIOMES.length - 1, Math.floor(actNumber) - 1));
+  return BIOMES[clampedIndex];
+}
+
+export const WORLD_RULES: readonly WorldRuleSpec[] = [
+  {
+    id: 'variable_wind',
+    name: 'Переменный ветер',
+    description: 'Сила и направление ветра меняются перед каждым новым раундом.',
+    unlockLevel: 2,
+    badgeColor: '#38bdf8',
+  },
+  {
+    id: 'twin_tower_citadel',
+    name: 'Двойная цитадель',
+    description: 'Крепость возведена в две соединённые башни с усиленным верхним ярусом.',
+    unlockLevel: 10,
+    badgeColor: '#94a3b8',
+  },
+  {
+    id: 'acid_rain',
+    name: 'Кислотный дождь',
+    description: 'Едкие осадки каждый раунд разъедают верхний слой открытых укреплений.',
+    unlockLevel: 36,
+    badgeColor: '#84cc16',
+  },
+  {
+    id: 'fog_of_war',
+    name: 'Туман войны',
+    description: 'Вражеская крепость скрыта туманом до разведки дозорной башней или попаданий.',
+    unlockLevel: 40,
+    badgeColor: '#64748b',
+  },
+  {
+    id: 'storm_gusts',
+    name: 'Штормовые порывы',
+    description: 'Шквалистый ветер резко усиливается и заметно сносит лёгкие снаряды.',
+    unlockLevel: 47,
+    badgeColor: '#6366f1',
+  },
+  {
+    id: 'frost_brittleness',
+    name: 'Ледяная хрупкость',
+    description: 'Мороз делает каменные и деревянные блоки уязвимыми к ударному урону.',
+    unlockLevel: 52,
+    badgeColor: '#22d3ee',
+  },
+  {
+    id: 'night_siege',
+    name: 'Ночная осада',
+    description: 'Поле боя погружено во тьму; цели подсвечиваются факелами и вспышками выстрелов.',
+    unlockLevel: 60,
+    badgeColor: '#4338ca',
+  },
+  {
+    id: 'earthquakes',
+    name: 'Землетрясения',
+    description: 'Подземные толчки периодически ослабляют опоры и обрушивают повреждённые своды.',
+    unlockLevel: 79,
+    badgeColor: '#b45309',
+  },
+  {
+    id: 'royal_evacuation',
+    name: 'Эвакуация короля',
+    description: 'При серьёзном ранении король отступает в запасное укрытие крепости.',
+    unlockLevel: 80,
+    badgeColor: '#eab308',
+  },
+  {
+    id: 'lava_moat',
+    name: 'Лавовый ров',
+    description: 'Низина залита кипящей лавой, мгновенно сжигающей всё упавшее вниз.',
+    unlockLevel: 82,
+    badgeColor: '#f97316',
+  },
+  {
+    id: 'rising_tide',
+    name: 'Наступающий прилив',
+    description: 'Уровень воды поднимается с каждым раундом, затапливая нижние ярусы.',
+    unlockLevel: 85,
+    badgeColor: '#0284c7',
+  },
+  {
+    id: 'meteor_shower',
+    name: 'Метеоритный дождь',
+    description: 'С неба периодически обрушиваются огненные метеоры, круша рельеф и стены.',
+    unlockLevel: 98,
+    badgeColor: '#ef4444',
+  },
+];
+
+export const WORLD_RULE_BY_ID: Record<WorldRuleId, WorldRuleSpec> = WORLD_RULES.reduce(
+  (worldRuleMap, worldRuleSpec) => {
+    worldRuleMap[worldRuleSpec.id] = worldRuleSpec;
+    return worldRuleMap;
+  },
+  {} as Record<WorldRuleId, WorldRuleSpec>,
+);
+
+export const ALL_WORLD_RULE_IDS: readonly WorldRuleId[] = WORLD_RULES.map(
+  (worldRuleSpec) => worldRuleSpec.id,
+);
+
+export function getWorldRuleSpec(id: WorldRuleId): WorldRuleSpec {
+  return WORLD_RULE_BY_ID[id];
+}
+
+export function getUnlockedWorldRulesForLevel(level: number): WorldRuleId[] {
+  return WORLD_RULES
+    .filter((worldRuleSpec) => worldRuleSpec.unlockLevel <= level)
+    .map((worldRuleSpec) => worldRuleSpec.id);
+}

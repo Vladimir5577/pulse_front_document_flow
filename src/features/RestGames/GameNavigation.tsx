@@ -10,6 +10,7 @@ const games = [
   { href: '/rest/backgammon', title: 'Длинные нарды' },
   { href: '/rest/block-blast', title: 'Block Blast' },
   { href: '/rest/singularity', title: 'Сингулярность' },
+  { href: '/rest/bastion', title: 'ГУП ДНР Бастион' },
 ];
 
 export function GameNavigation() {
