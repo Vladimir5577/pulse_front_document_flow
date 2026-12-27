@@ -20,11 +20,21 @@ export function GameWindowShell({ children }: GameWindowShellProps) {
     const syncFullscreen = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
+    syncFullscreen();
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
       document.removeEventListener('fullscreenchange', syncFullscreen);
+      if (document.fullscreenElement === document.documentElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
     };
   }, []);
+
+  const exitFullscreenIfActive = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+  };
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
@@ -37,7 +47,7 @@ export function GameWindowShell({ children }: GameWindowShellProps) {
   return (
     <div className={styles.shell}>
       <header className={styles.topBar}>
-        <Link href="/rest" className={styles.backLink}>
+        <Link href="/rest" className={styles.backLink} onClick={exitFullscreenIfActive}>
           ← В каталог
         </Link>
 

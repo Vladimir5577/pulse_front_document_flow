@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameSettings } from './types';
 import styles from './KeepOnMiningGame.module.css';
 
@@ -18,6 +18,18 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   return (
     <div

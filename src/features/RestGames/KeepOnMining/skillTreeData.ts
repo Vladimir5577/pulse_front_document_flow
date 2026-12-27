@@ -1276,7 +1276,7 @@ export const SKILL_TREE_NODES: readonly SkillNodeDefinition[] = [
     icon: 'gold_chunks',
     effects: [{ stat: 'materialsFromChunkRocks', op: 'add', value: 1.0 }, { stat: 'materialsFromFullRocks', op: 'add', value: 1.0 }],
     ruTitle: 'Богатая жила',
-    ruDesc: '+1 руды с вкраплений и +2 с полных камней',
+    ruDesc: '+1 руды с вкраплений и +1 с полных камней',
   },
   {
     id: 'moreMeterialsFromRock_2',
@@ -1291,7 +1291,7 @@ export const SKILL_TREE_NODES: readonly SkillNodeDefinition[] = [
     icon: 'gold_chunks',
     effects: [{ stat: 'materialsFromChunkRocks', op: 'add', value: 1.0 }, { stat: 'materialsFromFullRocks', op: 'add', value: 1.0 }],
     ruTitle: 'Богатая жила',
-    ruDesc: '+1 руды с вкраплений и +2 с полных камней',
+    ruDesc: '+1 руды с вкраплений и +1 с полных камней',
   },
   {
     id: 'moreMeterialsFromRock_3',
@@ -1306,7 +1306,7 @@ export const SKILL_TREE_NODES: readonly SkillNodeDefinition[] = [
     icon: 'gold_chunks',
     effects: [{ stat: 'materialsFromChunkRocks', op: 'add', value: 1.0 }, { stat: 'materialsFromFullRocks', op: 'add', value: 1.0 }],
     ruTitle: 'Богатая жила',
-    ruDesc: '+1 руды с вкраплений и +2 с полных камней',
+    ruDesc: '+1 руды с вкраплений и +1 с полных камней',
   },
   {
     id: 'moreMeterialsFromRock_4',

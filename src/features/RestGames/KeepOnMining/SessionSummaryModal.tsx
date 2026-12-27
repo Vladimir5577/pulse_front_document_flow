@@ -114,7 +114,7 @@ export function SessionSummaryModal({
 
         <div className={styles.menuStatsStrip}>
           <span className={styles.menuStatPill}>
-            Опыт: +{summary.xpGathered.toFixed(2)} XP
+            Опыт: +{formatGameNumber(Math.round(summary.xpGathered * 100))} XP
           </span>
           {summary.levelsGained > 0 && (
             <span className={styles.menuStatPill} style={{ borderColor: '#4ade80', color: '#86efac' }}>

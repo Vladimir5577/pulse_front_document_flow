@@ -41,6 +41,18 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
     }
   }, [dispatch, isAuthenticated, tab]);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
   const unlockedSet = new Set(save.unlockedAchievements);
 
   return (

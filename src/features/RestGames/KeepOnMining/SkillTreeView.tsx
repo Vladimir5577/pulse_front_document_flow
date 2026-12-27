@@ -25,6 +25,11 @@ interface SkillTreeViewProps {
 const GRID_SCALE = 0.88;
 const MIN_ZOOM = 0.36;
 const MAX_ZOOM = 1.5;
+const SVG_MIN_X = -1700;
+const SVG_MIN_Y = -1300;
+const SVG_WIDTH = 4100;
+const SVG_HEIGHT = 2500;
+const DRAG_THRESHOLD_PX = 6;
 
 const NODE_BY_ID: Record<string, SkillNodeDefinition> = Object.fromEntries(
   SKILL_TREE_NODES.map((node) => [node.id, node]),
@@ -47,6 +52,8 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   const [selectedId, setSelectedId] = useState<string>('spawnMoreRocks_1');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const affordableCycleRef = useRef(0);
+  const suppressNextClickRef = useRef(false);
+  const lastPointerTypeRef = useRef<string>('mouse');
   const dragStateRef = useRef<{
     active: boolean;
     moved: boolean;
@@ -209,13 +216,15 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   }, [save, unlockedMap, visibleIdSet, visibleNodes]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
+    lastPointerTypeRef.current = event.pointerType;
+    if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
     }
     const target = event.target as HTMLElement;
-    if (target.closest('[data-tree-ui="true"]')) {
+    if (target.closest('[data-tree-overlay="true"]')) {
       return;
     }
+    suppressNextClickRef.current = false;
     dragStateRef.current = {
       active: true,
       moved: false,
@@ -225,8 +234,6 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
       originPanX: panRef.current.x,
       originPanY: panRef.current.y,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setIsDragging(true);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -236,8 +243,14 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     }
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) {
+        return;
+      }
       drag.moved = true;
+      suppressNextClickRef.current = true;
+      setIsDragging(true);
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
     updateCamera({
       x: drag.originPanX + dx,
@@ -251,9 +264,19 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
       return;
     }
     drag.active = false;
-    setIsDragging(false);
+    if (drag.moved) {
+      setIsDragging(false);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      event.stopPropagation();
+      event.preventDefault();
     }
   };
 
@@ -310,15 +333,24 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onClickCapture={handleClickCapture}
     >
-      <div className={styles.skillToolbar} data-tree-ui="true">
+      <div className={styles.skillToolbar} data-tree-overlay="true">
         <div className={styles.skillToolbarPill}>
           Улучшения: {stats.totalFiniteSkillPurchases} / {TOTAL_FINITE_SKILL_PURCHASES}
         </div>
         {stats.allFiniteSkillsPurchased && (
-          <div className={styles.skillToolbarPill} style={{ borderColor: 'rgba(192, 132, 252, 0.7)', color: '#e9d5ff' }}>
-            Бесконечные улучшения открыты!
-          </div>
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            style={{ borderColor: 'rgba(192, 132, 252, 0.7)', color: '#e9d5ff' }}
+            onClick={() => {
+              setSelectedId('endlessCobalt');
+              centerOnWorldPoint(0, -1040 * GRID_SCALE, Math.max(zoom, 0.78));
+            }}
+          >
+            Бесконечные улучшения →
+          </button>
         )}
         {affordableNodes.length > 0 && (
           <button type="button" className={styles.secondaryBtn} onClick={jumpToAffordable}>
@@ -327,14 +359,14 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         )}
       </div>
 
-      <div className={styles.skillZoomControls} data-tree-ui="true">
-        <button type="button" className={styles.secondaryBtn} onClick={() => adjustZoom(-0.15)}>
+      <div className={styles.skillZoomControls} data-tree-overlay="true">
+        <button type="button" className={styles.secondaryBtn} onClick={() => adjustZoom(-0.15)} aria-label="Отдалить">
           −
         </button>
         <button type="button" className={styles.secondaryBtn} onClick={() => centerOnWorldPoint(0, 0, 0.86)}>
           Центр
         </button>
-        <button type="button" className={styles.secondaryBtn} onClick={() => adjustZoom(0.15)}>
+        <button type="button" className={styles.secondaryBtn} onClick={() => adjustZoom(0.15)} aria-label="Приблизить">
           +
         </button>
       </div>
@@ -343,7 +375,13 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         className={styles.skillTreeLayer}
         style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
       >
-        <svg className={styles.skillTreeEdgesSvg} width="1" height="1">
+        <svg
+          className={styles.skillTreeEdgesSvg}
+          width={SVG_WIDTH}
+          height={SVG_HEIGHT}
+          viewBox={`${SVG_MIN_X} ${SVG_MIN_Y} ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          style={{ left: `${SVG_MIN_X}px`, top: `${SVG_MIN_Y}px` }}
+        >
           {edges.map((edge) => (
             <line
               key={edge.key}
@@ -379,7 +417,6 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
             <button
               key={node.id}
               type="button"
-              data-tree-ui="true"
               className={[
                 styles.skillNodeBtn,
                 isSelected ? styles.skillNodeSelected : '',
@@ -403,7 +440,11 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
               onMouseLeave={() => setHoveredId(null)}
               onClick={(event) => {
                 event.stopPropagation();
+                const wasSelected = selectedId === node.id;
                 setSelectedId(node.id);
+                if (lastPointerTypeRef.current === 'touch' && !wasSelected) {
+                  return;
+                }
                 if (unlocked && !maxed && affordable) {
                   onBuySkill(node.id, event.shiftKey);
                 } else if (unlocked && !maxed) {
@@ -421,7 +462,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         })}
       </div>
 
-      <aside className={styles.skillInspector} data-tree-ui="true" aria-label="Сведения об улучшении">
+      <aside className={styles.skillInspector} data-tree-overlay="true" aria-label="Сведения об улучшении">
         <div className={styles.skillInspectorHeader}>
           <div className={styles.skillInspectorIconWrap}>
             <GameSprite spriteKey={inspectedNode.icon} size={36} alt={inspectedNode.ruTitle} />

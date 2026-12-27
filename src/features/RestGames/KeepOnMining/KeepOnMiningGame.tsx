@@ -127,6 +127,7 @@ export function KeepOnMiningGame() {
   const [save, setSave] = useState<GameSaveData>(() => createDefaultSave());
   const [isHydrated, setIsHydrated] = useState(false);
   const [screen, setScreen] = useState<GameScreenMode>('menu');
+  const [sessionRunId, setSessionRunId] = useState(0);
   const [hubTab, setHubTab] = useState<HubTabId>('skillTree');
   const [sessionSummary, setSessionSummary] = useState<SessionSummary | null>(null);
   const [hudSnapshot, setHudSnapshot] = useState<SessionHudSnapshot | null>(null);
@@ -143,9 +144,12 @@ export function KeepOnMiningGame() {
   } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const oreChipIconRefs = useRef<Partial<Record<OreKind, HTMLSpanElement | null>>>({});
   const audioRef = useRef<KeepOnMiningAudio | null>(null);
   const simRef = useRef<MiningSessionSimulation | null>(null);
   const saveRef = useRef<GameSaveData>(save);
+  const isHydratedRef = useRef(false);
+  const forgeTimeoutRef = useRef<number | null>(null);
   const mineElapsedRef = useRef(0);
   const mineSpeedMultRef = useRef(1);
   const activeSignBuffRef = useRef<ActiveSignBuff | null>(null);
@@ -165,6 +169,7 @@ export function KeepOnMiningGame() {
     saveRef.current = loaded;
     mineElapsedRef.current = loaded.mine.elapsed;
     setMineElapsedDisplay(loaded.mine.elapsed);
+    isHydratedRef.current = true;
     setIsHydrated(true);
 
     const audio = new KeepOnMiningAudio();
@@ -175,6 +180,15 @@ export function KeepOnMiningGame() {
     void sharedSpriteCache.preload(CORE_PRELOAD_SPRITES);
 
     return () => {
+      if (forgeTimeoutRef.current !== null) {
+        window.clearTimeout(forgeTimeoutRef.current);
+        forgeTimeoutRef.current = null;
+      }
+      if (isHydratedRef.current && saveRef.current.mine.unlocked) {
+        const snapshot = cloneSave(saveRef.current);
+        snapshot.mine.elapsed = mineElapsedRef.current;
+        persistKeepOnMiningSave(snapshot);
+      }
       audio.dispose();
       audioRef.current = null;
     };
@@ -183,6 +197,9 @@ export function KeepOnMiningGame() {
   const stats = useMemo(() => computeDerivedStats(save), [save]);
 
   const commitSave = useCallback((nextSave: GameSaveData) => {
+    if (nextSave.mine.unlocked) {
+      nextSave.mine.elapsed = mineElapsedRef.current;
+    }
     const nextStats = computeDerivedStats(nextSave);
     const prevUnlocked = new Set(nextSave.unlockedAchievements);
     const evaluated = evaluateAchievements(nextSave, nextStats);
@@ -257,7 +274,12 @@ export function KeepOnMiningGame() {
     if (!isHydrated) {
       return;
     }
+    let lastTickAt = performance.now();
     const timer = window.setInterval(() => {
+      const now = performance.now();
+      const elapsedSec = Math.min(1.5, Math.max(0.01, (now - lastTickAt) / 1000));
+      lastTickAt = now;
+
       const current = saveRef.current;
       if (hasTalent(current, 'itsASign')) {
         const buff = activeSignBuffRef.current;
@@ -286,9 +308,9 @@ export function KeepOnMiningGame() {
       }
       cycleTime = Math.max(0.25, cycleTime / mineSpeedMultRef.current);
 
-      mineElapsedRef.current += 0.1;
+      mineElapsedRef.current += elapsedSec;
       if (mineElapsedRef.current >= cycleTime) {
-        mineElapsedRef.current = Math.max(0, mineElapsedRef.current - cycleTime);
+        mineElapsedRef.current = Math.max(0, mineElapsedRef.current % cycleTime);
         const chances = computeMineChances(curStats);
         const ore = rollWeightedMineOre(chances);
         const signExtra =
@@ -358,16 +380,58 @@ export function KeepOnMiningGame() {
       simRef.current = sim;
       setSessionSummary(null);
       setHudSnapshot(sim.getHudSnapshot());
+      setSessionRunId((prev) => prev + 1);
       setScreen(isBigRockMode ? 'bigRock' : 'mining');
     },
     [unlockAudio],
   );
 
-  useEffect(() => {
+  const syncOreHudTargets = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || (screen !== 'menu' && screen !== 'mining' && screen !== 'bigRock')) {
+    const sim = simRef.current;
+    if (!canvas || !sim || sim.isBigRockMode) {
       return;
     }
+    const canvasRect = canvas.getBoundingClientRect();
+    if (canvasRect.width <= 0 || canvasRect.height <= 0) {
+      return;
+    }
+    const dpr = canvas.width / Math.max(1, canvasRect.width);
+    const scale = Math.min(canvas.width / WORLD_WIDTH, canvas.height / WORLD_HEIGHT);
+    if (scale <= 0) {
+      return;
+    }
+    const offsetX = (canvas.width - WORLD_WIDTH * scale) / 2;
+    const offsetY = (canvas.height - WORLD_HEIGHT * scale) / 2;
+    const nextTargets: Partial<Record<OreKind, { tx: number; ty: number }>> = {};
+
+    for (const ore of sim.stats.unlockedOres) {
+      const iconEl = oreChipIconRefs.current[ore];
+      if (!iconEl) {
+        continue;
+      }
+      const iconRect = iconEl.getBoundingClientRect();
+      if (iconRect.width <= 0 || iconRect.height <= 0) {
+        continue;
+      }
+      const px = (iconRect.left + iconRect.width * 0.5 - canvasRect.left) * dpr;
+      const py = (iconRect.top + iconRect.height * 0.5 - canvasRect.top) * dpr;
+      nextTargets[ore] = {
+        tx: (px - offsetX) / scale,
+        ty: (py - offsetY) / scale,
+      };
+    }
+
+    sim.setOreHudTargets(nextTargets);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (sessionRunId < 0 || !canvas || (screen !== 'menu' && screen !== 'mining' && screen !== 'bigRock')) {
+      return;
+    }
+
+    let currentDpr = 1;
 
     const resizeCanvas = () => {
       const parent = canvas.parentElement;
@@ -375,16 +439,24 @@ export function KeepOnMiningGame() {
         return;
       }
       const rect = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const nextW = Math.max(1, Math.round(rect.width * dpr));
-      const nextH = Math.max(1, Math.round(rect.height * dpr));
+      currentDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.max(1, Math.round(rect.width * currentDpr));
+      const nextH = Math.max(1, Math.round(rect.height * currentDpr));
       if (canvas.width !== nextW || canvas.height !== nextH) {
         canvas.width = nextW;
         canvas.height = nextH;
       }
+      syncOreHudTargets();
+      if (screen !== 'menu' && simRef.current && simRef.current.phase === 'finished') {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          renderMiningWorld(ctx, canvas.width, canvas.height, simRef.current);
+        }
+      }
     };
 
     resizeCanvas();
+    const initialTargetsRaf = requestAnimationFrame(syncOreHudTargets);
     const observer = new ResizeObserver(resizeCanvas);
     if (canvas.parentElement) {
       observer.observe(canvas.parentElement);
@@ -393,6 +465,7 @@ export function KeepOnMiningGame() {
     let rafId = 0;
     let lastTime = performance.now();
     let hudSyncClock = 0;
+    let targetSyncClock = 0;
     let handledSim: MiningSessionSimulation | null = null;
 
     const frame = (now: number) => {
@@ -402,20 +475,29 @@ export function KeepOnMiningGame() {
 
       if (ctx) {
         if (screen === 'menu') {
-          renderMenuBackgroundPreview(ctx, canvas.width, canvas.height, now / 1000);
+          renderMenuBackgroundPreview(ctx, canvas.width, canvas.height, now / 1000, currentDpr);
         } else if (simRef.current) {
           const sim = simRef.current;
-          sim.step(dt);
-          renderMiningWorld(ctx, canvas.width, canvas.height, sim);
+          if (sim.phase !== 'finished') {
+            targetSyncClock += dt;
+            if (targetSyncClock >= 0.25) {
+              targetSyncClock = 0;
+              syncOreHudTargets();
+            }
+            sim.step(dt);
+            renderMiningWorld(ctx, canvas.width, canvas.height, sim);
 
-          hudSyncClock += dt;
-          if (hudSyncClock >= 0.06 || sim.phase === 'finished') {
-            hudSyncClock = 0;
-            setHudSnapshot(sim.getHudSnapshot());
+            hudSyncClock += dt;
+            if (hudSyncClock >= 0.06) {
+              hudSyncClock = 0;
+              setHudSnapshot(sim.getHudSnapshot());
+            }
           }
 
           if (sim.phase === 'finished' && handledSim !== sim) {
             handledSim = sim;
+            renderMiningWorld(ctx, canvas.width, canvas.height, sim);
+            setHudSnapshot(sim.getHudSnapshot());
             const finalizedSave = cloneSave(sim.save);
             commitSave(finalizedSave);
             if (isAuthenticated && finalizedSave.stats.totalRocksMined > 0) {
@@ -439,16 +521,19 @@ export function KeepOnMiningGame() {
         }
       }
 
-      rafId = requestAnimationFrame(frame);
+      if (screen === 'menu' || (simRef.current && simRef.current.phase !== 'finished')) {
+        rafId = requestAnimationFrame(frame);
+      }
     };
 
     rafId = requestAnimationFrame(frame);
 
     return () => {
+      cancelAnimationFrame(initialTargetsRaf);
       cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [commitSave, dispatch, isAuthenticated, screen]);
+  }, [commitSave, dispatch, isAuthenticated, screen, sessionRunId, syncOreHudTargets]);
 
   const updateCanvasPointer = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -659,7 +744,11 @@ export function KeepOnMiningGame() {
     nextSave.equippedPickaxeId = 14;
     nextSave.isEndingCompleted = true;
     audioRef.current?.play('merge', { minGapMs: 80 });
-    window.setTimeout(() => {
+    if (forgeTimeoutRef.current !== null) {
+      window.clearTimeout(forgeTimeoutRef.current);
+    }
+    forgeTimeoutRef.current = window.setTimeout(() => {
+      forgeTimeoutRef.current = null;
       audioRef.current?.play('craftingDone', { minGapMs: 80 });
     }, 260);
     commitSave(nextSave);
@@ -859,7 +948,14 @@ export function KeepOnMiningGame() {
                         className={`${styles.oreChip} ${isPulsing ? styles.oreChipPulsing : ''}`}
                         style={{ color: def.color }}
                       >
-                        <GameSprite spriteKey={def.oreSprite} size={20} alt={def.ruName} />
+                        <span
+                          ref={(el) => {
+                            oreChipIconRefs.current[ore] = el;
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center' }}
+                        >
+                          <GameSprite spriteKey={def.oreSprite} size={20} alt={def.ruName} />
+                        </span>
                         <span>{formatGameNumber(hudSnapshot.oresGathered[ore])}</span>
                       </div>
                     );
@@ -1119,6 +1215,7 @@ export function KeepOnMiningGame() {
               className={`${styles.hubTabBtn} ${hubTab === 'mine' ? styles.hubTabBtnActive : ''}`}
               onClick={() => {
                 audioRef.current?.play('uiClick', { minGapMs: 40 });
+                setMineElapsedDisplay(mineElapsedRef.current);
                 setHubTab('mine');
               }}
             >

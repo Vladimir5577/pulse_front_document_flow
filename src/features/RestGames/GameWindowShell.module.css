@@ -94,9 +94,16 @@
   color: #ffffff;
 }
 
+.backLink:focus-visible,
+.fullscreenBtn:focus-visible {
+  outline: 2px solid #7aa2ff;
+  outline-offset: 2px;
+}
+
 .viewportFullBleed {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   position: relative;
   overflow: hidden;
 }
@@ -104,6 +111,7 @@
 .viewportScrollable {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   position: relative;
   overflow: auto;
   background: var(--background);

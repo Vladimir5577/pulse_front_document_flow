@@ -44,6 +44,46 @@ export class SpriteCache {
     return canvas;
   }
 
+  getCombinedRockSilhouette(primaryKey: string, chunkKey: string | null): HTMLCanvasElement | null {
+    if (!chunkKey) {
+      return this.getWhiteSilhouette(primaryKey);
+    }
+    const cacheKey = `${primaryKey}+${chunkKey}`;
+    const cached = this.whiteSilhouettes.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+    const primaryImg = this.get(primaryKey);
+    const chunkImg = this.get(chunkKey);
+    if (!primaryImg || typeof document === 'undefined') {
+      return null;
+    }
+    if (!chunkImg) {
+      return this.getWhiteSilhouette(primaryKey);
+    }
+    const pad = 16;
+    const baseW = primaryImg.naturalWidth;
+    const baseH = primaryImg.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = baseW + pad * 2;
+    canvas.height = baseH + pad * 2;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    const cx = canvas.width * 0.5;
+    const cy = canvas.height * 0.5;
+    ctx.drawImage(primaryImg, cx - baseW * 0.5, cy - baseH * 0.5, baseW, baseH);
+    const chunkW = baseW * 0.86 * (chunkImg.naturalWidth / 192);
+    const chunkH = baseH * 0.86 * (chunkImg.naturalHeight / 151);
+    ctx.drawImage(chunkImg, cx - chunkW * 0.5, cy - chunkH * 0.5, chunkW, chunkH);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    this.whiteSilhouettes.set(cacheKey, canvas);
+    return canvas;
+  }
+
   load(key: string): Promise<HTMLImageElement | null> {
     const existing = this.images.get(key);
     if (existing && existing.complete && existing.naturalWidth > 0) {

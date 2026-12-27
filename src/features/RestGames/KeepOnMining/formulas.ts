@@ -80,10 +80,10 @@ export function isSkillNodeUnlocked(node: SkillNodeDefinition, save: GameSaveDat
 }
 
 export function computeSkillNodePrice(node: SkillNodeDefinition, save: GameSaveData): number {
-  const currentLevel = getSkillLevel(save, node.id);
+  const currentLevel = Math.max(0, getSkillLevel(save, node.id));
   const discount = hasTalent(save, 'steamSale') ? 0.93 : 1;
   if (node.isEndless) {
-    return Math.round(node.basePrice * Math.pow(node.priceGrowth, currentLevel) * discount);
+    return Math.max(1, Math.round(node.basePrice * Math.pow(node.priceGrowth, currentLevel) * discount));
   }
   return Math.max(1, Math.round(node.basePrice * discount));
 }
@@ -101,7 +101,7 @@ export function computePickaxeCost(
 
 export function computeNextLevelXp(level: number, previousXpNeed: number): number {
   const stepDecay = Math.max(1.075, 1.7 - 0.024 * Math.max(0, level - 1));
-  return previousXpNeed * stepDecay;
+  return Math.max(1, previousXpNeed) * stepDecay;
 }
 
 export function computeDerivedStats(
@@ -469,16 +469,20 @@ export function computeMineChances(stats: DerivedStats): Record<OreKind, number>
     result.gold = 100;
     return result;
   }
-  let remaining = 100;
+  let remainingTenths = 1000;
   for (let i = ORE_ORDER.length - 1; i >= 1; i -= 1) {
     const ore = ORE_ORDER[i];
     if (stats.unlockedOres.includes(ore)) {
-      const chance = Math.min(remaining, stats.chunkChance[ore] + stats.fullChance[ore]);
-      result[ore] = chance;
-      remaining = Math.max(0, remaining - chance);
+      const rawTenths = Math.max(
+        0,
+        Math.round((stats.chunkChance[ore] + stats.fullChance[ore]) * 10),
+      );
+      const clampedTenths = Math.min(remainingTenths, rawTenths);
+      result[ore] = clampedTenths / 10;
+      remainingTenths = Math.max(0, remainingTenths - clampedTenths);
     }
   }
-  result.gold = remaining;
+  result.gold = remainingTenths / 10;
   return result;
 }
 
@@ -547,18 +551,22 @@ export function smeltOresToBars(
 ): Record<OreKind, number> {
   const bars = createZeroOreRecord();
   const hasGoldRing = hasArtifact(save, 'goldRing');
+  const safeOresPerBar = Math.max(1, stats.oresPerBar);
   for (const ore of ORE_ORDER) {
-    const oreCount = Math.floor(oresGathered[ore]);
+    const oreCount = Math.floor(Math.max(0, oresGathered[ore]));
     if (oreCount <= 0) {
       continue;
     }
-    let crafted = Math.ceil(oreCount / stats.oresPerBar);
+    let crafted = Math.ceil(oreCount / safeOresPerBar);
     if (hasGoldRing) {
-      const ringBoost =
-        stats.oresPerBar === 2
-          ? 1.018 + Math.random() * 0.005
-          : 1.025 + Math.random() * 0.01;
-      crafted = Math.floor(crafted * ringBoost);
+      const baseBonusRate =
+        safeOresPerBar === 2
+          ? 0.018 + Math.random() * 0.005
+          : 0.025 + Math.random() * 0.01;
+      const extraBars = crafted * baseBonusRate * stats.artifactMultiplier;
+      const wholeExtra = Math.floor(extraBars);
+      const fractionalExtra = Math.random() < extraBars - wholeExtra ? 1 : 0;
+      crafted += wholeExtra + fractionalExtra;
     }
     bars[ore] = crafted;
   }
@@ -583,7 +591,7 @@ export function rollArtifactDrop(save: GameSaveData): ArtifactId | null {
 }
 
 export function pickRandomTalentOffer(save: GameSaveData): TalentId[] {
-  const remaining = TALENTS.filter((talent) => {
+  const eligible = TALENTS.filter((talent) => {
     if (save.chosenTalents.includes(talent.id)) {
       return false;
     }
@@ -602,24 +610,41 @@ export function pickRandomTalentOffer(save: GameSaveData): TalentId[] {
     return true;
   });
 
-  const pool =
-    remaining.length > 0
-      ? [...remaining]
-      : TALENTS.filter((talent) => !save.chosenTalents.includes(talent.id));
-
+  const pool = [...eligible];
   const picked: TalentId[] = [];
   while (picked.length < 3 && pool.length > 0) {
     const idx = Math.floor(Math.random() * pool.length);
     picked.push(pool[idx].id);
     pool.splice(idx, 1);
   }
+
+  if (picked.length < 3) {
+    const fallbackPool = TALENTS.filter((talent) => {
+      if (save.chosenTalents.includes(talent.id) || picked.includes(talent.id)) {
+        return false;
+      }
+      if (talent.requires?.talent && !save.chosenTalents.includes(talent.requires.talent)) {
+        return false;
+      }
+      return true;
+    });
+    while (picked.length < 3 && fallbackPool.length > 0) {
+      const idx = Math.floor(Math.random() * fallbackPool.length);
+      picked.push(fallbackPool[idx].id);
+      fallbackPool.splice(idx, 1);
+    }
+  }
+
   return picked;
 }
 
 export function evaluateAchievements(save: GameSaveData, stats: DerivedStats): string[] {
   const unlocked = new Set(save.unlockedAchievements);
   const totalBarsAcquired = save.stats.barsCrafted + save.stats.barsMinedTheMine;
-  const craftedAnvilCount = save.craftedPickaxes.filter((id) => id >= 2 && id <= 13).length;
+  const craftedAnvilCount = new Set(
+    save.craftedPickaxes.filter((id) => id >= 2 && id <= 13),
+  ).size;
+  const foundArtifactCount = new Set(save.foundArtifacts).size;
 
   if (save.stats.totalRocksMined > 0) unlocked.add('mine_rock');
   if (save.stats.totalRocksMined >= 200_000) unlocked.add('mineRock200K');
@@ -628,8 +653,8 @@ export function evaluateAchievements(save: GameSaveData, stats: DerivedStats): s
   if (
     getSkillLevel(save, 'dynamiteChance_1') > 0 &&
     getSkillLevel(save, 'plazmaBallSpawn_1') > 0 &&
-    getSkillLevel(save, 'lightningBeamChancePH_1') > 0 &&
-    getSkillLevel(save, 'lightningBeamChanceS_1') > 0
+    (getSkillLevel(save, 'lightningBeamChancePH_1') > 0 ||
+      getSkillLevel(save, 'lightningBeamChanceS_1') > 0)
   ) {
     unlocked.add('beamDynamitePlazma');
   }
@@ -638,9 +663,9 @@ export function evaluateAchievements(save: GameSaveData, stats: DerivedStats): s
   if (save.chosenTalents.length >= 10) unlocked.add('talentCard10');
   if (craftedAnvilCount >= 1) unlocked.add('pickaxe');
   if (craftedAnvilCount >= 12) unlocked.add('pickaxeALL');
-  if (save.foundArtifacts.length >= 1) unlocked.add('artifact');
-  if (save.foundArtifacts.length >= 7) unlocked.add('artifact7');
-  if (save.foundArtifacts.length >= 14) unlocked.add('artifactALL');
+  if (foundArtifactCount >= 1) unlocked.add('artifact');
+  if (foundArtifactCount >= 7) unlocked.add('artifact7');
+  if (foundArtifactCount >= 14) unlocked.add('artifactALL');
   if (totalBarsAcquired >= 100) unlocked.add('bars100');
   if (totalBarsAcquired >= 100_000_000) unlocked.add('bars100M');
   if (save.stats.oresMined >= 1000) unlocked.add('ores1000');
@@ -655,7 +680,11 @@ export function evaluateAchievements(save: GameSaveData, stats: DerivedStats): s
 }
 
 export function formatGameNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    return value === Infinity ? '∞' : '0';
+  }
   const num = Math.floor(Math.max(0, value));
+  if (num >= 1e18) return `${(num / 1e18).toFixed(2)}Qi`;
   if (num >= 1e15) return `${(num / 1e15).toFixed(2)}Qa`;
   if (num >= 1e12) return `${(num / 1e12).toFixed(2)}T`;
   if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`;

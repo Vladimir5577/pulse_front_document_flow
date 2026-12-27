@@ -20,6 +20,12 @@ export function TalentsView({
 }: TalentsViewProps) {
   const allTalentsOwned = save.chosenTalents.length >= TALENTS.length;
   const hasPendingOffer = save.pendingTalentOffer.length > 0;
+  const remainingTalentsCount = Math.max(0, TALENTS.length - save.chosenTalents.length);
+  const nextOfferCount = Math.min(3, Math.max(1, remainingTalentsCount));
+  const nextOfferAccusative =
+    nextOfferCount === 1 ? '1 карту' : `${nextOfferCount} карты`;
+  const nextOfferGenitive =
+    nextOfferCount === 1 ? 'последней карты' : `${nextOfferCount} карт`;
   const canBuyOffer =
     !allTalentsOwned &&
     !hasPendingOffer &&
@@ -57,7 +63,9 @@ export function TalentsView({
           ) : hasPendingOffer ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ fontSize: '0.88rem', fontWeight: 650, color: '#f3f5f8' }}>
-                Выберите 1 из {save.pendingTalentOffer.length} карт таланта:
+                {save.pendingTalentOffer.length === 1
+                  ? 'Последняя доступная карта таланта:'
+                  : `Выберите 1 из ${save.pendingTalentOffer.length} карт таланта:`}
               </div>
               <div className={styles.talentOfferGrid}>
                 {save.pendingTalentOffer.map((talentId) => {
@@ -94,7 +102,7 @@ export function TalentsView({
           ) : (
             <div className={styles.panelHeaderRow}>
               <span className={styles.panelSubtext}>
-                Следующий выбор из 3 карт стоит <strong>{save.newTalentsPrice}</strong> очк. талантов.
+                Следующий выбор из {nextOfferGenitive} стоит <strong>{save.newTalentsPrice}</strong> очк. талантов.
                 После выбора новой карты прочность обычных камней увеличится на +2 HP.
               </span>
               <button
@@ -103,7 +111,7 @@ export function TalentsView({
                 disabled={!canBuyOffer}
                 onClick={onUnlockTalentOffer}
               >
-                Открыть 3 карты ({save.newTalentsPrice} очк.)
+                Открыть {nextOfferAccusative} ({save.newTalentsPrice} очк.)
               </button>
             </div>
           )}

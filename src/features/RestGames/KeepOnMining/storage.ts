@@ -1,7 +1,27 @@
+import { ORE_ORDER, PICKAXE_BY_ID } from './catalogData';
 import { createZeroOreRecord } from './formulas';
-import type { GameSaveData } from './types';
+import type { GameSaveData, OreKind } from './types';
 
 const STORAGE_KEY = 'pulse:keep-on-mining:save:v1';
+
+function sanitizeNumber(value: unknown, fallbackValue: number, minValue: number, maxValue?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallbackValue;
+  }
+  const clampedMin = Math.max(minValue, value);
+  return maxValue !== undefined ? Math.min(maxValue, clampedMin) : clampedMin;
+}
+
+function sanitizeOreRecord(raw: Partial<Record<OreKind, unknown>> | undefined): Record<OreKind, number> {
+  const clean = createZeroOreRecord();
+  if (!raw) {
+    return clean;
+  }
+  for (const ore of ORE_ORDER) {
+    clean[ore] = sanitizeNumber(raw[ore], 0, 0);
+  }
+  return clean;
+}
 
 export function createDefaultSave(): GameSaveData {
   return {
@@ -98,27 +118,75 @@ export function loadKeepOnMiningSave(): GameSaveData {
       return fallback;
     }
     const parsed = JSON.parse(raw) as Partial<GameSaveData>;
+    const craftedPickaxes =
+      Array.isArray(parsed.craftedPickaxes) && parsed.craftedPickaxes.length > 0
+        ? Array.from(
+          new Set(
+            parsed.craftedPickaxes.filter(
+              (id): id is number => typeof id === 'number' && Boolean(PICKAXE_BY_ID[id]),
+            ),
+          ),
+        )
+        : [1];
+    if (!craftedPickaxes.includes(1)) {
+      craftedPickaxes.unshift(1);
+    }
+    const rawEquipped = sanitizeNumber(parsed.equippedPickaxeId, 1, 1);
+    const equippedPickaxeId = craftedPickaxes.includes(rawEquipped) ? rawEquipped : craftedPickaxes[0];
+    const cleanSkills: Record<string, number> = {};
+    if (parsed.skillLevels && typeof parsed.skillLevels === 'object') {
+      for (const [key, val] of Object.entries(parsed.skillLevels)) {
+        const cleanLevel = Math.floor(sanitizeNumber(val, 0, 0));
+        if (cleanLevel > 0) {
+          cleanSkills[key] = cleanLevel;
+        }
+      }
+    }
+
     return {
       ...fallback,
       ...parsed,
-      bars: { ...fallback.bars, ...(parsed.bars ?? {}) },
-      skillLevels: { ...(parsed.skillLevels ?? {}) },
+      level: Math.floor(sanitizeNumber(parsed.level, fallback.level, 1)),
+      currentXp: sanitizeNumber(parsed.currentXp, fallback.currentXp, 0),
+      xpNeedForNextLevel: sanitizeNumber(parsed.xpNeedForNextLevel, fallback.xpNeedForNextLevel, 1),
+      totalTalentPoints: Math.floor(sanitizeNumber(parsed.totalTalentPoints, 0, 0)),
+      extraTalentPointCounter: Math.floor(sanitizeNumber(parsed.extraTalentPointCounter, 0, 0)),
+      extraTalentPointBookCounter: Math.floor(sanitizeNumber(parsed.extraTalentPointBookCounter, 0, 0)),
+      talentLevel: Math.floor(sanitizeNumber(parsed.talentLevel, 1, 1)),
+      newTalentsPrice: Math.floor(sanitizeNumber(parsed.newTalentsPrice, 1, 1)),
+      bars: sanitizeOreRecord(parsed.bars),
+      skillLevels: cleanSkills,
       pickaxeSkins: { ...(parsed.pickaxeSkins ?? {}) },
-      mine: { ...fallback.mine, ...(parsed.mine ?? {}) },
+      mine: {
+        unlocked: Boolean(parsed.mine?.unlocked),
+        miningTime: sanitizeNumber(parsed.mine?.miningTime, fallback.mine.miningTime, 0.5),
+        mineTimePrice: Math.floor(sanitizeNumber(parsed.mine?.mineTimePrice, fallback.mine.mineTimePrice, 1)),
+        mineMaterialsPrice: Math.floor(
+          sanitizeNumber(parsed.mine?.mineMaterialsPrice, fallback.mine.mineMaterialsPrice, 1),
+        ),
+        barsMined: Math.floor(sanitizeNumber(parsed.mine?.barsMined, fallback.mine.barsMined, 1)),
+        elapsed: sanitizeNumber(parsed.mine?.elapsed, 0, 0),
+      },
       stats: {
         ...fallback.stats,
         ...(parsed.stats ?? {}),
-        chunkMined: { ...fallback.stats.chunkMined, ...(parsed.stats?.chunkMined ?? {}) },
-        fullMined: { ...fallback.stats.fullMined, ...(parsed.stats?.fullMined ?? {}) },
+        chunkMined: sanitizeOreRecord(parsed.stats?.chunkMined),
+        fullMined: sanitizeOreRecord(parsed.stats?.fullMined),
       },
       tutorialsSeen: { ...fallback.tutorialsSeen, ...(parsed.tutorialsSeen ?? {}) },
-      settings: { ...fallback.settings, ...(parsed.settings ?? {}) },
+      settings: {
+        ...fallback.settings,
+        ...(parsed.settings ?? {}),
+        sfxVolume: sanitizeNumber(parsed.settings?.sfxVolume, fallback.settings.sfxVolume, 0, 1),
+        musicVolume: sanitizeNumber(parsed.settings?.musicVolume, fallback.settings.musicVolume, 0, 1),
+        isMuted: Boolean(parsed.settings?.isMuted),
+        showDamageNumbers: parsed.settings?.showDamageNumbers ?? fallback.settings.showDamageNumbers,
+        screenShakeEnabled: parsed.settings?.screenShakeEnabled ?? fallback.settings.screenShakeEnabled,
+      },
       chosenTalents: Array.isArray(parsed.chosenTalents) ? parsed.chosenTalents : [],
       pendingTalentOffer: Array.isArray(parsed.pendingTalentOffer) ? parsed.pendingTalentOffer : [],
-      craftedPickaxes:
-        Array.isArray(parsed.craftedPickaxes) && parsed.craftedPickaxes.length > 0
-          ? parsed.craftedPickaxes
-          : [1],
+      craftedPickaxes,
+      equippedPickaxeId,
       foundArtifacts: Array.isArray(parsed.foundArtifacts) ? parsed.foundArtifacts : [],
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
         ? parsed.unlockedAchievements

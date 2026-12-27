@@ -12,6 +12,35 @@ import {
 import { sharedSpriteCache } from './spriteLoader';
 import type { MiningAreaShape } from './types';
 
+let cachedMenuGridTile: HTMLCanvasElement | null = null;
+let cachedMenuGridDpr = 0;
+
+function getMenuDotGridPattern(
+  ctx: CanvasRenderingContext2D,
+  dpr: number,
+): CanvasPattern | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+  const spacing = Math.max(14, Math.round(28 * dpr));
+  if (!cachedMenuGridTile || cachedMenuGridDpr !== spacing) {
+    const tile = document.createElement('canvas');
+    tile.width = spacing;
+    tile.height = spacing;
+    const tileCtx = tile.getContext('2d');
+    if (tileCtx) {
+      const dotRadius = Math.max(0.75, 0.9 * dpr);
+      tileCtx.fillStyle = 'rgba(255, 255, 255, 0.065)';
+      tileCtx.beginPath();
+      tileCtx.arc(spacing * 0.5, spacing * 0.5, dotRadius, 0, Math.PI * 2);
+      tileCtx.fill();
+    }
+    cachedMenuGridTile = tile;
+    cachedMenuGridDpr = spacing;
+  }
+  return ctx.createPattern(cachedMenuGridTile, 'repeat');
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -146,6 +175,8 @@ export function renderMiningWorld(
   sim: MiningSessionSimulation,
 ): void {
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
   const scaleX = canvasWidth / WORLD_WIDTH;
@@ -279,8 +310,8 @@ export function renderMiningWorld(
     ctx.scale(rock.flipped ? -rock.scaleX : rock.scaleX, rock.scaleY);
 
     const isBig = rock.tier === 'bigRock';
-    const rw = isBig ? 276 : 62;
-    const rh = isBig ? 260 : 52;
+    const rw = isBig ? 296 : 64;
+    const rh = isBig ? 256 : 51;
 
     ctx.fillStyle = 'rgba(7, 14, 10, 0.36)';
     ctx.beginPath();
@@ -329,7 +360,9 @@ export function renderMiningWorld(
     if (chunkKey) {
       const chunkImg = sharedSpriteCache.get(chunkKey);
       if (chunkImg) {
-        ctx.drawImage(chunkImg, -rw * 0.44, -rh * 0.44, rw * 0.88, rh * 0.88);
+        const cw = rw * 0.86 * (chunkImg.naturalWidth / 192);
+        const ch = rh * 0.86 * (chunkImg.naturalHeight / 151);
+        ctx.drawImage(chunkImg, -cw * 0.5, -ch * 0.5, cw, ch);
       }
     }
 
@@ -350,15 +383,21 @@ export function renderMiningWorld(
 
     if (rock.flashTimer > 0) {
       const flashAlpha = Math.min(0.88, (rock.flashTimer / 0.2) * 0.85);
-      const whitePrimary = sharedSpriteCache.getWhiteSilhouette(primaryKey);
-      if (whitePrimary) {
+      const whiteSilhouette = sharedSpriteCache.getCombinedRockSilhouette(primaryKey, chunkKey);
+      if (whiteSilhouette) {
         ctx.globalAlpha = flashAlpha;
-        ctx.drawImage(whitePrimary, -rw / 2, -rh / 2, rw, rh);
-        if (chunkKey) {
-          const whiteChunk = sharedSpriteCache.getWhiteSilhouette(chunkKey);
-          if (whiteChunk) {
-            ctx.drawImage(whiteChunk, -rw * 0.44, -rh * 0.44, rw * 0.88, rh * 0.88);
-          }
+        if (chunkKey && primaryImg && whiteSilhouette.width > primaryImg.naturalWidth) {
+          const ratioW = whiteSilhouette.width / primaryImg.naturalWidth;
+          const ratioH = whiteSilhouette.height / primaryImg.naturalHeight;
+          ctx.drawImage(
+            whiteSilhouette,
+            (-rw * ratioW) / 2,
+            (-rh * ratioH) / 2,
+            rw * ratioW,
+            rh * ratioH,
+          );
+        } else {
+          ctx.drawImage(whiteSilhouette, -rw / 2, -rh / 2, rw, rh);
         }
         ctx.globalAlpha = 1;
       }
@@ -493,10 +532,16 @@ export function renderMiningWorld(
 
     ctx.rotate(angle);
     const s = swing.scale * appearScale;
-    ctx.scale(s, s);
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = 8;
-    ctx.drawImage(img, -22, -46, 44, 52);
+    if (swing.isHammer) {
+      ctx.scale(swing.side === 'right' ? -s : s, s);
+      ctx.rotate(0.666);
+      ctx.drawImage(img, -39.8, -44.7, 48.5, 52);
+    } else {
+      ctx.scale(s, s);
+      ctx.drawImage(img, -22, -46, 44, 52);
+    }
     ctx.restore();
   }
 
@@ -550,6 +595,7 @@ export function renderMiningWorld(
     );
   }
 
+  const useDropGlow = sim.oreDrops.length <= 48;
   for (const drop of sim.oreDrops) {
     if (drop.stage === 'delay' || drop.currentScale <= 0.01) {
       continue;
@@ -563,8 +609,10 @@ export function renderMiningWorld(
     ctx.translate(drop.x, drop.y);
     ctx.rotate(drop.stage === 'fly' ? drop.rotation * 0.3 : drop.rotation);
     ctx.scale(drop.currentScale, drop.currentScale);
-    ctx.shadowColor = oreDef.glowColor;
-    ctx.shadowBlur = drop.stage === 'fly' ? 12 : 7;
+    if (useDropGlow) {
+      ctx.shadowColor = oreDef.glowColor;
+      ctx.shadowBlur = drop.stage === 'fly' ? 10 : 6;
+    }
     ctx.drawImage(img, -14, -12, 28, 24);
     ctx.restore();
   }
@@ -591,12 +639,19 @@ export function renderMenuBackgroundPreview(
   canvasWidth: number,
   canvasHeight: number,
   clockSec: number,
+  dpr = 1,
 ): void {
+  const safeDpr = Math.max(1, dpr);
+  const cssWidth = canvasWidth / safeDpr;
+  const cssHeight = canvasHeight / safeDpr;
+
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   const grad = ctx.createRadialGradient(
     canvasWidth * 0.5,
     canvasHeight * 0.35,
-    40,
+    40 * safeDpr,
     canvasWidth * 0.5,
     canvasHeight * 0.5,
     Math.max(canvasWidth, canvasHeight) * 0.78,
@@ -607,13 +662,13 @@ export function renderMenuBackgroundPreview(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-  const spacing = 32;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-  for (let x = 16; x < canvasWidth; x += spacing) {
-    for (let y = 16; y < canvasHeight; y += spacing) {
-      ctx.fillRect(x, y, 1.2, 1.2);
-    }
+  const dotPattern = getMenuDotGridPattern(ctx, safeDpr);
+  if (dotPattern) {
+    ctx.fillStyle = dotPattern;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   }
+
+  ctx.scale(safeDpr, safeDpr);
 
   const samples = ['rock_gold', 'copper_lv3', 'iron_lv3', 'cobalt_lv3', 'ismium_lv3', 'iridium_lv3', 'painite_lv3'];
   for (let i = 0; i < 10; i += 1) {
@@ -622,13 +677,16 @@ export function renderMenuBackgroundPreview(
     if (!img) {
       continue;
     }
-    const x = ((i * 211 + clockSec * (8 + (i % 3) * 4)) % (canvasWidth + 140)) - 70;
+    const x = ((i * 211 + clockSec * (8 + (i % 3) * 4)) % (cssWidth + 140)) - 70;
     const y =
-      ((i * 137) % Math.max(120, canvasHeight - 100)) +
+      ((i * 137) % Math.max(120, cssHeight - 100)) +
       50 +
       Math.sin(clockSec * 1.1 + i) * 8;
+    const aspect = img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1.25;
+    const drawH = 48;
+    const drawW = Math.round(drawH * aspect);
     ctx.globalAlpha = 0.14;
-    ctx.drawImage(img, x, y, 56, 46);
+    ctx.drawImage(img, x, y, drawW, drawH);
   }
   ctx.restore();
 }
