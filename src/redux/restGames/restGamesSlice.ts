@@ -20,6 +20,7 @@ const initialState: {
     backgammon: { items: [], status: 'idle' },
     'block-blast': { items: [], status: 'idle' },
     singularity: { items: [], status: 'idle' },
+    kopatel: { items: [], status: 'idle' },
   },
   match: null,
   matchRequest: null,

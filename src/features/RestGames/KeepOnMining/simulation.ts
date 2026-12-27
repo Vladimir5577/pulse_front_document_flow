@@ -1,0 +1,1596 @@
+import {
+  ORE_BY_KIND,
+  ORE_ORDER,
+  PICKAXE_BY_ID,
+} from './catalogData';
+import {
+  computeDerivedStats,
+  computeNextLevelXp,
+  createZeroOreRecord,
+  hasArtifact,
+  hasTalent,
+  rollArtifactDrop,
+  rollSessionPotions,
+  smeltOresToBars,
+} from './formulas';
+import type { KeepOnMiningAudio } from './sound';
+import type {
+  ActiveSessionPotions,
+  ArtifactId,
+  DerivedStats,
+  GameSaveData,
+  MiningAreaShape,
+  OreKind,
+  SessionSummary,
+} from './types';
+
+export const WORLD_WIDTH = 1280;
+export const WORLD_HEIGHT = 720;
+export const FIELD_LEFT = 150;
+export const FIELD_RIGHT = 1130;
+export const FIELD_TOP = 110;
+export const FIELD_BOTTOM = 650;
+
+export type RockEntity = {
+  id: number;
+  x: number;
+  y: number;
+  baseScale: number;
+  scaleX: number;
+  scaleY: number;
+  spawnAnim: number;
+  recoilTimer: number;
+  flashTimer: number;
+  flipped: boolean;
+  hp: number;
+  maxHp: number;
+  oreKind: OreKind;
+  tier: 'normal' | 'chunk' | 'full' | 'chest' | 'goldenChest' | 'bigRock';
+  artifactId: ArtifactId | null;
+  broken: boolean;
+  hitByFire: boolean;
+  minedWithHammer: boolean;
+};
+
+export type PickaxeSwingEntity = {
+  id: number;
+  x: number;
+  y: number;
+  targetRockId: number;
+  side: 'left' | 'right';
+  elapsed: number;
+  duration: number;
+  hitDone: boolean;
+  isHammer: boolean;
+  scale: number;
+  spriteKey: string;
+};
+
+export type OreDropEntity = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  oreKind: OreKind;
+  elapsed: number;
+  duration: number;
+};
+
+export type ParticleEntity = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  alpha: number;
+  elapsed: number;
+  duration: number;
+};
+
+export type FloatingTextEntity = {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  scale: number;
+  elapsed: number;
+  duration: number;
+};
+
+export type LightningBeamEntity = {
+  x: number;
+  y: number;
+  radius: number;
+  variant: 'sec' | 'hit';
+  elapsed: number;
+  duration: number;
+};
+
+export type SparkEntity = {
+  x: number;
+  y: number;
+  angle: number;
+  elapsed: number;
+  duration: number;
+};
+
+export type DynamiteEntity = {
+  x: number;
+  y: number;
+  radius: number;
+  fuseLeft: number;
+  exploded: boolean;
+  explodeElapsed: number;
+  explodeDuration: number;
+  isClusterMini: boolean;
+  onlyExplosion: boolean;
+  clusterPending: number;
+  clusterDone: boolean;
+};
+
+export type PlasmaBallEntity = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  elapsed: number;
+  duration: number;
+  damageTick: number;
+  splitTick: number;
+  isSmall: boolean;
+};
+
+export type FlyingCircleEntity = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  elapsed: number;
+  duration: number;
+  pulseTimer: number;
+};
+
+export type FlowerEntity = {
+  x: number;
+  y: number;
+  variant: 1 | 2;
+};
+
+export type CampfireEntity = {
+  x: number;
+  y: number;
+  radius: number;
+  burnTimer: number;
+};
+
+export type SessionHudSnapshot = {
+  isBigRockMode: boolean;
+  timeLeft: number;
+  totalTime: number;
+  rocksLeft: number;
+  bigRockHp: number;
+  bigRockMaxHp: number;
+  oresGathered: Record<OreKind, number>;
+  level: number;
+  currentXp: number;
+  xpNeedForNextLevel: number;
+  xpThisRound: number;
+  totalTalentPoints: number;
+  potions: ActiveSessionPotions;
+  flowersCount: number;
+  isGoldenCursor: boolean;
+  isEnergyActive: boolean;
+  isInflateActive: boolean;
+  areaShape: MiningAreaShape;
+  bannerText: string | null;
+  levelUpToast: string | null;
+};
+
+export class MiningSessionSimulation {
+  readonly isBigRockMode: boolean;
+  readonly save: GameSaveData;
+  readonly potions: ActiveSessionPotions;
+  readonly stats: DerivedStats;
+  readonly audio: KeepOnMiningAudio;
+
+  rocks: RockEntity[] = [];
+  swings: PickaxeSwingEntity[] = [];
+  oreDrops: OreDropEntity[] = [];
+  particles: ParticleEntity[] = [];
+  floatingTexts: FloatingTextEntity[] = [];
+  beams: LightningBeamEntity[] = [];
+  sparks: SparkEntity[] = [];
+  dynamites: DynamiteEntity[] = [];
+  plasmaBalls: PlasmaBallEntity[] = [];
+  flyingCircles: FlyingCircleEntity[] = [];
+  flowers: FlowerEntity[] = [];
+  campfire: CampfireEntity | null = null;
+
+  cursorX = WORLD_WIDTH / 2;
+  cursorY = WORLD_HEIGHT / 2;
+  pointerActive = false;
+  areaShape: MiningAreaShape = 'circle';
+  isGoldenCursor = false;
+
+  timeElapsed = 0;
+  timeLimit: number;
+  phase: 'intro' | 'playing' | 'outro' | 'finished' = 'intro';
+  introTimer = 0.72;
+  outroTimer = 0.85;
+  waveProgress = 0;
+  shakeMagnitude = 0;
+  bannerText: string | null = 'НАЧАТЬ ДОБЫЧУ!';
+  levelUpToast: string | null = null;
+  levelUpToastTimer = 0;
+
+  oresGathered: Record<OreKind, number> = createZeroOreRecord();
+  xpThisRound = 0;
+  levelsGained = 0;
+  talentPointsGained = 0;
+  rocksMinedThisSession = 0;
+  artifactSpawnedInSession: ArtifactId | null = null;
+  artifactCollectedInSession: ArtifactId | null = null;
+  goldenChestShouldSpawn = false;
+  goldenChestSpawned = false;
+
+  private nextEntityId = 1;
+  private minePulseTimer = 0;
+  private oneSecondTimer = 0;
+  private autoRockTimer = 0;
+  private diceRockTimer = 0;
+  private autoPickaxeTimer = 0;
+  private rocksMinedCounter = 0;
+  private goldSackCounter = 0;
+  private inflateTimeLeft = 0;
+  private energyTimeLeft = 0;
+  private pulseAnimClock = 0;
+  private zeusBurstRemaining = 0;
+  private zeusBurstTimer = 0;
+  private pendingBigRockVictory = false;
+  private summaryBuilt: SessionSummary | null = null;
+
+  constructor(save: GameSaveData, audio: KeepOnMiningAudio, isBigRockMode: boolean) {
+    this.isBigRockMode = isBigRockMode;
+    this.save = save;
+    this.audio = audio;
+    this.potions = isBigRockMode
+      ? { oreValueBonus: 0, pickaxeStatsBonus: 0, xpBonus: 0, doubleChanceBonus: 0, activeKinds: [] }
+      : rollSessionPotions(save);
+    this.stats = computeDerivedStats(save, this.potions);
+    this.timeLimit = isBigRockMode ? 9999 : this.stats.mineSessionTime;
+
+    if (!isBigRockMode) {
+      this.save.stats.miningSessions += 1;
+      if (hasTalent(save, 'potionChugger')) {
+        this.save.stats.potionsDrank += 4;
+      } else if (hasTalent(save, 'potionDrinker')) {
+        this.save.stats.potionsDrank += 1;
+      }
+      if (hasTalent(save, 'shapeShifter')) {
+        const shapes: MiningAreaShape[] = ['circle', 'square', 'hexagon'];
+        this.areaShape = shapes[Math.floor(Math.random() * shapes.length)];
+      }
+      if (hasTalent(save, 'goldenTouch') && Math.random() * 100 < 25) {
+        this.isGoldenCursor = true;
+        this.save.stats.midasTouchSessions += 1;
+      }
+      if (hasTalent(save, 'goldenChests') && Math.random() < 0.5) {
+        this.goldenChestShouldSpawn = true;
+      }
+      if (hasTalent(save, 'springSeason')) {
+        const count = 2 + Math.floor(Math.random() * 16);
+        for (let i = 0; i < count; i += 1) {
+          this.flowers.push({
+            x: FIELD_LEFT + 35 + Math.random() * (FIELD_RIGHT - FIELD_LEFT - 70),
+            y: FIELD_TOP + 35 + Math.random() * (FIELD_BOTTOM - FIELD_TOP - 70),
+            variant: Math.random() < 0.5 ? 1 : 2,
+          });
+        }
+        this.save.stats.flowersSpawned += count;
+      }
+      if (hasTalent(save, 'camper')) {
+        this.campfire = {
+          x: FIELD_LEFT + 140 + Math.random() * (FIELD_RIGHT - FIELD_LEFT - 280),
+          y: FIELD_TOP + 120 + Math.random() * (FIELD_BOTTOM - FIELD_TOP - 240),
+          radius: 76,
+          burnTimer: 0.28,
+        };
+        this.save.stats.campfiresSpawned += 1;
+      }
+    }
+
+    this.spawnInitialRocks();
+    this.audio.play('startMining', { minGapMs: 200, pitchSpread: 0.02 });
+  }
+
+  private getEquippedPickaxeSprite(): string {
+    const pickaxe = PICKAXE_BY_ID[this.save.equippedPickaxeId] ?? PICKAXE_BY_ID[1];
+    const skinIdx = this.save.pickaxeSkins[pickaxe.id] ?? 0;
+    return pickaxe.skinSprites[skinIdx] ?? pickaxe.skinSprites[0];
+  }
+
+  private spawnInitialRocks(): void {
+    if (this.isBigRockMode) {
+      this.rocks.push({
+        id: this.nextEntityId++,
+        x: WORLD_WIDTH / 2,
+        y: WORLD_HEIGHT / 2 + 12,
+        baseScale: 1,
+        scaleX: 1,
+        scaleY: 1,
+        spawnAnim: 1,
+        recoilTimer: 0,
+        flashTimer: 0,
+        flipped: false,
+        hp: 3500,
+        maxHp: 3500,
+        oreKind: 'gold',
+        tier: 'bigRock',
+        artifactId: null,
+        broken: false,
+        hitByFire: false,
+        minedWithHammer: false,
+      });
+      return;
+    }
+
+    const total = this.stats.totalRocksToSpawn;
+    for (let i = 0; i < total; i += 1) {
+      this.spawnOneRock(true);
+    }
+  }
+
+  private spawnOneRock(isInitial: boolean): void {
+    if (this.isBigRockMode || this.rocks.length >= 430) {
+      return;
+    }
+    this.save.stats.totalRocksSpawned += 1;
+    const x = FIELD_LEFT + 28 + Math.random() * (FIELD_RIGHT - FIELD_LEFT - 56);
+    const y = FIELD_TOP + 26 + Math.random() * (FIELD_BOTTOM - FIELD_TOP - 52);
+
+    let oreKind: OreKind = 'gold';
+    let tier: RockEntity['tier'] = 'normal';
+
+    let remaining = 100;
+    let rolled = false;
+
+    for (let i = ORE_ORDER.length - 1; i >= 0; i -= 1) {
+      const ore = ORE_ORDER[i];
+      if (!this.stats.unlockedOres.includes(ore)) {
+        continue;
+      }
+      const chunkC = this.stats.chunkChance[ore];
+      if (!rolled && Math.random() * Math.max(1, remaining) < chunkC) {
+        oreKind = ore;
+        tier = 'chunk';
+        rolled = true;
+        this.save.stats.chunkMined[ore] += 1;
+      }
+      remaining = Math.max(1, remaining - chunkC);
+
+      const fullC = this.stats.fullChance[ore];
+      if (!rolled && Math.random() * Math.max(1, remaining) < fullC) {
+        oreKind = ore;
+        tier = 'full';
+        rolled = true;
+        this.save.stats.fullMined[ore] += 1;
+      }
+      remaining = Math.max(1, remaining - fullC);
+    }
+
+    if (hasTalent(this.save, 'chests') && Math.random() * 100 < 0.6) {
+      tier = 'chest';
+    }
+    if (
+      hasTalent(this.save, 'goldenChests') &&
+      this.goldenChestShouldSpawn &&
+      !this.goldenChestSpawned
+    ) {
+      const goldenOdds = 100 / Math.max(2, this.stats.totalRocksToSpawn / 2);
+      if (Math.random() * 95 < goldenOdds) {
+        tier = 'goldenChest';
+        this.goldenChestSpawned = true;
+      }
+    }
+
+    let artifactId: ArtifactId | null = null;
+    if (!this.artifactSpawnedInSession && tier !== 'chest' && tier !== 'goldenChest') {
+      const dropped = rollArtifactDrop(this.save);
+      if (dropped) {
+        artifactId = dropped;
+        this.artifactSpawnedInSession = dropped;
+      }
+    }
+
+    const baseScale = 0.88 + Math.random() * 0.24;
+    this.rocks.push({
+      id: this.nextEntityId++,
+      x,
+      y,
+      baseScale,
+      scaleX: isInitial ? 0.01 : 0.05,
+      scaleY: isInitial ? 0.01 : 0.05,
+      spawnAnim: isInitial ? -Math.random() * 0.35 : 0,
+      recoilTimer: 0,
+      flashTimer: 0,
+      flipped: Math.random() < 0.5,
+      hp: this.stats.rockHp,
+      maxHp: this.stats.rockHp,
+      oreKind,
+      tier,
+      artifactId,
+      broken: false,
+      hitByFire: false,
+      minedWithHammer: false,
+    });
+  }
+
+  getCurrentMiningRadius(): number {
+    let radius = this.stats.miningAreaRadius;
+    if (this.inflateTimeLeft > 0) {
+      radius *= 1.4;
+    }
+    if (this.stats.pulsingMiningArea) {
+      const wave = 1 + 0.22 + 0.23 * Math.sin(this.pulseAnimClock * 3.1);
+      radius *= wave;
+    }
+    return radius;
+  }
+
+  private isInsideMiningArea(
+    px: number,
+    py: number,
+    cx: number,
+    cy: number,
+    radius: number,
+    shape: MiningAreaShape,
+  ): boolean {
+    const dx = Math.abs(px - cx);
+    const dy = Math.abs(py - cy);
+    if (shape === 'square') {
+      return dx <= radius * 1.06 && dy <= radius * 1.06;
+    }
+    if (shape === 'hexagon') {
+      const r = radius * 1.1;
+      if (dx > r || dy > r * 0.88) {
+        return false;
+      }
+      return dx * 0.5 + dy * 0.866 <= r * 0.88;
+    }
+    return dx * dx + dy * dy <= radius * radius;
+  }
+
+  setPointer(x: number, y: number, active: boolean): void {
+    this.cursorX = Math.max(0, Math.min(WORLD_WIDTH, x));
+    this.cursorY = Math.max(0, Math.min(WORLD_HEIGHT, y));
+    this.pointerActive = active;
+  }
+
+  requestEarlyEnd(): void {
+    if (this.isBigRockMode || this.phase === 'outro' || this.phase === 'finished') {
+      return;
+    }
+    this.beginOutro();
+  }
+
+  private beginOutro(): void {
+    this.phase = 'outro';
+    this.outroTimer = 0.85;
+    this.bannerText = 'ВРЕМЯ ВЫШЛО!';
+    this.audio.play('outOfTime', { minGapMs: 200, pitchSpread: 0.02 });
+  }
+
+  getSummary(): SessionSummary | null {
+    return this.summaryBuilt;
+  }
+
+  isBigRockBroken(): boolean {
+    return this.pendingBigRockVictory;
+  }
+
+  step(dt: number): void {
+    const delta = Math.min(dt, 0.05);
+    this.pulseAnimClock += delta;
+    if (this.shakeMagnitude > 0) {
+      this.shakeMagnitude = Math.max(0, this.shakeMagnitude - delta * 26);
+    }
+    if (this.levelUpToastTimer > 0) {
+      this.levelUpToastTimer = Math.max(0, this.levelUpToastTimer - delta);
+      if (this.levelUpToastTimer <= 0) {
+        this.levelUpToast = null;
+      }
+    }
+
+    this.updateVisualEntities(delta);
+
+    if (this.phase === 'intro') {
+      this.introTimer -= delta;
+      this.waveProgress = Math.min(1, 1 - this.introTimer / 0.72);
+      if (this.introTimer <= 0) {
+        this.phase = 'playing';
+        this.bannerText = null;
+      }
+      return;
+    }
+
+    if (this.phase === 'outro') {
+      this.outroTimer -= delta;
+      if (this.outroTimer <= 0) {
+        this.finishSession();
+      }
+      return;
+    }
+
+    if (this.phase === 'finished') {
+      return;
+    }
+
+    if (!this.isBigRockMode) {
+      this.timeElapsed += delta;
+      if (this.timeElapsed >= this.timeLimit) {
+        this.timeElapsed = this.timeLimit;
+        this.beginOutro();
+        return;
+      }
+    }
+
+    if (this.inflateTimeLeft > 0) {
+      this.inflateTimeLeft = Math.max(0, this.inflateTimeLeft - delta);
+    }
+    if (this.energyTimeLeft > 0) {
+      this.energyTimeLeft = Math.max(0, this.energyTimeLeft - delta);
+    }
+
+    const effectiveMineInterval =
+      this.energyTimeLeft > 0 ? this.stats.pickaxeMineTime * 0.5 : this.stats.pickaxeMineTime;
+    this.minePulseTimer += delta;
+    if (this.minePulseTimer >= effectiveMineInterval) {
+      this.minePulseTimer -= effectiveMineInterval;
+      this.triggerAreaMiningPulse(this.cursorX, this.cursorY, this.getCurrentMiningRadius(), this.areaShape);
+    }
+
+    if (!this.isBigRockMode && this.stats.hasSpawnXRockEveryXSecond) {
+      this.autoRockTimer += delta;
+      if (this.autoRockTimer >= this.stats.spawnXRockEveryXSecond) {
+        this.autoRockTimer -= this.stats.spawnXRockEveryXSecond;
+        this.spawnOneRock(false);
+      }
+    }
+
+    if (!this.isBigRockMode && hasArtifact(this.save, 'ancientDice')) {
+      const diceInterval = 0.7 / this.stats.artifactMultiplier;
+      this.diceRockTimer += delta;
+      if (this.diceRockTimer >= diceInterval) {
+        this.diceRockTimer -= diceInterval;
+        this.spawnOneRock(false);
+      }
+    }
+
+    if (!this.isBigRockMode && this.stats.hasSpawnPickaxeEverySecond) {
+      this.autoPickaxeTimer += delta;
+      if (this.autoPickaxeTimer >= this.stats.spawnPickaxeEverySecond) {
+        this.autoPickaxeTimer -= this.stats.spawnPickaxeEverySecond;
+        this.spawnPickaxeOnRandomRock();
+      }
+    }
+
+    if (this.zeusBurstRemaining > 0) {
+      this.zeusBurstTimer -= delta;
+      if (this.zeusBurstTimer <= 0) {
+        this.zeusBurstTimer = 0.065;
+        this.zeusBurstRemaining -= 1;
+        this.spawnLightningOnRandomRock(Math.random() < 0.5 ? 'sec' : 'hit');
+      }
+    }
+
+    this.oneSecondTimer += delta;
+    if (this.oneSecondTimer >= 1) {
+      this.oneSecondTimer -= 1;
+      this.runOneSecondTicks();
+    }
+
+    if (this.campfire && !this.isBigRockMode) {
+      this.campfire.burnTimer -= delta;
+      if (this.campfire.burnTimer <= 0) {
+        this.campfire.burnTimer = 0.34;
+        const cf = this.campfire;
+        for (const rock of [...this.rocks]) {
+          if (rock.tier === 'bigRock') continue;
+          const dx = rock.x - cf.x;
+          const dy = rock.y - cf.y;
+          if (dx * dx + dy * dy <= cf.radius * cf.radius) {
+            rock.hitByFire = true;
+            this.damageRock(rock, this.stats.pickaxePower * 10000, false, true);
+          }
+        }
+      }
+    }
+
+    this.updateSwings(delta);
+    this.updateDynamites(delta);
+    this.updatePlasmaBalls(delta);
+    this.updateFlyingCircles(delta);
+
+    if (this.isBigRockMode && this.rocks.length === 0) {
+      this.pendingBigRockVictory = true;
+      this.phase = 'finished';
+    }
+  }
+
+  private runOneSecondTicks(): void {
+    if (!this.isBigRockMode) {
+      this.save.stats.timeSpentMining += 1;
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.chanceToAdd1SecEverySec > 0 &&
+      Math.random() * 100 < this.stats.chanceToAdd1SecEverySec
+    ) {
+      this.timeElapsed = Math.max(0, this.timeElapsed - 1);
+      this.spawnFloatingText(WORLD_WIDTH - 130, 62, '+1 сек', '#86efac', 1.05);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      hasTalent(this.save, 'bigMiningArea') &&
+      this.inflateTimeLeft <= 0 &&
+      Math.random() * 100 < 7
+    ) {
+      this.inflateTimeLeft = 3;
+      this.save.stats.inflateBurstTriggers += 1;
+      this.spawnFloatingText(this.cursorX, this.cursorY - 50, 'РАСШИРЕНИЕ +40%!', '#38bdf8', 1.15);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      hasTalent(this.save, 'energyDrinker') &&
+      this.energyTimeLeft <= 0 &&
+      Math.random() * 100 < 7
+    ) {
+      this.energyTimeLeft = 3;
+      this.save.stats.energyDrinksDrank += 1;
+      this.spawnFloatingText(this.cursorX, this.cursorY - 72, 'ЭНЕРГЕТИК 2X!', '#4ade80', 1.15);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      hasTalent(this.save, 'zeus') &&
+      this.zeusBurstRemaining <= 0 &&
+      Math.random() * 100 < 5
+    ) {
+      this.zeusBurstRemaining = 10;
+      this.zeusBurstTimer = 0;
+      this.save.stats.zeusTriggers += 1;
+      this.spawnFloatingText(WORLD_WIDTH / 2, 110, 'ГНЕВ ЗЕВСА!', '#60a5fa', 1.35);
+    }
+
+    if (
+      this.stats.lightningChancePerSec > 0 &&
+      Math.random() * 100 < this.stats.lightningChancePerSec * this.stats.allProjectileTriggerMult
+    ) {
+      this.spawnLightningOnRandomRock('sec');
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.plasmaChancePerSec > 0 &&
+      this.plasmaBalls.length < 18 &&
+      Math.random() * 100 < this.stats.plasmaChancePerSec * this.stats.allProjectileTriggerMult
+    ) {
+      this.spawnPlasmaBall(false);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.shootCircleChance > 0 &&
+      this.flyingCircles.length < 8 &&
+      Math.random() * 100 < this.stats.shootCircleChance
+    ) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 175;
+      this.flyingCircles.push({
+        x: this.cursorX,
+        y: this.cursorY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: this.stats.miningAreaRadius * 0.72,
+        elapsed: 0,
+        duration: 4.5,
+        pulseTimer: 0,
+      });
+    }
+  }
+
+  private triggerAreaMiningPulse(
+    cx: number,
+    cy: number,
+    radius: number,
+    shape: MiningAreaShape,
+  ): void {
+    const maxSwings = 140;
+    for (const rock of this.rocks) {
+      if (this.swings.length >= maxSwings) {
+        break;
+      }
+      if (rock.spawnAnim < 0.85) {
+        continue;
+      }
+      const hitRadius = rock.tier === 'bigRock' ? radius + 95 : radius + 16;
+      if (this.isInsideMiningArea(rock.x, rock.y, cx, cy, hitRadius, shape)) {
+        this.spawnPickaxeSwing(rock);
+      }
+    }
+  }
+
+  private spawnPickaxeOnRandomRock(): void {
+    if (this.rocks.length === 0 || this.swings.length >= 160) {
+      return;
+    }
+    const rock = this.rocks[Math.floor(Math.random() * this.rocks.length)];
+    if (rock && rock.spawnAnim >= 0.85) {
+      this.spawnPickaxeSwing(rock);
+    }
+  }
+
+  private spawnPickaxeSwing(rock: RockEntity): void {
+    const isHammer =
+      !this.isBigRockMode &&
+      hasTalent(this.save, 'itsHammerTime') &&
+      Math.random() * 100 < 0.4;
+    if (isHammer) {
+      this.save.stats.hammersSpawned += 1;
+    }
+    this.save.stats.pickaxesSpawned += 1;
+    const side: 'left' | 'right' = Math.random() < 0.5 ? 'left' : 'right';
+    const spreadX = this.isBigRockMode ? 45 + Math.random() * 55 : 14 + Math.random() * 10;
+    const spreadY = this.isBigRockMode ? 12 + Math.random() * 55 : 10 + Math.random() * 8;
+    this.swings.push({
+      id: this.nextEntityId++,
+      x: side === 'left' ? rock.x - spreadX : rock.x + spreadX,
+      y: rock.y - spreadY,
+      targetRockId: rock.id,
+      side,
+      elapsed: 0,
+      duration: 0.27,
+      hitDone: false,
+      isHammer,
+      scale: this.isBigRockMode ? 2.1 : 1,
+      spriteKey: isHammer ? 't_icon_toolshammer_01_01' : this.getEquippedPickaxeSprite(),
+    });
+  }
+
+  private updateSwings(delta: number): void {
+    const rockById = new Map<number, RockEntity>();
+    for (const r of this.rocks) {
+      rockById.set(r.id, r);
+    }
+
+    for (let i = this.swings.length - 1; i >= 0; i -= 1) {
+      const swing = this.swings[i];
+      swing.elapsed += delta;
+      if (!swing.hitDone && swing.elapsed >= 0.19) {
+        swing.hitDone = true;
+        const rock = rockById.get(swing.targetRockId);
+        if (rock && rock.hp > 0) {
+          this.applyPickaxeHit(rock, swing.isHammer);
+        }
+      }
+      if (swing.elapsed >= swing.duration) {
+        this.swings.splice(i, 1);
+      }
+    }
+  }
+
+  private applyPickaxeHit(rock: RockEntity, isHammer: boolean): void {
+    this.save.stats.pickaxeHits += 1;
+    if (rock.tier === 'chest' || rock.tier === 'goldenChest') {
+      this.audio.play('chestHit', { minGapMs: 55, pitchSpread: 0.08 });
+    } else {
+      const sfx = Math.random() < 0.5 ? 'rockHit1' : 'rockHit2';
+      this.audio.play(sfx, { minGapMs: 42, pitchSpread: 0.1, volume: 0.72 });
+    }
+
+    if (isHammer && rock.tier !== 'bigRock') {
+      rock.minedWithHammer = true;
+      this.damageRock(rock, this.stats.pickaxePower * 100000, true, true);
+      return;
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.chanceToMineRandomRock > 0 &&
+      Math.random() * 100 < this.stats.chanceToMineRandomRock
+    ) {
+      this.spawnPickaxeOnRandomRock();
+    }
+
+    if (
+      this.stats.lightningChancePerHit > 0 &&
+      this.beams.length < 18 &&
+      Math.random() * 100 < this.stats.lightningChancePerHit * this.stats.allProjectileTriggerMult
+    ) {
+      this.spawnLightningAt(rock.x, rock.y, 'hit');
+    }
+
+    if (
+      this.stats.dynamiteChancePerHit > 0 &&
+      this.dynamites.length < 22 &&
+      Math.random() * 100 < this.stats.dynamiteChancePerHit * this.stats.allProjectileTriggerMult
+    ) {
+      this.spawnDynamiteAt(rock.x, rock.y, false, false);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      hasArtifact(this.save, 'cheese') &&
+      Math.random() * 100 < 0.2 * this.stats.artifactMultiplier
+    ) {
+      this.dropOreFromRock(rock, 1);
+    }
+
+    if (!this.isBigRockMode && this.isGoldenCursor && Math.random() * 100 < 15) {
+      this.dropOreFromRock(rock, 1);
+    }
+
+    const roll = Math.random() * 100;
+    const doubleChance = this.stats.pickaxeDoubleChance;
+    const instaThreshold = 100 - this.stats.instaMineChance;
+
+    if (roll < doubleChance) {
+      this.save.stats.doublePickaxePowerHits += 1;
+      this.damageRock(rock, this.stats.pickaxePower * 2, true, false);
+      return;
+    }
+    if (roll >= instaThreshold && rock.tier !== 'bigRock') {
+      this.save.stats.instaMinePickaxeHits += 1;
+      this.damageRock(rock, this.stats.pickaxePower * 10000, true, true);
+      return;
+    }
+
+    if (hasArtifact(this.save, 'axe')) {
+      const axeRoll = Math.random() * 100;
+      const axeDouble = 2 * this.stats.artifactMultiplier;
+      const axeInsta = 100 - 1 * this.stats.artifactMultiplier;
+      if (axeRoll < axeDouble) {
+        this.save.stats.doublePickaxePowerHits += 1;
+        this.damageRock(rock, this.stats.pickaxePower * 2, true, false);
+        return;
+      }
+      if (axeRoll >= axeInsta && rock.tier !== 'bigRock') {
+        this.save.stats.instaMinePickaxeHits += 1;
+        this.damageRock(rock, this.stats.pickaxePower * 10000, true, true);
+        return;
+      }
+    }
+
+    this.damageRock(rock, this.stats.pickaxePower, false, false);
+  }
+
+  private damageRock(
+    rock: RockEntity,
+    damage: number,
+    isCrit: boolean,
+    isInsta: boolean,
+  ): void {
+    if (rock.hp <= 0) {
+      return;
+    }
+    rock.hp -= damage;
+    rock.flashTimer = 0.16;
+    rock.recoilTimer = 0.18;
+
+    if (this.save.settings.showDamageNumbers && this.floatingTexts.length < 65) {
+      const label = isInsta
+        ? 'МГНОВЕННО!'
+        : `${damage >= 10 ? Math.round(damage) : damage.toFixed(1)}`;
+      this.spawnFloatingText(
+        rock.x + (Math.random() - 0.5) * 18,
+        rock.y - 20,
+        label,
+        isInsta ? '#facc15' : isCrit ? '#fb923c' : '#ffffff',
+        isInsta ? 1.15 : isCrit ? 1.05 : 0.86,
+      );
+    }
+
+    if (rock.hp <= rock.maxHp * 0.5 && rock.tier !== 'bigRock') {
+      rock.broken = true;
+    }
+
+    if (rock.hp <= 0) {
+      this.breakRock(rock);
+    }
+  }
+
+  private breakRock(rock: RockEntity): void {
+    const idx = this.rocks.indexOf(rock);
+    if (idx !== -1) {
+      this.rocks.splice(idx, 1);
+    }
+    this.save.stats.totalRocksMined += 1;
+    this.rocksMinedThisSession += 1;
+
+    if (this.save.settings.screenShakeEnabled) {
+      this.shakeMagnitude = Math.min(7, this.shakeMagnitude + (rock.tier === 'bigRock' ? 6 : 2.1));
+    }
+
+    this.audio.play(rock.tier === 'bigRock' ? 'dynamite' : 'rockBreak', {
+      minGapMs: 50,
+      pitchSpread: 0.12,
+      volume: 0.78,
+    });
+
+    const oreColor =
+      rock.tier === 'normal' || rock.tier === 'bigRock'
+        ? '#cbd5e1'
+        : rock.tier === 'chest' || rock.tier === 'goldenChest'
+          ? '#facc15'
+          : ORE_BY_KIND[rock.oreKind].color;
+    this.spawnRockBreakParticles(rock.x, rock.y, oreColor, rock.tier === 'bigRock' ? 32 : 8);
+
+    if (rock.tier === 'bigRock') {
+      return;
+    }
+
+    if (rock.artifactId && !this.save.foundArtifacts.includes(rock.artifactId)) {
+      this.artifactCollectedInSession = rock.artifactId;
+      this.save.foundArtifacts.push(rock.artifactId);
+      this.audio.play('artifactFound', { minGapMs: 100, pitchSpread: 0 });
+      this.spawnFloatingText(rock.x, rock.y - 34, 'АРТЕФАКТ!', '#fde047', 1.4);
+    }
+
+    if (
+      this.stats.chanceToAdd1SecEveryRockMined > 0 &&
+      Math.random() * 100 < this.stats.chanceToAdd1SecEveryRockMined
+    ) {
+      this.timeElapsed = Math.max(0, this.timeElapsed - 1);
+      this.spawnFloatingText(rock.x, rock.y - 26, '+1 сек', '#86efac', 1.1);
+    }
+
+    if (this.stats.hasSpawnRockEveryXRock) {
+      this.rocksMinedCounter += 1;
+      if (this.rocksMinedCounter >= this.stats.spawnRockEveryXRock) {
+        this.rocksMinedCounter = 0;
+        this.spawnOneRock(false);
+      }
+    }
+
+    if (
+      this.stats.chanceToSpawnRockWhenMined > 0 &&
+      Math.random() * 100 < this.stats.chanceToSpawnRockWhenMined
+    ) {
+      this.spawnOneRock(false);
+    }
+
+    this.grantXpFromRock();
+
+    if (rock.tier === 'chest' || rock.tier === 'goldenChest') {
+      const count = rock.tier === 'goldenChest' ? 35 : 12;
+      if (rock.tier === 'goldenChest') {
+        this.save.stats.goldenChestsOpened += 1;
+      } else {
+        this.save.stats.chestsOpened += 1;
+      }
+      this.audio.play('coins', { minGapMs: 50, pitchSpread: 0.08 });
+      for (let i = 0; i < count; i += 1) {
+        const ore =
+          this.stats.unlockedOres[Math.floor(Math.random() * this.stats.unlockedOres.length)];
+        this.addOre(ore, 1, rock.minedWithHammer);
+        if (i < 12) {
+          this.spawnOreDropVisual(rock.x, rock.y, ore);
+        }
+      }
+      return;
+    }
+
+    const baseDropCount =
+      rock.tier === 'full'
+        ? this.stats.materialsFromFullRocks
+        : rock.tier === 'chunk'
+          ? this.stats.materialsFromChunkRocks
+          : 1;
+    this.dropOreFromRock(rock, baseDropCount);
+  }
+
+  private dropOreFromRock(rock: RockEntity, count: number): void {
+    const oreKind: OreKind = rock.tier === 'normal' ? 'gold' : rock.oreKind;
+    for (let i = 0; i < count; i += 1) {
+      this.addOre(oreKind, 1, rock.minedWithHammer);
+      if (i < 5) {
+        this.spawnOreDropVisual(rock.x, rock.y, oreKind);
+      }
+    }
+  }
+
+  private addOre(oreKind: OreKind, baseAmount: number, fromHammer: boolean): void {
+    let amount = baseAmount;
+    let doubled = false;
+
+    if (fromHammer) {
+      amount *= 2;
+      doubled = true;
+      this.save.stats.doubleOreGained += 1;
+    }
+
+    if (hasArtifact(this.save, 'goldStack')) {
+      const threshold =
+        hasTalent(this.save, 'archaeologist') && hasArtifact(this.save, 'rune')
+          ? 8
+          : hasTalent(this.save, 'archaeologist') || hasArtifact(this.save, 'rune')
+            ? 9
+            : 10;
+      this.goldSackCounter += 1;
+      if (this.goldSackCounter >= threshold) {
+        this.goldSackCounter = 0;
+        amount *= 2;
+        doubled = true;
+        this.save.stats.doubleOreGained += 1;
+      }
+    }
+
+    if (!doubled && Math.random() * 100 < this.stats.doubleXpAndOreChance) {
+      amount *= 2;
+      this.save.stats.doubleOreGained += 1;
+    }
+
+    const gained = amount * this.stats.materialsTotalWorth;
+    this.oresGathered[oreKind] += gained;
+    this.save.stats.oresMined += gained;
+  }
+
+  private grantXpFromRock(): void {
+    let xp = this.stats.xpFromRock;
+    let xpMult = 1 + this.potions.xpBonus;
+    if (hasTalent(this.save, 'springSeason')) {
+      xpMult += 0.015 * this.flowers.length;
+    }
+    xp *= xpMult;
+
+    if (Math.random() * 100 < this.stats.doubleXpAndOreChance) {
+      xp *= 2;
+      this.save.stats.doubleXpGained += 1;
+    } else if (
+      hasArtifact(this.save, 'purpleRing') &&
+      Math.random() * 100 < 4 * this.stats.artifactMultiplier
+    ) {
+      xp *= 2;
+      this.save.stats.doubleXpGained += 1;
+    }
+
+    this.xpThisRound += xp;
+    this.save.currentXp += xp;
+    this.save.stats.experienceGained += xp;
+
+    while (this.save.currentXp >= this.save.xpNeedForNextLevel) {
+      this.save.currentXp -= this.save.xpNeedForNextLevel;
+      this.save.level += 1;
+      this.levelsGained += 1;
+      this.save.stats.totalLevelUps += 1;
+      this.save.xpNeedForNextLevel = computeNextLevelXp(
+        this.save.level,
+        this.save.xpNeedForNextLevel,
+      );
+
+      let pointsAdded = 1;
+      this.save.totalTalentPoints += 1;
+
+      if (this.stats.extraTalentPointPerLevel < 7) {
+        this.save.extraTalentPointCounter += 1;
+        if (this.save.extraTalentPointCounter >= this.stats.extraTalentPointPerLevel) {
+          this.save.extraTalentPointCounter = 0;
+          this.save.totalTalentPoints += 1;
+          pointsAdded += 1;
+        }
+      }
+
+      if (hasArtifact(this.save, 'book')) {
+        this.save.extraTalentPointBookCounter += 1;
+        if (this.save.extraTalentPointBookCounter >= 5) {
+          this.save.extraTalentPointBookCounter = 0;
+          this.save.totalTalentPoints += 1;
+          pointsAdded += 1;
+        }
+      }
+
+      this.talentPointsGained += pointsAdded;
+      this.levelUpToast = `НОВЫЙ УРОВЕНЬ ${this.save.level}! +${pointsAdded} очк. таланта`;
+      this.levelUpToastTimer = 2.1;
+      this.audio.play('levelUp', { minGapMs: 250, pitchSpread: 0.02 });
+    }
+  }
+
+  private spawnLightningOnRandomRock(variant: 'sec' | 'hit'): void {
+    if (this.rocks.length === 0 || this.beams.length >= 22) {
+      return;
+    }
+    const target = this.rocks[Math.floor(Math.random() * this.rocks.length)];
+    if (!target) return;
+    this.spawnLightningAt(target.x, target.y, variant);
+  }
+
+  private spawnLightningAt(x: number, y: number, variant: 'sec' | 'hit'): void {
+    this.save.stats.lightningStrikes += 1;
+    const radius = 56 * this.stats.lightningSizeMult;
+    this.beams.push({ x, y, radius, variant, elapsed: 0, duration: 0.38 });
+    this.audio.play('beam', { minGapMs: 65, pitchSpread: 0.1, volume: 0.7 });
+
+    const baseMult = variant === 'sec' ? 3 : 2;
+    let dmg = this.stats.pickaxePower * baseMult * this.stats.lightningDamageMult;
+    if (
+      this.stats.allProjectileDoubleDamageChance > 0 &&
+      Math.random() * 100 < this.stats.allProjectileDoubleDamageChance
+    ) {
+      dmg *= 2;
+    }
+
+    for (const rock of [...this.rocks]) {
+      const dx = rock.x - x;
+      const dy = rock.y - y;
+      const r = rock.tier === 'bigRock' ? radius + 90 : radius;
+      if (dx * dx + dy * dy <= r * r) {
+        this.damageRock(rock, dmg, false, false);
+      }
+    }
+
+    if (
+      this.stats.lightningExplosionChance > 0 &&
+      Math.random() * 100 < this.stats.lightningExplosionChance
+    ) {
+      this.spawnDynamiteAt(x, y, true, false);
+    }
+
+    if (
+      this.stats.lightningChainChance > 0 &&
+      this.beams.length < 18 &&
+      Math.random() * 100 < this.stats.lightningChainChance
+    ) {
+      this.spawnLightningOnRandomRock(variant);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.lightningAddTimeChance > 0 &&
+      Math.random() * 100 < this.stats.lightningAddTimeChance
+    ) {
+      this.timeElapsed = Math.max(0, this.timeElapsed - 1);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.lightningSpawnRockChance > 0 &&
+      Math.random() * 100 < this.stats.lightningSpawnRockChance
+    ) {
+      this.spawnOneRock(false);
+    }
+
+    if (
+      this.stats.lightningSplashChance > 0 &&
+      Math.random() * 100 < this.stats.lightningSplashChance
+    ) {
+      const sparkCount = 3 + Math.floor(Math.random() * 3);
+      const sparkDmg = this.stats.pickaxePower * 2 * this.stats.lightningDamageMult * 0.15;
+      for (let i = 0; i < sparkCount; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const sx = x + Math.cos(angle) * 65;
+        const sy = y + Math.sin(angle) * 65;
+        this.sparks.push({ x: sx, y: sy, angle, elapsed: 0, duration: 0.35 });
+        for (const rock of [...this.rocks]) {
+          const dx = rock.x - sx;
+          const dy = rock.y - sy;
+          if (dx * dx + dy * dy <= 42 * 42) {
+            this.damageRock(rock, sparkDmg, false, false);
+          }
+        }
+      }
+    }
+  }
+
+  private spawnDynamiteAt(
+    x: number,
+    y: number,
+    onlyExplosion: boolean,
+    isClusterMini: boolean,
+  ): void {
+    if (this.dynamites.length >= 34) {
+      return;
+    }
+    this.dynamites.push({
+      x,
+      y,
+      radius: (isClusterMini ? 48 : 74) * this.stats.dynamiteSizeMult,
+      fuseLeft: onlyExplosion ? 0 : 0.35,
+      exploded: false,
+      explodeElapsed: 0,
+      explodeDuration: 0.42,
+      isClusterMini,
+      onlyExplosion,
+      clusterPending: !isClusterMini && this.stats.dynamiteClusterChance > 0 && Math.random() * 100 < this.stats.dynamiteClusterChance ? 0.25 : -1,
+      clusterDone: false,
+    });
+  }
+
+  private updateDynamites(delta: number): void {
+    for (let i = this.dynamites.length - 1; i >= 0; i -= 1) {
+      const dyn = this.dynamites[i];
+      if (!dyn.exploded) {
+        dyn.fuseLeft -= delta;
+        if (dyn.fuseLeft <= 0) {
+          dyn.exploded = true;
+          this.detonateDynamite(dyn);
+        }
+      } else {
+        dyn.explodeElapsed += delta;
+        if (!dyn.clusterDone && dyn.clusterPending >= 0 && dyn.explodeElapsed >= dyn.clusterPending) {
+          dyn.clusterDone = true;
+          for (let c = 0; c < 2; c += 1) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 42 + Math.random() * 34;
+            this.spawnDynamiteAt(
+              dyn.x + Math.cos(angle) * dist,
+              dyn.y + Math.sin(angle) * dist,
+              true,
+              true,
+            );
+          }
+        }
+        if (dyn.explodeElapsed >= dyn.explodeDuration) {
+          this.dynamites.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  private detonateDynamite(dyn: DynamiteEntity): void {
+    this.save.stats.dynamiteExplosions += 1;
+    this.audio.play('dynamite', { minGapMs: 75, pitchSpread: 0.1, volume: 0.72 });
+    if (this.save.settings.screenShakeEnabled) {
+      this.shakeMagnitude = Math.min(8, this.shakeMagnitude + 3.2);
+    }
+
+    let dmg = this.stats.pickaxePower * 1.2 * this.stats.dynamiteDamageMult;
+    if (dyn.isClusterMini) {
+      dmg *= 0.65;
+    }
+    if (
+      this.stats.allProjectileDoubleDamageChance > 0 &&
+      Math.random() * 100 < this.stats.allProjectileDoubleDamageChance
+    ) {
+      dmg *= 2;
+    }
+
+    for (const rock of [...this.rocks]) {
+      const dx = rock.x - dyn.x;
+      const dy = rock.y - dyn.y;
+      const r = rock.tier === 'bigRock' ? dyn.radius + 85 : dyn.radius;
+      if (dx * dx + dy * dy <= r * r) {
+        this.damageRock(rock, dmg, false, false);
+      }
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.dynamiteSpawnRockChance > 0 &&
+      Math.random() * 100 < this.stats.dynamiteSpawnRockChance
+    ) {
+      this.spawnOneRock(false);
+    }
+
+    if (
+      !this.isBigRockMode &&
+      this.stats.dynamiteAddTimeChance > 0 &&
+      Math.random() * 100 < this.stats.dynamiteAddTimeChance
+    ) {
+      this.timeElapsed = Math.max(0, this.timeElapsed - 1);
+    }
+
+    if (
+      this.stats.dynamiteSpawnLightningChance > 0 &&
+      Math.random() * 100 < this.stats.dynamiteSpawnLightningChance
+    ) {
+      this.spawnLightningOnRandomRock('hit');
+    }
+  }
+
+  private spawnPlasmaBall(isSmall: boolean, originX?: number, originY?: number): void {
+    if (this.plasmaBalls.length >= 22) {
+      return;
+    }
+    this.save.stats.plasmaBallsSpawned += 1;
+    let x = originX ?? WORLD_WIDTH / 2;
+    let y = originY ?? WORLD_HEIGHT / 2;
+    if (originX === undefined && this.rocks.length > 0) {
+      const target = this.rocks[Math.floor(Math.random() * this.rocks.length)];
+      x = target.x;
+      y = target.y;
+    }
+    const angle = Math.random() * Math.PI * 2;
+    const speed = isSmall ? 115 : 88;
+    this.plasmaBalls.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: (isSmall ? 24 : 42) * this.stats.plasmaSizeMult,
+      elapsed: 0,
+      duration: isSmall ? Math.max(2.5, this.stats.plasmaDuration * 0.6) : this.stats.plasmaDuration,
+      damageTick: 0,
+      splitTick: 0,
+      isSmall,
+    });
+  }
+
+  private updatePlasmaBalls(delta: number): void {
+    for (let i = this.plasmaBalls.length - 1; i >= 0; i -= 1) {
+      const ball = this.plasmaBalls[i];
+      ball.elapsed += delta;
+      ball.x += ball.vx * delta;
+      ball.y += ball.vy * delta;
+
+      if (ball.x < FIELD_LEFT || ball.x > FIELD_RIGHT) {
+        ball.vx *= -1;
+        ball.x = Math.max(FIELD_LEFT, Math.min(FIELD_RIGHT, ball.x));
+      }
+      if (ball.y < FIELD_TOP || ball.y > FIELD_BOTTOM) {
+        ball.vy *= -1;
+        ball.y = Math.max(FIELD_TOP, Math.min(FIELD_BOTTOM, ball.y));
+      }
+
+      ball.damageTick += delta;
+      if (ball.damageTick >= 0.22) {
+        ball.damageTick -= 0.22;
+        let dmg = this.stats.pickaxePower * 0.75 * this.stats.plasmaDamageMult;
+        if (
+          this.stats.allProjectileDoubleDamageChance > 0 &&
+          Math.random() * 100 < this.stats.allProjectileDoubleDamageChance
+        ) {
+          dmg *= 2;
+        }
+        for (const rock of [...this.rocks]) {
+          const dx = rock.x - ball.x;
+          const dy = rock.y - ball.y;
+          const r = ball.radius + 18;
+          if (dx * dx + dy * dy <= r * r) {
+            this.damageRock(rock, dmg, false, false);
+            if (
+              this.stats.plasmaPickaxeChance > 0 &&
+              Math.random() * 100 < this.stats.plasmaPickaxeChance
+            ) {
+              this.spawnPickaxeOnRandomRock();
+            }
+          }
+        }
+      }
+
+      if (!ball.isSmall && this.stats.plasmaSplitChance > 0) {
+        ball.splitTick += delta;
+        if (ball.splitTick >= 1) {
+          ball.splitTick -= 1;
+          if (Math.random() * 100 < this.stats.plasmaSplitChance) {
+            this.spawnPlasmaBall(true, ball.x, ball.y);
+          }
+        }
+      }
+
+      if (ball.elapsed >= ball.duration) {
+        if (
+          this.stats.plasmaExplosionChance > 0 &&
+          Math.random() * 100 < this.stats.plasmaExplosionChance
+        ) {
+          this.spawnDynamiteAt(ball.x, ball.y, true, false);
+        }
+        this.plasmaBalls.splice(i, 1);
+      }
+    }
+  }
+
+  private updateFlyingCircles(delta: number): void {
+    for (let i = this.flyingCircles.length - 1; i >= 0; i -= 1) {
+      const circle = this.flyingCircles[i];
+      circle.elapsed += delta;
+      circle.x += circle.vx * delta;
+      circle.y += circle.vy * delta;
+      if (circle.x < FIELD_LEFT || circle.x > FIELD_RIGHT) {
+        circle.vx *= -1;
+      }
+      if (circle.y < FIELD_TOP || circle.y > FIELD_BOTTOM) {
+        circle.vy *= -1;
+      }
+      circle.pulseTimer += delta;
+      if (circle.pulseTimer >= this.stats.pickaxeMineTime) {
+        circle.pulseTimer -= this.stats.pickaxeMineTime;
+        this.triggerAreaMiningPulse(circle.x, circle.y, circle.radius, 'circle');
+      }
+      if (circle.elapsed >= circle.duration) {
+        this.flyingCircles.splice(i, 1);
+      }
+    }
+  }
+
+  private updateVisualEntities(delta: number): void {
+    for (const rock of this.rocks) {
+      if (rock.spawnAnim < 1) {
+        rock.spawnAnim = Math.min(1, rock.spawnAnim + delta / 0.18);
+        const t = Math.max(0, rock.spawnAnim);
+        const eased = 1 - Math.pow(1 - t, 3);
+        rock.scaleX = rock.baseScale * eased;
+        rock.scaleY = rock.baseScale * eased;
+      } else if (rock.recoilTimer > 0) {
+        rock.recoilTimer = Math.max(0, rock.recoilTimer - delta);
+        const phase = Math.sin((rock.recoilTimer / 0.18) * Math.PI);
+        rock.scaleX = rock.baseScale * (1 - 0.13 * phase);
+        rock.scaleY = rock.baseScale * (1 + 0.14 * phase);
+      } else {
+        rock.scaleX = rock.baseScale;
+        rock.scaleY = rock.baseScale;
+      }
+      if (rock.flashTimer > 0) {
+        rock.flashTimer = Math.max(0, rock.flashTimer - delta);
+      }
+    }
+
+    for (let i = this.oreDrops.length - 1; i >= 0; i -= 1) {
+      const drop = this.oreDrops[i];
+      drop.elapsed += delta;
+      drop.x += drop.vx * delta;
+      drop.y += drop.vy * delta;
+      drop.vy += 320 * delta;
+      if (drop.elapsed >= drop.duration) {
+        this.oreDrops.splice(i, 1);
+      }
+    }
+
+    for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+      const p = this.particles[i];
+      p.elapsed += delta;
+      p.x += p.vx * delta;
+      p.y += p.vy * delta;
+      p.vy += 260 * delta;
+      p.alpha = Math.max(0, 1 - p.elapsed / p.duration);
+      if (p.elapsed >= p.duration) {
+        this.particles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i -= 1) {
+      const ft = this.floatingTexts[i];
+      ft.elapsed += delta;
+      ft.y += ft.vy * delta;
+      if (ft.elapsed >= ft.duration) {
+        this.floatingTexts.splice(i, 1);
+      }
+    }
+
+    for (let i = this.beams.length - 1; i >= 0; i -= 1) {
+      this.beams[i].elapsed += delta;
+      if (this.beams[i].elapsed >= this.beams[i].duration) {
+        this.beams.splice(i, 1);
+      }
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i -= 1) {
+      this.sparks[i].elapsed += delta;
+      if (this.sparks[i].elapsed >= this.sparks[i].duration) {
+        this.sparks.splice(i, 1);
+      }
+    }
+  }
+
+  private spawnOreDropVisual(x: number, y: number, oreKind: OreKind): void {
+    if (this.oreDrops.length >= 85) {
+      return;
+    }
+    this.oreDrops.push({
+      x,
+      y: y - 10,
+      vx: (Math.random() - 0.5) * 145,
+      vy: -(95 + Math.random() * 85),
+      oreKind,
+      elapsed: 0,
+      duration: 0.55,
+    });
+  }
+
+  private spawnRockBreakParticles(x: number, y: number, color: string, count: number): void {
+    const budget = Math.min(count, Math.max(0, 140 - this.particles.length));
+    for (let i = 0; i < budget; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 55 + Math.random() * 145;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40,
+        size: 3 + Math.random() * 5,
+        color,
+        alpha: 1,
+        elapsed: 0,
+        duration: 0.32 + Math.random() * 0.25,
+      });
+    }
+  }
+
+  private spawnFloatingText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    scale: number,
+  ): void {
+    this.floatingTexts.push({
+      x,
+      y,
+      vy: -42,
+      text,
+      color,
+      scale,
+      elapsed: 0,
+      duration: 0.72,
+    });
+  }
+
+  private finishSession(): void {
+    this.phase = 'finished';
+    let d100Roll: number | null = null;
+    let d100Multiplied = false;
+
+    const finalOres: Record<OreKind, number> = { ...this.oresGathered };
+    if (hasTalent(this.save, 'd100')) {
+      d100Roll = Math.floor(Math.random() * 100) + 1;
+      if (d100Roll === 1 || d100Roll === 10 || d100Roll === 100) {
+        d100Multiplied = true;
+        this.save.stats.d100Rolls += 1;
+        for (const ore of ORE_ORDER) {
+          finalOres[ore] *= 5;
+        }
+      }
+    }
+
+    const barsCrafted = smeltOresToBars(finalOres, this.stats, this.save);
+    for (const ore of ORE_ORDER) {
+      this.save.bars[ore] += barsCrafted[ore];
+      this.save.stats.barsCrafted += barsCrafted[ore];
+    }
+
+    this.summaryBuilt = {
+      oresGathered: finalOres,
+      barsCrafted,
+      xpGathered: this.xpThisRound,
+      levelsGained: this.levelsGained,
+      talentPointsGained: this.talentPointsGained,
+      rocksMined: this.rocksMinedThisSession,
+      d100Roll,
+      d100Multiplied,
+      artifactFound: this.artifactCollectedInSession,
+    };
+  }
+
+  getHudSnapshot(): SessionHudSnapshot {
+    const bigRock = this.isBigRockMode ? this.rocks[0] : undefined;
+    return {
+      isBigRockMode: this.isBigRockMode,
+      timeLeft: Math.max(0, this.timeLimit - this.timeElapsed),
+      totalTime: this.timeLimit,
+      rocksLeft: this.rocks.length,
+      bigRockHp: bigRock ? Math.max(0, Math.ceil(bigRock.hp)) : 0,
+      bigRockMaxHp: bigRock ? bigRock.maxHp : 3500,
+      oresGathered: { ...this.oresGathered },
+      level: this.save.level,
+      currentXp: this.save.currentXp,
+      xpNeedForNextLevel: this.save.xpNeedForNextLevel,
+      xpThisRound: this.xpThisRound,
+      totalTalentPoints: this.save.totalTalentPoints,
+      potions: this.potions,
+      flowersCount: this.flowers.length,
+      isGoldenCursor: this.isGoldenCursor,
+      isEnergyActive: this.energyTimeLeft > 0,
+      isInflateActive: this.inflateTimeLeft > 0,
+      areaShape: this.areaShape,
+      bannerText: this.bannerText,
+      levelUpToast: this.levelUpToast,
+    };
+  }
+}
