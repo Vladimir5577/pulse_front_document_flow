@@ -353,12 +353,12 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
               y2={edge.y2}
               stroke={
                 edge.state === 'bought'
-                  ? '#4ade80'
+                  ? 'rgba(74, 222, 128, 0.72)'
                   : edge.state === 'unlocked'
-                    ? '#f5c542'
-                    : 'rgba(148, 163, 184, 0.28)'
+                    ? 'rgba(122, 162, 255, 0.62)'
+                    : 'rgba(255, 255, 255, 0.12)'
               }
-              strokeWidth={edge.state === 'locked' ? 2 : 3.5}
+              strokeWidth={edge.state === 'locked' ? 1.5 : 2.5}
               strokeDasharray={edge.state === 'locked' ? '6 6' : undefined}
               strokeLinecap="round"
             />

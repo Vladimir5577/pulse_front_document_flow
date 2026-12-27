@@ -7,6 +7,7 @@ export function getSpriteUrl(key: string): string {
 export class SpriteCache {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly loading = new Map<string, Promise<HTMLImageElement | null>>();
+  private readonly whiteSilhouettes = new Map<string, HTMLCanvasElement>();
 
   get(key: string): HTMLImageElement | null {
     const img = this.images.get(key);
@@ -17,6 +18,30 @@ export class SpriteCache {
       this.load(key);
     }
     return null;
+  }
+
+  getWhiteSilhouette(key: string): HTMLCanvasElement | null {
+    const cached = this.whiteSilhouettes.get(key);
+    if (cached) {
+      return cached;
+    }
+    const img = this.get(key);
+    if (!img || typeof document === 'undefined') {
+      return null;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    ctx.drawImage(img, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    this.whiteSilhouettes.set(key, canvas);
+    return canvas;
   }
 
   load(key: string): Promise<HTMLImageElement | null> {

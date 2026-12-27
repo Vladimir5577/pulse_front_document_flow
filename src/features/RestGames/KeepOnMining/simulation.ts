@@ -28,18 +28,22 @@ export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 720;
 export const FIELD_LEFT = 150;
 export const FIELD_RIGHT = 1130;
-export const FIELD_TOP = 110;
-export const FIELD_BOTTOM = 650;
+export const FIELD_TOP = 112;
+export const FIELD_BOTTOM = 656;
+export const TILE_ROW_COUNT = 14;
 
 export type RockEntity = {
   id: number;
   x: number;
   y: number;
+  rowIndex: number;
   baseScale: number;
   scaleX: number;
   scaleY: number;
+  spawnDelay: number;
   spawnAnim: number;
-  recoilTimer: number;
+  recoilElapsed: number;
+  recoilDuration: number;
   flashTimer: number;
   flipped: boolean;
   hp: number;
@@ -56,9 +60,12 @@ export type PickaxeSwingEntity = {
   id: number;
   x: number;
   y: number;
+  impactX: number;
+  impactY: number;
   targetRockId: number;
   side: 'left' | 'right';
   elapsed: number;
+  hitTime: number;
   duration: number;
   hitDone: boolean;
   isHammer: boolean;
@@ -67,13 +74,25 @@ export type PickaxeSwingEntity = {
 };
 
 export type OreDropEntity = {
+  startX: number;
+  startY: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
+  ctrlX: number;
+  ctrlY: number;
+  targetX: number;
+  targetY: number;
   oreKind: OreKind;
-  elapsed: number;
-  duration: number;
+  oreValue: number;
+  stage: 'delay' | 'pop' | 'hover' | 'fly';
+  stageElapsed: number;
+  delayDuration: number;
+  popDuration: number;
+  hoverDuration: number;
+  flyDuration: number;
+  targetScale: number;
+  currentScale: number;
+  rotation: number;
 };
 
 export type ParticleEntity = {
@@ -82,10 +101,13 @@ export type ParticleEntity = {
   vx: number;
   vy: number;
   size: number;
+  rotation: number;
+  vr: number;
   color: string;
   alpha: number;
   elapsed: number;
   duration: number;
+  kind: 'shard' | 'spark' | 'ring';
 };
 
 export type FloatingTextEntity = {
@@ -175,6 +197,7 @@ export type SessionHudSnapshot = {
   bigRockHp: number;
   bigRockMaxHp: number;
   oresGathered: Record<OreKind, number>;
+  orePulseTimers: Record<OreKind, number>;
   level: number;
   currentXp: number;
   xpNeedForNextLevel: number;
@@ -219,15 +242,19 @@ export class MiningSessionSimulation {
   timeElapsed = 0;
   timeLimit: number;
   phase: 'intro' | 'playing' | 'outro' | 'finished' = 'intro';
-  introTimer = 0.72;
-  outroTimer = 0.85;
+  introTimer = 1.24;
+  outroTimer = 0.9;
   waveProgress = 0;
+  tileRowWaveElapsed: number[] = Array.from({ length: TILE_ROW_COUNT }, () => -1);
   shakeMagnitude = 0;
   bannerText: string | null = 'НАЧАТЬ ДОБЫЧУ!';
+  bannerAnimProgress = 0;
   levelUpToast: string | null = null;
   levelUpToastTimer = 0;
 
   oresGathered: Record<OreKind, number> = createZeroOreRecord();
+  displayedOresGathered: Record<OreKind, number> = createZeroOreRecord();
+  orePulseTimers: Record<OreKind, number> = createZeroOreRecord();
   xpThisRound = 0;
   levelsGained = 0;
   talentPointsGained = 0;
@@ -238,6 +265,9 @@ export class MiningSessionSimulation {
   goldenChestSpawned = false;
 
   private nextEntityId = 1;
+  private introWaveRowTriggered = 0;
+  private introWaveClock = 0;
+  private introRocksDistributed = 0;
   private minePulseTimer = 0;
   private oneSecondTimer = 0;
   private autoRockTimer = 0;
@@ -315,15 +345,19 @@ export class MiningSessionSimulation {
 
   private spawnInitialRocks(): void {
     if (this.isBigRockMode) {
+      this.introTimer = 0.65;
       this.rocks.push({
         id: this.nextEntityId++,
         x: WORLD_WIDTH / 2,
-        y: WORLD_HEIGHT / 2 + 12,
+        y: WORLD_HEIGHT / 2 + 14,
+        rowIndex: 7,
         baseScale: 1,
-        scaleX: 1,
-        scaleY: 1,
-        spawnAnim: 1,
-        recoilTimer: 0,
+        scaleX: 0.01,
+        scaleY: 0.01,
+        spawnDelay: 0.1,
+        spawnAnim: 0,
+        recoilElapsed: 0,
+        recoilDuration: 0,
         flashTimer: 0,
         flipped: false,
         hp: 3500,
@@ -338,19 +372,59 @@ export class MiningSessionSimulation {
       return;
     }
 
+    this.introWaveRowTriggered = 0;
+    this.introWaveClock = 0;
+    this.introRocksDistributed = 0;
+    this.triggerIntroWaveRow(0);
+    this.introWaveRowTriggered = 1;
+  }
+
+  private triggerIntroWaveRow(rowIndex: number): void {
+    if (rowIndex < 0 || rowIndex >= TILE_ROW_COUNT) {
+      return;
+    }
+    this.tileRowWaveElapsed[rowIndex] = 0;
+    if (rowIndex % 3 === 0) {
+      this.audio.play('woosh', { minGapMs: 90, pitchSpread: 0.08, volume: 0.25 });
+    }
     const total = this.stats.totalRocksToSpawn;
-    for (let i = 0; i < total; i += 1) {
-      this.spawnOneRock(true);
+    const basePerRow = Math.floor(total / TILE_ROW_COUNT);
+    const remainder = total % TILE_ROW_COUNT;
+    let count = basePerRow;
+    if (rowIndex < remainder) {
+      count += 1;
+    }
+    if (rowIndex === TILE_ROW_COUNT - 1) {
+      count = Math.max(0, total - this.introRocksDistributed);
+    }
+    this.introRocksDistributed += count;
+    for (let i = 0; i < count; i += 1) {
+      this.spawnOneRockInRow(rowIndex, true);
     }
   }
 
   private spawnOneRock(isInitial: boolean): void {
+    const rowIndex = Math.floor(Math.random() * TILE_ROW_COUNT);
+    this.spawnOneRockInRow(rowIndex, isInitial);
+  }
+
+  private spawnOneRockInRow(rowIndex: number, isInitial: boolean): void {
     if (this.isBigRockMode || this.rocks.length >= 430) {
       return;
     }
     this.save.stats.totalRocksSpawned += 1;
-    const x = FIELD_LEFT + 28 + Math.random() * (FIELD_RIGHT - FIELD_LEFT - 56);
-    const y = FIELD_TOP + 26 + Math.random() * (FIELD_BOTTOM - FIELD_TOP - 52);
+    const rowHeight = (FIELD_BOTTOM - FIELD_TOP - 36) / TILE_ROW_COUNT;
+    const rowCenterY = FIELD_TOP + 22 + (rowIndex + 0.5) * rowHeight;
+    const x = FIELD_LEFT + 34 + Math.random() * (FIELD_RIGHT - FIELD_LEFT - 68);
+    const y = Math.max(
+      FIELD_TOP + 24,
+      Math.min(FIELD_BOTTOM - 22, rowCenterY + (Math.random() - 0.5) * rowHeight * 0.85),
+    );
+
+    if (!isInitial) {
+      this.tileRowWaveElapsed[rowIndex] = 0;
+      this.spawnImpactRing(x, y + 8, '#e2e8f0', 28);
+    }
 
     let oreKind: OreKind = 'gold';
     let tier: RockEntity['tier'] = 'normal';
@@ -368,7 +442,6 @@ export class MiningSessionSimulation {
         oreKind = ore;
         tier = 'chunk';
         rolled = true;
-        this.save.stats.chunkMined[ore] += 1;
       }
       remaining = Math.max(1, remaining - chunkC);
 
@@ -377,7 +450,6 @@ export class MiningSessionSimulation {
         oreKind = ore;
         tier = 'full';
         rolled = true;
-        this.save.stats.fullMined[ore] += 1;
       }
       remaining = Math.max(1, remaining - fullC);
     }
@@ -406,16 +478,19 @@ export class MiningSessionSimulation {
       }
     }
 
-    const baseScale = 0.88 + Math.random() * 0.24;
+    const baseScale = 0.86 + Math.random() * 0.26;
     this.rocks.push({
       id: this.nextEntityId++,
       x,
       y,
+      rowIndex,
       baseScale,
-      scaleX: isInitial ? 0.01 : 0.05,
-      scaleY: isInitial ? 0.01 : 0.05,
-      spawnAnim: isInitial ? -Math.random() * 0.35 : 0,
-      recoilTimer: 0,
+      scaleX: 0.001,
+      scaleY: 0.001,
+      spawnDelay: isInitial ? 0.14 : 0.04,
+      spawnAnim: 0,
+      recoilElapsed: 0,
+      recoilDuration: 0,
       flashTimer: 0,
       flipped: Math.random() < 0.5,
       hp: this.stats.rockHp,
@@ -509,7 +584,18 @@ export class MiningSessionSimulation {
 
     if (this.phase === 'intro') {
       this.introTimer -= delta;
-      this.waveProgress = Math.min(1, 1 - this.introTimer / 0.72);
+      this.bannerAnimProgress = Math.min(1, this.bannerAnimProgress + delta / 0.25);
+      if (!this.isBigRockMode && this.introWaveRowTriggered < TILE_ROW_COUNT) {
+        this.introWaveClock += delta;
+        while (
+          this.introWaveRowTriggered < TILE_ROW_COUNT &&
+          this.introWaveClock >= this.introWaveRowTriggered * 0.065
+        ) {
+          this.triggerIntroWaveRow(this.introWaveRowTriggered);
+          this.introWaveRowTriggered += 1;
+        }
+      }
+      this.waveProgress = Math.min(1, 1 - Math.max(0, this.introTimer) / 1.24);
       if (this.introTimer <= 0) {
         this.phase = 'playing';
         this.bannerText = null;
@@ -519,7 +605,13 @@ export class MiningSessionSimulation {
 
     if (this.phase === 'outro') {
       this.outroTimer -= delta;
-      if (this.outroTimer <= 0) {
+      if (this.outroTimer <= 0 && this.oreDrops.length === 0) {
+        this.finishSession();
+      } else if (this.outroTimer <= -0.35) {
+        for (const drop of this.oreDrops) {
+          this.displayedOresGathered[drop.oreKind] = this.oresGathered[drop.oreKind];
+        }
+        this.oreDrops.length = 0;
         this.finishSession();
       }
       return;
@@ -746,20 +838,27 @@ export class MiningSessionSimulation {
       this.save.stats.hammersSpawned += 1;
     }
     this.save.stats.pickaxesSpawned += 1;
-    const side: 'left' | 'right' = Math.random() < 0.5 ? 'left' : 'right';
-    const spreadX = this.isBigRockMode ? 45 + Math.random() * 55 : 14 + Math.random() * 10;
-    const spreadY = this.isBigRockMode ? 12 + Math.random() * 55 : 10 + Math.random() * 8;
+    const side: 'left' | 'right' = Math.random() < 0.5 ? 'right' : 'left';
+    const spreadX = this.isBigRockMode ? 68 + Math.random() * 58 : 22 + Math.random() * 11;
+    const spreadY = this.isBigRockMode ? -14 + Math.random() * 68 : 6 + Math.random() * 8;
+    const pivotX = side === 'right' ? rock.x - spreadX : rock.x + spreadX;
+    const pivotY = rock.y + spreadY;
+    const impactX = rock.x + (side === 'right' ? -4 : 4) + (Math.random() - 0.5) * 10;
+    const impactY = rock.y - (this.isBigRockMode ? 24 : 8) + (Math.random() - 0.5) * 8;
     this.swings.push({
       id: this.nextEntityId++,
-      x: side === 'left' ? rock.x - spreadX : rock.x + spreadX,
-      y: rock.y - spreadY,
+      x: pivotX,
+      y: pivotY,
+      impactX,
+      impactY,
       targetRockId: rock.id,
       side,
       elapsed: 0,
-      duration: 0.27,
+      hitTime: 0.27,
+      duration: 0.315,
       hitDone: false,
       isHammer,
-      scale: this.isBigRockMode ? 2.1 : 1,
+      scale: this.isBigRockMode ? 2.25 : 1.08,
       spriteKey: isHammer ? 't_icon_toolshammer_01_01' : this.getEquippedPickaxeSprite(),
     });
   }
@@ -773,10 +872,11 @@ export class MiningSessionSimulation {
     for (let i = this.swings.length - 1; i >= 0; i -= 1) {
       const swing = this.swings[i];
       swing.elapsed += delta;
-      if (!swing.hitDone && swing.elapsed >= 0.19) {
+      if (!swing.hitDone && swing.elapsed >= swing.hitTime) {
         swing.hitDone = true;
         const rock = rockById.get(swing.targetRockId);
         if (rock && rock.hp > 0) {
+          this.spawnHitSparks(swing.impactX, swing.impactY, swing.isHammer ? '#fbbf24' : '#f8fafc');
           this.applyPickaxeHit(rock, swing.isHammer);
         }
       }
@@ -881,8 +981,9 @@ export class MiningSessionSimulation {
       return;
     }
     rock.hp -= damage;
-    rock.flashTimer = 0.16;
-    rock.recoilTimer = 0.18;
+    rock.flashTimer = 0.2;
+    rock.recoilElapsed = 0;
+    rock.recoilDuration = rock.tier === 'bigRock' ? 0.286 : 0.2;
 
     if (this.save.settings.showDamageNumbers && this.floatingTexts.length < 65) {
       const label = isInsta
@@ -913,6 +1014,11 @@ export class MiningSessionSimulation {
     }
     this.save.stats.totalRocksMined += 1;
     this.rocksMinedThisSession += 1;
+    if (rock.tier === 'chunk') {
+      this.save.stats.chunkMined[rock.oreKind] += 1;
+    } else if (rock.tier === 'full') {
+      this.save.stats.fullMined[rock.oreKind] += 1;
+    }
 
     if (this.save.settings.screenShakeEnabled) {
       this.shakeMagnitude = Math.min(7, this.shakeMagnitude + (rock.tier === 'bigRock' ? 6 : 2.1));
@@ -930,7 +1036,8 @@ export class MiningSessionSimulation {
         : rock.tier === 'chest' || rock.tier === 'goldenChest'
           ? '#facc15'
           : ORE_BY_KIND[rock.oreKind].color;
-    this.spawnRockBreakParticles(rock.x, rock.y, oreColor, rock.tier === 'bigRock' ? 32 : 8);
+    this.spawnRockBreakParticles(rock.x, rock.y, oreColor, rock.tier === 'bigRock' ? 36 : 11);
+    this.spawnImpactRing(rock.x, rock.y, oreColor, rock.tier === 'bigRock' ? 140 : 42);
 
     if (rock.tier === 'bigRock') {
       return;
@@ -979,10 +1086,8 @@ export class MiningSessionSimulation {
       for (let i = 0; i < count; i += 1) {
         const ore =
           this.stats.unlockedOres[Math.floor(Math.random() * this.stats.unlockedOres.length)];
-        this.addOre(ore, 1, rock.minedWithHammer);
-        if (i < 12) {
-          this.spawnOreDropVisual(rock.x, rock.y, ore);
-        }
+        const gained = this.addOre(ore, 1, rock.minedWithHammer);
+        this.spawnOreDropVisual(rock.x, rock.y, ore, gained);
       }
       return;
     }
@@ -999,14 +1104,12 @@ export class MiningSessionSimulation {
   private dropOreFromRock(rock: RockEntity, count: number): void {
     const oreKind: OreKind = rock.tier === 'normal' ? 'gold' : rock.oreKind;
     for (let i = 0; i < count; i += 1) {
-      this.addOre(oreKind, 1, rock.minedWithHammer);
-      if (i < 5) {
-        this.spawnOreDropVisual(rock.x, rock.y, oreKind);
-      }
+      const gained = this.addOre(oreKind, 1, rock.minedWithHammer);
+      this.spawnOreDropVisual(rock.x, rock.y, oreKind, gained);
     }
   }
 
-  private addOre(oreKind: OreKind, baseAmount: number, fromHammer: boolean): void {
+  private addOre(oreKind: OreKind, baseAmount: number, fromHammer: boolean): number {
     let amount = baseAmount;
     let doubled = false;
 
@@ -1040,6 +1143,7 @@ export class MiningSessionSimulation {
     const gained = amount * this.stats.materialsTotalWorth;
     this.oresGathered[oreKind] += gained;
     this.save.stats.oresMined += gained;
+    return gained;
   }
 
   private grantXpFromRock(): void {
@@ -1410,19 +1514,54 @@ export class MiningSessionSimulation {
     }
   }
 
+  private getOreHudTarget(oreKind: OreKind): { tx: number; ty: number } {
+    const idx = Math.max(0, this.stats.unlockedOres.indexOf(oreKind));
+    const col = idx % 4;
+    const row = Math.floor(idx / 4);
+    return {
+      tx: 58 + col * 86,
+      ty: 34 + row * 38,
+    };
+  }
+
   private updateVisualEntities(delta: number): void {
+    for (let r = 0; r < TILE_ROW_COUNT; r += 1) {
+      if (this.tileRowWaveElapsed[r] >= 0) {
+        this.tileRowWaveElapsed[r] += delta;
+        if (this.tileRowWaveElapsed[r] >= 0.21) {
+          this.tileRowWaveElapsed[r] = -1;
+        }
+      }
+    }
+
+    for (const ore of ORE_ORDER) {
+      if (this.orePulseTimers[ore] > 0) {
+        this.orePulseTimers[ore] = Math.max(0, this.orePulseTimers[ore] - delta);
+      }
+    }
+
     for (const rock of this.rocks) {
-      if (rock.spawnAnim < 1) {
+      if (rock.spawnDelay > 0) {
+        rock.spawnDelay = Math.max(0, rock.spawnDelay - delta);
+        rock.scaleX = 0.001;
+        rock.scaleY = 0.001;
+      } else if (rock.spawnAnim < 1) {
         rock.spawnAnim = Math.min(1, rock.spawnAnim + delta / 0.18);
-        const t = Math.max(0, rock.spawnAnim);
-        const eased = 1 - Math.pow(1 - t, 3);
-        rock.scaleX = rock.baseScale * eased;
-        rock.scaleY = rock.baseScale * eased;
-      } else if (rock.recoilTimer > 0) {
-        rock.recoilTimer = Math.max(0, rock.recoilTimer - delta);
-        const phase = Math.sin((rock.recoilTimer / 0.18) * Math.PI);
-        rock.scaleX = rock.baseScale * (1 - 0.13 * phase);
-        rock.scaleY = rock.baseScale * (1 + 0.14 * phase);
+        const t = rock.spawnAnim;
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const popScale = t >= 1 ? 1 : 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+        rock.scaleX = rock.baseScale * Math.max(0.01, popScale);
+        rock.scaleY = rock.baseScale * Math.max(0.01, popScale);
+      } else if (rock.recoilDuration > 0 && rock.recoilElapsed < rock.recoilDuration) {
+        rock.recoilElapsed = Math.min(rock.recoilDuration, rock.recoilElapsed + delta);
+        const half = rock.recoilDuration * 0.5;
+        const factor =
+          rock.recoilElapsed <= half
+            ? rock.recoilElapsed / half
+            : 1 - (rock.recoilElapsed - half) / half;
+        rock.scaleX = rock.baseScale * (1 - 0.1304 * factor);
+        rock.scaleY = rock.baseScale * (1 + 0.1765 * factor);
       } else {
         rock.scaleX = rock.baseScale;
         rock.scaleY = rock.baseScale;
@@ -1432,24 +1571,79 @@ export class MiningSessionSimulation {
       }
     }
 
+    const timeLeft = Math.max(0, this.timeLimit - this.timeElapsed);
+    const isEndingFast = this.phase === 'outro' || timeLeft < 1;
+
     for (let i = this.oreDrops.length - 1; i >= 0; i -= 1) {
       const drop = this.oreDrops[i];
-      drop.elapsed += delta;
-      drop.x += drop.vx * delta;
-      drop.y += drop.vy * delta;
-      drop.vy += 320 * delta;
-      if (drop.elapsed >= drop.duration) {
-        this.oreDrops.splice(i, 1);
+      drop.stageElapsed += delta;
+
+      if (drop.stage === 'delay') {
+        if (drop.stageElapsed >= drop.delayDuration || isEndingFast) {
+          drop.stage = 'pop';
+          drop.stageElapsed = 0;
+        }
+      } else if (drop.stage === 'pop') {
+        const dur = isEndingFast ? 0.04 : drop.popDuration;
+        const t = Math.min(1, drop.stageElapsed / dur);
+        const backOut = 1 + 1.5 * Math.pow(t - 1, 3) + 0.5 * Math.pow(t - 1, 2);
+        drop.currentScale = drop.targetScale * Math.max(0.01, backOut);
+        drop.y = drop.startY - Math.sin(t * Math.PI * 0.5) * 14;
+        if (t >= 1) {
+          drop.startY = drop.y;
+          drop.stage = 'hover';
+          drop.stageElapsed = 0;
+        }
+      } else if (drop.stage === 'hover') {
+        const effectiveHover = isEndingFast
+          ? 0.01
+          : timeLeft < 2
+            ? Math.min(drop.hoverDuration, 0.12)
+            : timeLeft < 3
+              ? Math.min(drop.hoverDuration, 0.25)
+              : drop.hoverDuration;
+        drop.y = drop.startY + Math.sin(drop.stageElapsed * 9) * 2.5;
+        if (drop.stageElapsed >= effectiveHover) {
+          drop.startX = drop.x;
+          drop.startY = drop.y;
+          drop.stage = 'fly';
+          drop.stageElapsed = 0;
+        }
+      } else {
+        const effectiveFly = isEndingFast
+          ? 0.09
+          : timeLeft < 2
+            ? Math.min(drop.flyDuration, 0.15)
+            : timeLeft < 3
+              ? Math.min(drop.flyDuration, 0.22)
+              : drop.flyDuration;
+        const t = Math.min(1, drop.stageElapsed / effectiveFly);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const inv = 1 - eased;
+        drop.x = inv * inv * drop.startX + 2 * inv * eased * drop.ctrlX + eased * eased * drop.targetX;
+        drop.y = inv * inv * drop.startY + 2 * inv * eased * drop.ctrlY + eased * eased * drop.targetY;
+        drop.currentScale = drop.targetScale * (1 - 0.25 * eased);
+        if (t >= 1) {
+          this.displayedOresGathered[drop.oreKind] += drop.oreValue;
+          this.orePulseTimers[drop.oreKind] = 0.22;
+          this.audio.play('coins', { minGapMs: 48, pitchSpread: 0.14, volume: 0.42 });
+          this.oreDrops.splice(i, 1);
+        }
       }
     }
 
     for (let i = this.particles.length - 1; i >= 0; i -= 1) {
       const p = this.particles[i];
       p.elapsed += delta;
-      p.x += p.vx * delta;
-      p.y += p.vy * delta;
-      p.vy += 260 * delta;
-      p.alpha = Math.max(0, 1 - p.elapsed / p.duration);
+      if (p.kind === 'ring') {
+        p.alpha = Math.max(0, 1 - p.elapsed / p.duration);
+      } else {
+        p.x += p.vx * delta;
+        p.y += p.vy * delta;
+        p.vy += (p.kind === 'spark' ? 120 : 380) * delta;
+        p.rotation += p.vr * delta;
+        p.alpha = Math.max(0, 1 - p.elapsed / p.duration);
+      }
       if (p.elapsed >= p.duration) {
         this.particles.splice(i, 1);
       }
@@ -1479,36 +1673,101 @@ export class MiningSessionSimulation {
     }
   }
 
-  private spawnOreDropVisual(x: number, y: number, oreKind: OreKind): void {
-    if (this.oreDrops.length >= 85) {
+  private spawnOreDropVisual(x: number, y: number, oreKind: OreKind, oreValue: number): void {
+    if (this.oreDrops.length >= 220) {
+      this.displayedOresGathered[oreKind] += oreValue;
+      this.orePulseTimers[oreKind] = 0.18;
       return;
     }
+    const startX = x + (Math.random() - 0.5) * 52;
+    const startY = y - (14 + Math.random() * 20);
+    const { tx, ty } = this.getOreHudTarget(oreKind);
+    const midX = (startX + tx) * 0.5 + (Math.random() - 0.5) * 140;
+    const midY = Math.min(startY, ty) - (35 + Math.random() * 75);
+
     this.oreDrops.push({
-      x,
-      y: y - 10,
-      vx: (Math.random() - 0.5) * 145,
-      vy: -(95 + Math.random() * 85),
+      startX,
+      startY,
+      x: startX,
+      y: startY,
+      ctrlX: midX,
+      ctrlY: midY,
+      targetX: tx,
+      targetY: ty,
       oreKind,
-      elapsed: 0,
-      duration: 0.55,
+      oreValue,
+      stage: 'delay',
+      stageElapsed: 0,
+      delayDuration: 0.025 + Math.random() * 0.02,
+      popDuration: 0.24,
+      hoverDuration: 0.1 + Math.random() * 0.36,
+      flyDuration: 0.26 + Math.random() * 0.14,
+      targetScale: 0.85 + Math.random() * 0.32,
+      currentScale: 0,
+      rotation: (Math.random() - 0.5) * 0.5,
     });
   }
 
-  private spawnRockBreakParticles(x: number, y: number, color: string, count: number): void {
-    const budget = Math.min(count, Math.max(0, 140 - this.particles.length));
+  private spawnImpactRing(x: number, y: number, color: string, maxRadius: number): void {
+    if (this.particles.length >= 210) {
+      return;
+    }
+    this.particles.push({
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      size: maxRadius,
+      rotation: 0,
+      vr: 0,
+      color,
+      alpha: 0.75,
+      elapsed: 0,
+      duration: 0.24,
+      kind: 'ring',
+    });
+  }
+
+  private spawnHitSparks(x: number, y: number, color: string): void {
+    const budget = Math.min(6, Math.max(0, 210 - this.particles.length));
     for (let i = 0; i < budget; i += 1) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 55 + Math.random() * 145;
+      const angle = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+      const speed = 75 + Math.random() * 115;
       this.particles.push({
         x,
         y,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 40,
-        size: 3 + Math.random() * 5,
+        vy: Math.sin(angle) * speed - 20,
+        size: 2.5 + Math.random() * 2.5,
+        rotation: angle,
+        vr: 0,
         color,
         alpha: 1,
         elapsed: 0,
-        duration: 0.32 + Math.random() * 0.25,
+        duration: 0.16 + Math.random() * 0.12,
+        kind: 'spark',
+      });
+    }
+  }
+
+  private spawnRockBreakParticles(x: number, y: number, color: string, count: number): void {
+    const budget = Math.min(count, Math.max(0, 210 - this.particles.length));
+    for (let i = 0; i < budget; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 70 + Math.random() * 175;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 12,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 75,
+        size: 4 + Math.random() * 6,
+        rotation: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        color: i % 3 === 0 ? '#94a3b8' : color,
+        alpha: 1,
+        elapsed: 0,
+        duration: 0.34 + Math.random() * 0.24,
+        kind: 'shard',
       });
     }
   }
@@ -1577,7 +1836,8 @@ export class MiningSessionSimulation {
       rocksLeft: this.rocks.length,
       bigRockHp: bigRock ? Math.max(0, Math.ceil(bigRock.hp)) : 0,
       bigRockMaxHp: bigRock ? bigRock.maxHp : 3500,
-      oresGathered: { ...this.oresGathered },
+      oresGathered: { ...this.displayedOresGathered },
+      orePulseTimers: { ...this.orePulseTimers },
       level: this.save.level,
       currentXp: this.save.currentXp,
       xpNeedForNextLevel: this.save.xpNeedForNextLevel,

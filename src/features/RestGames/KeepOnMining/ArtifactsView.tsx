@@ -27,7 +27,7 @@ export function ArtifactsView({ save, stats }: ArtifactsViewProps) {
               </p>
             </div>
             {bonusPct > 0 && (
-              <span className={styles.menuStatPill} style={{ borderColor: '#f5c542', color: '#fef08a' }}>
+              <span className={styles.menuStatPill} style={{ borderColor: 'rgba(122, 162, 255, 0.35)', color: '#dbeafe' }}>
                 Усиление артефактов: +{bonusPct}%
               </span>
             )}
@@ -47,7 +47,7 @@ export function ArtifactsView({ save, stats }: ArtifactsViewProps) {
                     alt={found ? artifact.ruName : 'Неизвестный артефакт'}
                     className={found ? undefined : styles.artifactSilhouette}
                   />
-                  <div style={{ fontSize: '0.94rem', fontWeight: 800, color: found ? '#fde68a' : '#64748b' }}>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 650, color: found ? '#f3f5f8' : '#687488' }}>
                     {found ? artifact.ruName : '???'}
                   </div>
                   <p className={styles.panelSubtext} style={{ fontSize: '0.78rem' }}>

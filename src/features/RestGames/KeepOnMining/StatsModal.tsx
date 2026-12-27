@@ -177,7 +177,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
             {leaderboard.personal != null && (
               <div className={styles.skillCostRow}>
                 <span>Ваш рекорд на портале</span>
-                <strong style={{ color: '#fde68a' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
+                <strong style={{ color: '#f3f5f8' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
               </div>
             )}
             {leaderboard.items.length > 0 ? (
@@ -194,7 +194,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
                     <tr key={`${entry.name}-${idx}`}>
                       <td>{idx + 1}</td>
                       <td>{entry.name}</td>
-                      <td style={{ fontWeight: 800, color: '#fde68a' }}>
+                      <td style={{ fontWeight: 650, color: '#f3f5f8' }}>
                         {entry.score.toLocaleString('ru-RU')}
                       </td>
                     </tr>

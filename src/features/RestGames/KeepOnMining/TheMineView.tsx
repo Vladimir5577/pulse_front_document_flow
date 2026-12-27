@@ -131,7 +131,7 @@ export function TheMineView({
             <div className={styles.panelHeaderRow} style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>
               <span>Всего добыто Шахтой: {formatGameNumber(save.stats.barsMinedTheMine)} слитков</span>
               {lastMineDrop && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#fde68a', fontWeight: 800 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#f3f5f8', fontWeight: 650 }}>
                   <GameSprite spriteKey={ORE_BY_KIND[lastMineDrop.ore].barSprite} size={18} />
                   +{formatGameNumber(lastMineDrop.amount)} {ORE_BY_KIND[lastMineDrop.ore].ruName}
                   {lastMineDrop.isDouble ? ' (2X!)' : ''}
@@ -205,7 +205,7 @@ export function TheMineView({
                 <GameSprite spriteKey="sign3" size={54} alt="Знак усиления" />
                 <div>
                   <h3 className={styles.panelTitle}>Это Знак! — Активное усиление</h3>
-                  <p className={styles.panelSubtext} style={{ color: '#fef08a', fontWeight: 700 }}>
+                  <p className={styles.panelSubtext} style={{ color: '#dbeafe', fontWeight: 600 }}>
                     {describeSignBuff(activeSignBuff)}
                   </p>
                 </div>

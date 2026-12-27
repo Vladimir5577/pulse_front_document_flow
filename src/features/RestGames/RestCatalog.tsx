@@ -58,17 +58,17 @@ function renderGameGlyph(id: PortalGameId) {
 function getBannerBackground(game: PortalGameEntry): string {
   switch (game.id) {
     case 'singularity':
-      return 'linear-gradient(135deg, #312e81 0%, #6d28d9 100%)';
+      return 'radial-gradient(circle at 20% 25%, rgba(139, 92, 246, 0.28), #0d1017 72%)';
     case 'block-blast':
-      return 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 100%)';
+      return 'radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.26), #0d1017 72%)';
     case 'tetris':
-      return 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)';
+      return 'radial-gradient(circle at 20% 25%, rgba(52, 211, 153, 0.26), #0d1017 72%)';
     case 'backgammon':
-      return 'linear-gradient(135deg, #78350f 0%, #b45309 100%)';
+      return 'radial-gradient(circle at 20% 25%, rgba(251, 191, 36, 0.24), #0d1017 72%)';
     case 'frog':
-      return 'linear-gradient(135deg, #064e3b 0%, #059669 100%)';
+      return 'radial-gradient(circle at 20% 25%, rgba(16, 185, 129, 0.26), #0d1017 72%)';
     default:
-      return 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
+      return '#0d1017';
   }
 }
 

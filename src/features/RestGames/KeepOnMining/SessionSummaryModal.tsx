@@ -54,7 +54,7 @@ export function SessionSummaryModal({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
               <GameSprite spriteKey={artifact.iconSprite} size={46} alt={artifact.ruName} />
               <div>
-                <div style={{ color: '#fef08a', fontWeight: 900 }}>Найден артефакт: {artifact.ruName}!</div>
+                <div style={{ color: '#f3f5f8', fontWeight: 650 }}>Найден артефакт: {artifact.ruName}</div>
                 <div style={{ fontSize: '0.78rem', color: '#e2e8f0' }}>{artifact.ruDesc}</div>
               </div>
             </div>
@@ -122,7 +122,7 @@ export function SessionSummaryModal({
             </span>
           )}
           {summary.talentPointsGained > 0 && (
-            <span className={styles.menuStatPill} style={{ borderColor: '#f5c542', color: '#fef08a' }}>
+            <span className={styles.menuStatPill} style={{ borderColor: 'rgba(122, 162, 255, 0.38)', color: '#dbeafe' }}>
               Очков талантов: +{summary.talentPointsGained}
             </span>
           )}

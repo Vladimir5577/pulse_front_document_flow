@@ -852,8 +852,13 @@ export function KeepOnMiningGame() {
                 <div className={styles.miningOrePanel}>
                   {stats.unlockedOres.map((ore) => {
                     const def = ORE_BY_KIND[ore];
+                    const isPulsing = (hudSnapshot.orePulseTimers[ore] ?? 0) > 0;
                     return (
-                      <div key={ore} className={styles.oreChip} style={{ color: def.color }}>
+                      <div
+                        key={ore}
+                        className={`${styles.oreChip} ${isPulsing ? styles.oreChipPulsing : ''}`}
+                        style={{ color: def.color }}
+                      >
                         <GameSprite spriteKey={def.oreSprite} size={20} alt={def.ruName} />
                         <span>{formatGameNumber(hudSnapshot.oresGathered[ore])}</span>
                       </div>
@@ -929,7 +934,7 @@ export function KeepOnMiningGame() {
               <div className={styles.xpCard}>
                 <div className={styles.xpHeader}>
                   <span>Уровень {hudSnapshot.level}</span>
-                  <span style={{ color: '#fde68a' }}>Таланты: {hudSnapshot.totalTalentPoints}</span>
+                  <span style={{ color: '#9aa5b6' }}>Таланты: <strong style={{ color: '#f3f5f8' }}>{hudSnapshot.totalTalentPoints}</strong></span>
                 </div>
                 <div className={styles.xpTrack}>
                   <div

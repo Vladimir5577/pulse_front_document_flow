@@ -41,7 +41,7 @@ export function TalentsView({
                 Очки талантов: <strong style={{ color: '#4ade80' }}>{save.totalTalentPoints}</strong>
               </span>
               <span className={styles.menuStatPill}>
-                Уровень талантов: <strong style={{ color: '#fde68a' }}>{save.talentLevel}</strong>
+                Уровень талантов: <strong style={{ color: '#f3f5f8' }}>{save.talentLevel}</strong>
               </span>
               <span className={styles.menuStatPill}>
                 Прочность камней: <strong style={{ color: '#fda4af' }}>{stats.rockHp.toFixed(1)} HP</strong>
@@ -56,7 +56,7 @@ export function TalentsView({
             </div>
           ) : hasPendingOffer ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fde68a' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: '#f3f5f8' }}>
                 Выберите 1 из {save.pendingTalentOffer.length} карт таланта:
               </div>
               <div className={styles.talentOfferGrid}>

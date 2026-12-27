@@ -5,6 +5,7 @@ import {
   FIELD_RIGHT,
   FIELD_TOP,
   MiningSessionSimulation,
+  TILE_ROW_COUNT,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './simulation';
@@ -41,29 +42,30 @@ function drawMiningAreaShape(
   isGolden: boolean,
   isInflated: boolean,
   isEnergy: boolean,
+  clockSec: number,
 ): void {
   ctx.save();
   ctx.translate(x, y);
 
   const strokeColor = isGolden
-    ? '#facc15'
+    ? '#fbbf24'
     : isEnergy
-      ? '#4ade80'
+      ? '#34d399'
       : isInflated
-        ? '#38bdf8'
-        : '#ffffff';
+        ? '#60a5fa'
+        : 'rgba(248, 250, 252, 0.92)';
   const fillColor = isGolden
-    ? 'rgba(250, 204, 21, 0.16)'
+    ? 'rgba(251, 191, 36, 0.14)'
     : isEnergy
-      ? 'rgba(74, 222, 128, 0.14)'
+      ? 'rgba(52, 211, 153, 0.12)'
       : isInflated
-        ? 'rgba(56, 189, 248, 0.16)'
-        : 'rgba(255, 255, 255, 0.09)';
+        ? 'rgba(96, 165, 250, 0.14)'
+        : 'rgba(248, 250, 252, 0.06)';
 
   ctx.beginPath();
   if (shape === 'square') {
     const half = radius * 1.04;
-    drawRoundedRect(ctx, -half, -half, half * 2, half * 2, 14);
+    drawRoundedRect(ctx, -half, -half, half * 2, half * 2, 16);
   } else if (shape === 'hexagon') {
     const r = radius * 1.1;
     for (let i = 0; i < 6; i += 1) {
@@ -80,16 +82,61 @@ function drawMiningAreaShape(
 
   ctx.fillStyle = fillColor;
   ctx.fill();
-  ctx.lineWidth = isGolden ? 3.5 : 2.6;
+  ctx.shadowColor = strokeColor;
+  ctx.shadowBlur = isGolden ? 14 : 8;
+  ctx.lineWidth = isGolden ? 2.8 : 2;
   ctx.strokeStyle = strokeColor;
   ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  if (shape === 'circle') {
+    ctx.save();
+    ctx.rotate(clockSec * 0.65);
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(8, radius - 5), 0, Math.PI * 2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.beginPath();
-  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
   ctx.fillStyle = strokeColor;
   ctx.fill();
 
   ctx.restore();
+}
+
+function getRowWaveLift(elapsed: number): number {
+  if (elapsed < 0 || elapsed >= 0.21) {
+    return 0;
+  }
+  const half = 0.105;
+  const ratio = elapsed <= half ? elapsed / half : 1 - (elapsed - half) / half;
+  const smooth = ratio * ratio * (3 - 2 * ratio);
+  return smooth * 26;
+}
+
+function computePickaxeSwingAngleRad(elapsed: number, side: 'left' | 'right'): number {
+  const animTime = Math.max(0, elapsed - 0.02);
+  let unityDeg: number;
+  if (animTime <= 0.0667) {
+    const t = animTime / 0.0667;
+    const eased = 1 - Math.pow(1 - t, 2);
+    unityDeg = side === 'right' ? 8 + (24.798 - 8) * eased : -8 + (-25 - -8) * eased;
+  } else if (animTime <= 0.25) {
+    const t = (animTime - 0.0667) / (0.25 - 0.0667);
+    const eased = t * t * (2.2 - 1.2 * t);
+    unityDeg =
+      side === 'right'
+        ? 24.798 + (-54.616 - 24.798) * eased
+        : -25 + (55 - -25) * eased;
+  } else {
+    unityDeg = side === 'right' ? -54.616 : 55;
+  }
+  return (-unityDeg * Math.PI) / 180;
 }
 
 export function renderMiningWorld(
@@ -106,11 +153,19 @@ export function renderMiningWorld(
   const scale = Math.min(scaleX, scaleY);
   const offsetX = (canvasWidth - WORLD_WIDTH * scale) / 2;
   const offsetY = (canvasHeight - WORLD_HEIGHT * scale) / 2;
+  const clockSec = performance.now() * 0.001;
 
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-  skyGrad.addColorStop(0, '#10212e');
-  skyGrad.addColorStop(1, '#1a362b');
-  ctx.fillStyle = skyGrad;
+  const backdrop = ctx.createRadialGradient(
+    canvasWidth * 0.5,
+    canvasHeight * 0.45,
+    Math.min(canvasWidth, canvasHeight) * 0.1,
+    canvasWidth * 0.5,
+    canvasHeight * 0.5,
+    Math.max(canvasWidth, canvasHeight) * 0.72,
+  );
+  backdrop.addColorStop(0, '#131722');
+  backdrop.addColorStop(1, '#080a0f');
+  ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   const shakeX = sim.shakeMagnitude > 0 ? (Math.random() - 0.5) * sim.shakeMagnitude * 2 : 0;
@@ -119,54 +174,73 @@ export function renderMiningWorld(
   ctx.translate(offsetX + shakeX * scale, offsetY + shakeY * scale);
   ctx.scale(scale, scale);
 
-  const bgImg = sharedSpriteCache.get('background_2');
-  if (bgImg) {
-    ctx.globalAlpha = 0.25;
-    ctx.drawImage(bgImg, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    ctx.globalAlpha = 1;
-  }
-
   const fieldW = FIELD_RIGHT - FIELD_LEFT;
   const fieldH = FIELD_BOTTOM - FIELD_TOP;
 
   ctx.save();
-  drawRoundedRect(ctx, FIELD_LEFT - 18, FIELD_TOP - 16, fieldW + 36, fieldH + 40, 26);
-  ctx.fillStyle = '#3b2b1f';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  drawRoundedRect(ctx, FIELD_LEFT - 18, FIELD_TOP - 16, fieldW + 36, fieldH + 38, 22);
+  ctx.fillStyle = '#1b1d24';
   ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.stroke();
+  ctx.restore();
 
-  drawRoundedRect(ctx, FIELD_LEFT - 12, FIELD_TOP - 12, fieldW + 24, fieldH + 24, 22);
-  const meadowGrad = ctx.createLinearGradient(0, FIELD_TOP, 0, FIELD_BOTTOM);
-  meadowGrad.addColorStop(0, '#4f8f47');
-  meadowGrad.addColorStop(0.5, '#427c3d');
-  meadowGrad.addColorStop(1, '#346632');
-  ctx.fillStyle = meadowGrad;
+  ctx.save();
+  drawRoundedRect(ctx, FIELD_LEFT - 10, FIELD_TOP - 10, fieldW + 20, fieldH + 20, 16);
+  const dirtGrad = ctx.createLinearGradient(0, FIELD_TOP, 0, FIELD_BOTTOM);
+  dirtGrad.addColorStop(0, '#3a2b1f');
+  dirtGrad.addColorStop(1, '#261b14');
+  ctx.fillStyle = dirtGrad;
   ctx.fill();
   ctx.clip();
 
-  const cols = 14;
-  const rows = 9;
-  const cellW = (fieldW + 24) / cols;
-  const cellH = (fieldH + 24) / rows;
+  const cols = 16;
+  const cellW = (fieldW + 20) / cols;
+  const rowH = (fieldH + 20) / TILE_ROW_COUNT;
   const grassTile = sharedSpriteCache.get('fullgrass');
 
-  for (let r = 0; r < rows; r += 1) {
-    const waveLift =
-      sim.phase === 'intro'
-        ? Math.sin(Math.max(0, Math.min(1, sim.waveProgress * 1.4 - r * 0.06)) * Math.PI) * 14
-        : 0;
+  for (let r = 0; r < TILE_ROW_COUNT; r += 1) {
+    const waveLift = getRowWaveLift(sim.tileRowWaveElapsed[r] ?? -1);
+    const rowY = FIELD_TOP - 10 + r * rowH - waveLift;
+
+    const shade = r % 2 === 0 ? '#457c41' : '#3e733b';
+    ctx.fillStyle = shade;
+    ctx.fillRect(FIELD_LEFT - 10, rowY, fieldW + 20, rowH + 2);
+
+    if (waveLift > 0.5) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.fillRect(FIELD_LEFT - 10, rowY + rowH + 1, fieldW + 20, Math.min(8, waveLift * 0.4));
+    }
+
     for (let c = 0; c < cols; c += 1) {
-      const tx = FIELD_LEFT - 12 + c * cellW;
-      const ty = FIELD_TOP - 12 + r * cellH - waveLift;
+      const tx = FIELD_LEFT - 10 + c * cellW;
       if (grassTile) {
         ctx.globalAlpha = (r + c) % 2 === 0 ? 0.24 : 0.16;
-        ctx.drawImage(grassTile, tx, ty, cellW + 2, cellH + 2);
-      } else {
-        ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
-        ctx.fillRect(tx, ty, cellW, cellH);
+        ctx.drawImage(grassTile, tx, rowY, cellW + 1.5, rowH + 2);
+      } else if ((r + c) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.fillRect(tx, rowY, cellW, rowH);
       }
     }
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
+
+  const vignette = ctx.createRadialGradient(
+    WORLD_WIDTH * 0.5,
+    (FIELD_TOP + FIELD_BOTTOM) * 0.5,
+    fieldH * 0.35,
+    WORLD_WIDTH * 0.5,
+    (FIELD_TOP + FIELD_BOTTOM) * 0.5,
+    fieldW * 0.68,
+  );
+  vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vignette.addColorStop(1, 'rgba(5, 10, 8, 0.34)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(FIELD_LEFT - 10, FIELD_TOP - 10, fieldW + 20, fieldH + 20);
   ctx.restore();
 
   for (const flower of sim.flowers) {
@@ -178,7 +252,7 @@ export function renderMiningWorld(
 
   if (sim.campfire) {
     const cf = sim.campfire;
-    const pulse = 0.85 + 0.15 * Math.sin(performance.now() * 0.014);
+    const pulse = 0.85 + 0.15 * Math.sin(clockSec * 14);
     const fireGlow = ctx.createRadialGradient(cf.x, cf.y, 10, cf.x, cf.y, cf.radius * pulse);
     fireGlow.addColorStop(0, 'rgba(251, 146, 60, 0.52)');
     fireGlow.addColorStop(0.6, 'rgba(239, 68, 68, 0.22)');
@@ -196,38 +270,40 @@ export function renderMiningWorld(
 
   const sortedRocks = [...sim.rocks].sort((a, b) => a.y - b.y);
   for (const rock of sortedRocks) {
-    if (rock.spawnAnim <= 0) continue;
+    if (rock.spawnDelay > 0 || rock.spawnAnim <= 0) {
+      continue;
+    }
+    const rowLift = getRowWaveLift(sim.tileRowWaveElapsed[rock.rowIndex] ?? -1);
     ctx.save();
-    ctx.translate(rock.x, rock.y);
+    ctx.translate(rock.x, rock.y - rowLift);
     ctx.scale(rock.flipped ? -rock.scaleX : rock.scaleX, rock.scaleY);
 
     const isBig = rock.tier === 'bigRock';
-    const rw = isBig ? 270 : 62;
-    const rh = isBig ? 256 : 50;
+    const rw = isBig ? 276 : 62;
+    const rh = isBig ? 260 : 52;
 
-    ctx.fillStyle = 'rgba(10, 20, 12, 0.34)';
+    ctx.fillStyle = 'rgba(7, 14, 10, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(0, rh * 0.38, rw * 0.44, rh * 0.19, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, rh * 0.38, rw * 0.44, rh * 0.18, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    let primaryKey = 'rock_v2';
+    let chunkKey: string | null = null;
 
     if (rock.tier === 'bigRock') {
       const ratio = rock.hp / rock.maxHp;
-      const key = ratio <= 0.34 ? 'bigrock_3' : ratio <= 0.67 ? 'bigrock_2' : 'bigrock_1';
-      const img = sharedSpriteCache.get(key);
-      if (img) {
-        ctx.drawImage(img, -rw / 2, -rh / 2, rw, rh);
-      }
+      primaryKey = ratio <= 0.34 ? 'bigrock_3' : ratio <= 0.67 ? 'bigrock_2' : 'bigrock_1';
     } else if (rock.tier === 'chest' || rock.tier === 'goldenChest') {
       if (rock.tier === 'goldenChest') {
         const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
-        glow.addColorStop(0, 'rgba(250, 204, 21, 0.7)');
+        glow.addColorStop(0, 'rgba(250, 204, 21, 0.72)');
         glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(0, 0, 44, 0, Math.PI * 2);
         ctx.fill();
       }
-      const key =
+      primaryKey =
         rock.tier === 'goldenChest'
           ? rock.broken
             ? 'open_chest'
@@ -235,26 +311,25 @@ export function renderMiningWorld(
           : rock.broken
             ? 'chest_opened'
             : 'chest_closed';
-      const img = sharedSpriteCache.get(key);
-      if (img) {
-        ctx.drawImage(img, -rw / 2, -rh / 2, rw, rh);
-      }
     } else if (rock.tier === 'full') {
       const oreDef = ORE_BY_KIND[rock.oreKind];
-      const img = sharedSpriteCache.get(rock.broken ? oreDef.brokenSprite : oreDef.fullSprite);
-      if (img) {
-        ctx.drawImage(img, -rw / 2, -rh / 2, rw, rh);
-      }
+      primaryKey = rock.broken ? oreDef.brokenSprite : oreDef.fullSprite;
     } else {
-      const baseImg = sharedSpriteCache.get(rock.broken ? 'rock_b2' : 'rock_v2');
-      if (baseImg) {
-        ctx.drawImage(baseImg, -rw / 2, -rh / 2, rw, rh);
-      }
+      primaryKey = rock.broken ? 'rock_b2' : 'rock_v2';
       if (rock.tier === 'chunk') {
-        const chunkImg = sharedSpriteCache.get(ORE_BY_KIND[rock.oreKind].chunkSprite);
-        if (chunkImg) {
-          ctx.drawImage(chunkImg, -rw * 0.44, -rh * 0.44, rw * 0.88, rh * 0.88);
-        }
+        chunkKey = ORE_BY_KIND[rock.oreKind].chunkSprite;
+      }
+    }
+
+    const primaryImg = sharedSpriteCache.get(primaryKey);
+    if (primaryImg) {
+      ctx.drawImage(primaryImg, -rw / 2, -rh / 2, rw, rh);
+    }
+
+    if (chunkKey) {
+      const chunkImg = sharedSpriteCache.get(chunkKey);
+      if (chunkImg) {
+        ctx.drawImage(chunkImg, -rw * 0.44, -rh * 0.44, rw * 0.88, rh * 0.88);
       }
     }
 
@@ -274,12 +349,19 @@ export function renderMiningWorld(
     }
 
     if (rock.flashTimer > 0) {
-      ctx.globalAlpha = Math.min(0.75, (rock.flashTimer / 0.16) * 0.7);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rw * 0.42, rh * 0.42, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      const flashAlpha = Math.min(0.88, (rock.flashTimer / 0.2) * 0.85);
+      const whitePrimary = sharedSpriteCache.getWhiteSilhouette(primaryKey);
+      if (whitePrimary) {
+        ctx.globalAlpha = flashAlpha;
+        ctx.drawImage(whitePrimary, -rw / 2, -rh / 2, rw, rh);
+        if (chunkKey) {
+          const whiteChunk = sharedSpriteCache.getWhiteSilhouette(chunkKey);
+          if (whiteChunk) {
+            ctx.drawImage(whiteChunk, -rw * 0.44, -rh * 0.44, rw * 0.88, rh * 0.88);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
     }
 
     ctx.restore();
@@ -289,7 +371,7 @@ export function renderMiningWorld(
     ctx.save();
     ctx.translate(dyn.x, dyn.y);
     if (!dyn.exploded) {
-      const pulse = 1 + 0.15 * Math.sin(performance.now() * 0.04);
+      const pulse = 1 + 0.14 * Math.sin(clockSec * 40);
       ctx.scale(pulse, pulse);
       const dynImg = sharedSpriteCache.get('dynamite');
       if (dynImg) {
@@ -330,7 +412,7 @@ export function renderMiningWorld(
     ctx.beginPath();
     ctx.arc(beam.x, beam.y, beam.radius * (0.5 + t * 0.5), 0, Math.PI * 2);
     ctx.strokeStyle = beam.variant === 'sec' ? '#7dd3fc' : '#fdba74';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
   }
@@ -376,47 +458,85 @@ export function renderMiningWorld(
   }
 
   for (const swing of sim.swings) {
-    const t = Math.min(1, swing.elapsed / swing.duration);
     const img = sharedSpriteCache.get(swing.spriteKey);
-    if (!img) continue;
+    if (!img) {
+      continue;
+    }
+    const appearScale = Math.min(1, 0.55 + (swing.elapsed / 0.045) * 0.45);
+    const fadeAlpha =
+      swing.elapsed > swing.hitTime
+        ? Math.max(0, 1 - (swing.elapsed - swing.hitTime) / Math.max(0.01, swing.duration - swing.hitTime))
+        : 1;
+    const angle = computePickaxeSwingAngleRad(swing.elapsed, swing.side);
+
     ctx.save();
     ctx.translate(swing.x, swing.y);
-    const dir = swing.side === 'left' ? 1 : -1;
-    const swingAngle =
-      t < 0.65
-        ? -0.95 * dir + (t / 0.65) * 1.65 * dir
-        : 0.7 * dir - ((t - 0.65) / 0.35) * 0.25 * dir;
-    ctx.rotate(swingAngle);
-    ctx.scale(swing.side === 'left' ? -swing.scale : swing.scale, swing.scale);
-    ctx.globalAlpha = t > 0.8 ? Math.max(0, 1 - (t - 0.8) / 0.2) : 1;
-    ctx.drawImage(img, -22, -32, 44, 52);
-    ctx.restore();
-  }
+    ctx.globalAlpha = fadeAlpha;
 
-  for (const drop of sim.oreDrops) {
-    const img = sharedSpriteCache.get(ORE_BY_KIND[drop.oreKind].oreSprite);
-    const alpha = Math.max(0, 1 - Math.pow(drop.elapsed / drop.duration, 2));
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    if (img) {
-      ctx.drawImage(img, drop.x - 13, drop.y - 11, 26, 22);
+    if (swing.elapsed > 0.13 && swing.elapsed < swing.hitTime + 0.02) {
+      ctx.save();
+      ctx.beginPath();
+      const arcR = 38 * swing.scale;
+      if (swing.side === 'right') {
+        ctx.arc(0, 0, arcR, -Math.PI * 0.72, angle - Math.PI * 0.5, false);
+      } else {
+        ctx.arc(0, 0, arcR, -Math.PI * 0.28, angle - Math.PI * 0.5, true);
+      }
+      ctx.strokeStyle = swing.isHammer
+        ? 'rgba(251, 191, 36, 0.42)'
+        : 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 4.5 * swing.scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
     }
+
+    ctx.rotate(angle);
+    const s = swing.scale * appearScale;
+    ctx.scale(s, s);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 8;
+    ctx.drawImage(img, -22, -46, 44, 52);
     ctx.restore();
   }
 
   for (const p of sim.particles) {
     ctx.save();
     ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    if (p.kind === 'ring') {
+      const progress = p.elapsed / p.duration;
+      const radius = 8 + p.size * progress;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(1, 3 * (1 - progress));
+      ctx.stroke();
+    } else if (p.kind === 'spark') {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.atan2(p.vy, p.vx));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size * 1.4, -p.size * 0.35, p.size * 2.8, p.size * 0.7);
+    } else {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(-p.size * 0.55, -p.size * 0.4);
+      ctx.lineTo(p.size * 0.45, -p.size * 0.5);
+      ctx.lineTo(p.size * 0.55, p.size * 0.35);
+      ctx.lineTo(-p.size * 0.25, p.size * 0.52);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   for (const circle of sim.flyingCircles) {
-    drawMiningAreaShape(ctx, circle.x, circle.y, circle.radius, 'circle', false, true, false);
+    drawMiningAreaShape(ctx, circle.x, circle.y, circle.radius, 'circle', false, true, false, clockSec);
   }
 
   if (sim.phase === 'playing') {
+    const hud = sim.getHudSnapshot();
     drawMiningAreaShape(
       ctx,
       sim.cursorX,
@@ -424,19 +544,39 @@ export function renderMiningWorld(
       sim.getCurrentMiningRadius(),
       sim.areaShape,
       sim.isGoldenCursor,
-      sim.getHudSnapshot().isInflateActive,
-      sim.getHudSnapshot().isEnergyActive,
+      hud.isInflateActive,
+      hud.isEnergyActive,
+      clockSec,
     );
+  }
+
+  for (const drop of sim.oreDrops) {
+    if (drop.stage === 'delay' || drop.currentScale <= 0.01) {
+      continue;
+    }
+    const oreDef = ORE_BY_KIND[drop.oreKind];
+    const img = sharedSpriteCache.get(oreDef.oreSprite);
+    if (!img) {
+      continue;
+    }
+    ctx.save();
+    ctx.translate(drop.x, drop.y);
+    ctx.rotate(drop.stage === 'fly' ? drop.rotation * 0.3 : drop.rotation);
+    ctx.scale(drop.currentScale, drop.currentScale);
+    ctx.shadowColor = oreDef.glowColor;
+    ctx.shadowBlur = drop.stage === 'fly' ? 12 : 7;
+    ctx.drawImage(img, -14, -12, 28, 24);
+    ctx.restore();
   }
 
   for (const ft of sim.floatingTexts) {
     const alpha = Math.max(0, 1 - Math.pow(ft.elapsed / ft.duration, 1.8));
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `800 ${Math.round(16 * ft.scale)}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `700 ${Math.round(15 * ft.scale)}px var(--font-sans), system-ui, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = 'rgba(10, 18, 28, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(9, 11, 15, 0.88)';
     ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
@@ -453,29 +593,42 @@ export function renderMenuBackgroundPreview(
   clockSec: number,
 ): void {
   ctx.save();
-  const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-  grad.addColorStop(0, '#0c1c28');
-  grad.addColorStop(0.55, '#193b2c');
-  grad.addColorStop(1, '#10261d');
+  const grad = ctx.createRadialGradient(
+    canvasWidth * 0.5,
+    canvasHeight * 0.35,
+    40,
+    canvasWidth * 0.5,
+    canvasHeight * 0.5,
+    Math.max(canvasWidth, canvasHeight) * 0.78,
+  );
+  grad.addColorStop(0, '#131722');
+  grad.addColorStop(0.55, '#0c0f16');
+  grad.addColorStop(1, '#07090d');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-  const bg = sharedSpriteCache.get('background_2');
-  if (bg) {
-    ctx.globalAlpha = 0.22;
-    ctx.drawImage(bg, 0, 0, canvasWidth, canvasHeight);
-    ctx.globalAlpha = 1;
+  const spacing = 32;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  for (let x = 16; x < canvasWidth; x += spacing) {
+    for (let y = 16; y < canvasHeight; y += spacing) {
+      ctx.fillRect(x, y, 1.2, 1.2);
+    }
   }
 
   const samples = ['rock_gold', 'copper_lv3', 'iron_lv3', 'cobalt_lv3', 'ismium_lv3', 'iridium_lv3', 'painite_lv3'];
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < 10; i += 1) {
     const key = samples[i % samples.length];
     const img = sharedSpriteCache.get(key);
-    if (!img) continue;
-    const x = ((i * 173 + clockSec * (12 + (i % 4) * 5)) % (canvasWidth + 140)) - 70;
-    const y = ((i * 119) % Math.max(120, canvasHeight - 80)) + 40 + Math.sin(clockSec * 1.4 + i) * 10;
-    ctx.globalAlpha = 0.22;
-    ctx.drawImage(img, x, y, 64, 52);
+    if (!img) {
+      continue;
+    }
+    const x = ((i * 211 + clockSec * (8 + (i % 3) * 4)) % (canvasWidth + 140)) - 70;
+    const y =
+      ((i * 137) % Math.max(120, canvasHeight - 100)) +
+      50 +
+      Math.sin(clockSec * 1.1 + i) * 8;
+    ctx.globalAlpha = 0.14;
+    ctx.drawImage(img, x, y, 56, 46);
   }
   ctx.restore();
 }
