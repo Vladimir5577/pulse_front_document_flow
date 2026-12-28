@@ -5,6 +5,7 @@ import { Button, TextArea, TextField } from '@heroui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kanbanAttachmentsPath } from '@/redux/taskView/thunks/attachments';
 import { useConfirm } from '@/components/Dialog';
+import { EmojiPicker } from '@/components/EmojiPicker';
 import { WikiText, wrapBareUrls } from '@/components/WikiText';
 import type { BoardCardComment } from '@/types/features/projects';
 import {
@@ -113,6 +114,8 @@ export function CommentBubble({
 
       const container = containerRef.current;
       if (!container || container.contains(event.target as Node)) return;
+      // Пикер смайликов рендерится в портале — клик по нему не должен сохранять/закрывать редактор.
+      if (event.target instanceof Element && event.target.closest('[data-emoji-picker]')) return;
       if (isBusy) return;
 
       const changed = draft.trim() !== comment.body;
@@ -248,6 +251,15 @@ export function CommentBubble({
                 isEditing ? 'gap-1' : 'w-[4.25rem] gap-0.5'
               }`}
             >
+              {canEdit && isEditing && (
+                <EmojiPicker
+                  isDisabled={isBusy}
+                  placement="top end"
+                  size="sm"
+                  textareaRef={textareaRef}
+                  onChange={setDraft}
+                />
+              )}
               {canEdit && isEditing && (
                 <span className="inline-flex" title="Отменить">
                   <Button
