@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
 import { completeBoardCard } from '@/redux/taskView/thunks/cards';
 import { updateBoardCardSubtask } from '@/redux/taskView/thunks/subtasks';
-import { fetchTasks } from '@/redux/tasks/tasksThunk';
 import type { TaskListItem } from '@/types/features/tasks';
 
 export interface TasksCompleteToggleProps {
@@ -32,7 +31,6 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
       } else {
         await dispatch(updateBoardCardSubtask(item.parentId, item.id, { isCompleted: !isClosed }));
       }
-      void dispatch(fetchTasks());
     } finally {
       setIsToggling(false);
     }

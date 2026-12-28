@@ -1,7 +1,7 @@
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { apiFetch } from '@/lib/api';
 import { addProjectMember } from '@/redux/projects/thunks/members';
-import { notifyCardChanged } from '@/redux/taskView/events';
+import { emitTaskViewChanged, notifyCardChanged, type TaskViewCardPatch } from '@/redux/taskView/events';
 import type {
   BoardCardChild,
   BoardCardDetail,
@@ -203,6 +203,8 @@ export const updateBoardCardSubtask = (
     const members = projectMembers(getState());
     let updated: BoardCardSubtask | null =
       currentSubtasks(getState(), cardId).find((item) => item.id === subtaskId) ?? null;
+    const subtaskPatch: TaskViewCardPatch = { id: subtaskId };
+    let hasSubtaskPatch = false;
 
     if (patch.title !== undefined) {
       const card = await apiFetch<BoardCardDetail>(cardPath(subtaskId), {
@@ -212,6 +214,8 @@ export const updateBoardCardSubtask = (
         body: JSON.stringify({ title: patch.title.trim() }),
       });
       updated = mapChildToSubtask(card, members);
+      subtaskPatch.title = card.title;
+      hasSubtaskPatch = true;
     }
 
     if (patch.isCompleted !== undefined) {
@@ -222,6 +226,8 @@ export const updateBoardCardSubtask = (
           headers: authHeaders(accessToken),
         });
         updated = mapChildToSubtask(card, members);
+        subtaskPatch.completedAt = card.completedAt;
+        hasSubtaskPatch = true;
       }
     }
 
@@ -262,6 +268,9 @@ export const updateBoardCardSubtask = (
       id: cardId,
       ...withSubtaskCounts(subtasks),
     });
+    if (hasSubtaskPatch) {
+      emitTaskViewChanged({ kind: 'card', card: subtaskPatch });
+    }
 
     return updated;
   };
