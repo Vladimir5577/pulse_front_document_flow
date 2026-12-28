@@ -1,0 +1,1512 @@
+.shell {
+  --bastion-gold: light-dark(#9a6700, #eab308);
+  --bastion-gold-soft: light-dark(rgba(154, 103, 0, 0.12), rgba(234, 179, 8, 0.16));
+  --bastion-gold-border: light-dark(rgba(154, 103, 0, 0.42), rgba(234, 179, 8, 0.44));
+  --bastion-parchment: light-dark(#f7f2e6, #211f1b);
+  --bastion-parchment-raised: light-dark(#fbf8f0, #2a2621);
+  --bastion-iron: light-dark(#3b4252, #2c3340);
+  --bastion-iron-border: light-dark(#c7bda7, #484237);
+  --bastion-team-0: light-dark(#1d4ed8, #60a5fa);
+  --bastion-team-0-soft: light-dark(rgba(29, 78, 216, 0.1), rgba(96, 165, 250, 0.14));
+  --bastion-team-1: light-dark(#b91c1c, #f87171);
+  --bastion-team-1-soft: light-dark(rgba(185, 28, 28, 0.1), rgba(248, 113, 113, 0.14));
+  --bastion-aegis: light-dark(#0369a1, #38bdf8);
+  --bastion-heal: light-dark(#047857, #34d399);
+  --bastion-ember: light-dark(#c2410c, #fb923c);
+  box-sizing: border-box;
+  width: calc(100% - clamp(0.5rem, 2vw, 2rem));
+  max-width: 1680px;
+  margin: 0.75rem auto 1.5rem;
+  padding: clamp(0.65rem, 1.4vw, 1.15rem);
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.shell *,
+.shell *::before,
+.shell *::after {
+  box-sizing: border-box;
+}
+
+.headerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--bastion-iron-border);
+  background: linear-gradient(
+    180deg,
+    var(--bastion-parchment-raised) 0%,
+    var(--bastion-parchment) 100%
+  );
+  min-width: 0;
+}
+
+.headerTitleGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.headerTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--foreground);
+}
+
+.headerCrest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--bastion-gold);
+  flex-shrink: 0;
+}
+
+.headerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.biomeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.turnPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.turnPill[data-turn-kind='self'] {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--foreground);
+}
+
+.turnPill[data-turn-kind='ally'] {
+  border-color: color-mix(in srgb, var(--bastion-team-0) 48%, var(--border));
+  background: var(--bastion-team-0-soft);
+}
+
+.turnPill[data-turn-kind='enemy'],
+.turnPill[data-turn-kind='bot'] {
+  border-color: color-mix(in srgb, var(--bastion-team-1) 44%, var(--border));
+  background: var(--bastion-team-1-soft);
+}
+
+.turnPill[data-turn-kind='build'] {
+  border-color: var(--bastion-gold-border);
+  background: color-mix(in srgb, var(--bastion-gold) 20%, var(--surface));
+}
+
+.turnSlotName {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.headerActionButton {
+  min-height: 44px;
+}
+
+.headerIconButton {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.hudTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.hudTeamGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  min-width: 0;
+}
+
+.hudTeamGroup[data-team='0'] {
+  border-color: color-mix(in srgb, var(--bastion-team-0) 36%, var(--border));
+}
+
+.hudTeamGroup[data-team='1'] {
+  border-color: color-mix(in srgb, var(--bastion-team-1) 36%, var(--border));
+}
+
+.hudTeamHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.hudTeamLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.hudTeamLabel[data-team='0'] {
+  color: var(--bastion-team-0);
+}
+
+.hudTeamLabel[data-team='1'] {
+  color: var(--bastion-team-1);
+}
+
+.hudTeamSummary {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hudFortressGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.kingCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, transform 160ms ease-out;
+  min-width: 0;
+}
+
+.kingCard:hover {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-parchment-raised);
+}
+
+.kingCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kingCard[data-active='true'] {
+  border-color: var(--bastion-gold);
+  box-shadow: 0 0 0 1px var(--bastion-gold-border);
+}
+
+.kingCard[data-alive='false'] {
+  opacity: 0.56;
+}
+
+.kingCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.kingNameWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.bannerSwatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+}
+
+.kingName {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kingHpNumbers {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kingHpTrack {
+  position: relative;
+  width: 100%;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 62%, var(--surface-secondary));
+  overflow: hidden;
+}
+
+.kingHpFill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 220ms ease-out, background-color 180ms ease-out;
+}
+
+.kingHpFill[data-health-state='high'] {
+  background: var(--bastion-heal);
+}
+
+.kingHpFill[data-health-state='medium'] {
+  background: var(--bastion-gold);
+}
+
+.kingHpFill[data-health-state='low'] {
+  background: var(--bastion-team-1);
+}
+
+.kingCardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.5rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kingMetaRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.aegisChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bastion-aegis) 45%, var(--border));
+  background: color-mix(in srgb, var(--bastion-aegis) 14%, var(--surface));
+  color: var(--bastion-aegis);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kingFocusHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  color: var(--muted);
+}
+
+.hudCenterCluster {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0.45rem;
+  min-width: 196px;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--bastion-iron-border);
+  background: var(--bastion-parchment);
+}
+
+.roundBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.roundNumberText {
+  font-size: 0.92rem;
+  font-weight: 760;
+  color: var(--foreground);
+}
+
+.buildCountdownText {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.buildCountdownText[data-build-active='true'] {
+  color: var(--bastion-gold);
+}
+
+.windBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.windBadge[data-calm='true'] {
+  color: var(--muted);
+}
+
+.goldBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goldIcon {
+  color: var(--bastion-gold);
+  flex-shrink: 0;
+}
+
+.hudMetaStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  min-width: 0;
+}
+
+.hudChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.worldRuleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ruleDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.buffChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cameraJumpBar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cameraJumpLabel {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cameraJumpButton {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.stageFrame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.canvasWrap {
+  position: relative;
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid var(--bastion-iron-border);
+  background: #101723;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.canvasElement {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 68vh;
+  touch-action: none;
+  user-select: none;
+}
+
+.briefingBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--bastion-gold-border);
+  background: linear-gradient(
+    180deg,
+    var(--bastion-parchment-raised) 0%,
+    var(--bastion-parchment) 100%
+  );
+  color: var(--foreground);
+}
+
+.briefingContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.briefingTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 740;
+  color: var(--foreground);
+}
+
+.briefingText {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--muted);
+  max-width: 65ch;
+}
+
+.statusToast {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.48rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--bastion-gold-border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 680;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  text-align: center;
+}
+
+.victoryOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(12, 16, 24, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.victoryCard {
+  width: min(100%, 460px);
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--bastion-gold-border);
+  background: var(--surface);
+  color: var(--foreground);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.36);
+}
+
+.victoryTitle {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 780;
+  line-height: 1.2;
+}
+
+.victorySubtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.victoryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.controlsDock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--bastion-iron-border);
+  background: var(--bastion-parchment);
+  min-width: 0;
+  width: 100%;
+}
+
+.aimStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 0.9rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.aimControlsCluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.aimSliderGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.aimLabel {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.aimNumericValue {
+  min-width: 3.1rem;
+  font-size: 0.92rem;
+  font-weight: 760;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.angleInputRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.angleStepButton {
+  min-width: 44px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.angleNumberInput {
+  width: 4.5rem;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  color: var(--foreground);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.angleNumberInput:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.powerSliderWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+.powerRangeInput {
+  width: 100%;
+  min-width: 110px;
+  min-height: 44px;
+  accent-color: var(--bastion-gold);
+  cursor: pointer;
+}
+
+.fuseSelectorGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.fuseOptionButton {
+  min-width: 44px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turretSwitchButton {
+  min-height: 44px;
+}
+
+.fireActionWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.fireButton {
+  min-height: 48px;
+  min-width: 152px;
+  padding-inline: 1.25rem;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+  border: 1px solid #f59e0b;
+}
+
+.fireHintText {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bastion-ember);
+  text-align: right;
+}
+
+.weaponClassTabs {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.categoryTabButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.categoryTabButton:hover:not(:disabled) {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-parchment-raised);
+}
+
+.categoryTabButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.categoryTabButton[data-active='true'] {
+  border-color: var(--bastion-gold);
+  background: var(--bastion-gold-soft);
+  color: var(--foreground);
+}
+
+.categoryTabButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tabCountBadge {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.weaponBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 0.48rem;
+  max-height: 224px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+  min-width: 0;
+}
+
+.weaponCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-height: 68px;
+  padding: 0.52rem 0.62rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
+  min-width: 0;
+}
+
+.weaponCard:hover:not(:disabled) {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-parchment-raised);
+}
+
+.weaponCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.weaponCard[data-selected='true'] {
+  border-color: var(--bastion-gold);
+  background: var(--bastion-gold-soft);
+  box-shadow: 0 0 0 1px var(--bastion-gold-border);
+}
+
+.weaponCard[data-on-cooldown='true'] {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.weaponCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.weaponNameGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.weaponSwatch {
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+}
+
+.weaponShortName {
+  font-size: 0.84rem;
+  font-weight: 720;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cooldownBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bastion-team-1) 45%, var(--border));
+  background: var(--bastion-team-1-soft);
+  color: var(--bastion-team-1);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.weaponTagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.weaponTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.38rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.weaponTag[data-tag-kind='target'] {
+  border-color: color-mix(in srgb, var(--bastion-aegis) 45%, var(--border));
+  color: var(--bastion-aegis);
+}
+
+.weaponTag[data-tag-kind='fuse'] {
+  border-color: color-mix(in srgb, var(--bastion-ember) 45%, var(--border));
+  color: var(--bastion-ember);
+}
+
+.weaponTag[data-tag-kind='metal'] {
+  border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
+  color: var(--foreground);
+}
+
+.weaponTag[data-tag-kind='heal'] {
+  border-color: color-mix(in srgb, var(--bastion-heal) 45%, var(--border));
+  color: var(--bastion-heal);
+}
+
+.weaponTag[data-tag-kind='relic'] {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--bastion-gold);
+}
+
+.selectedWeaponStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.9rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.selectedWeaponMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.selectedWeaponHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.selectedWeaponTitle {
+  font-size: 0.92rem;
+  font-weight: 760;
+  color: var(--foreground);
+}
+
+.selectedWeaponDescription {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  color: var(--muted);
+  max-width: 65ch;
+}
+
+.selectedWeaponStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.26rem 0.56rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.buildOverlay {
+  position: relative;
+  z-index: 12;
+  width: 100%;
+  pointer-events: none;
+  min-width: 0;
+}
+
+.buildPanel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.85rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--bastion-gold-border);
+  background: linear-gradient(
+    180deg,
+    var(--bastion-parchment-raised) 0%,
+    var(--bastion-parchment) 100%
+  );
+  color: var(--foreground);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  min-width: 0;
+}
+
+.buildHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.85rem;
+  min-width: 0;
+}
+
+.buildTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.buildTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 780;
+  color: var(--foreground);
+}
+
+.buildInstruction {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.38;
+}
+
+.buildStatusBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.buildTimerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--bastion-ember) 45%, var(--border));
+  background: color-mix(in srgb, var(--bastion-ember) 12%, var(--surface));
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+
+.buildToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
+}
+
+.buildModeToggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.buildModeButton {
+  min-height: 44px;
+}
+
+.buildFooterActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pendingCountPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.buildPalette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.55rem;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+  min-width: 0;
+}
+
+.fortificationCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.42rem;
+  min-height: 92px;
+  padding: 0.62rem 0.7rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  min-width: 0;
+}
+
+.fortificationCard:hover:not(:disabled) {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-parchment-raised);
+}
+
+.fortificationCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fortificationCard[data-selected='true'] {
+  border-color: var(--bastion-gold);
+  background: var(--bastion-gold-soft);
+  box-shadow: 0 0 0 1px var(--bastion-gold-border);
+}
+
+.fortificationCard[data-affordable='false'] {
+  opacity: 0.54;
+}
+
+.fortificationTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.fortificationIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.fortificationSwatch {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 0.28rem;
+  border-width: 2px;
+  border-style: solid;
+  flex-shrink: 0;
+}
+
+.fortificationName {
+  font-size: 0.86rem;
+  font-weight: 740;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fortificationCost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.14rem 0.46rem;
+  border-radius: 999px;
+  border: 1px solid var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.fortificationCost[data-affordable='false'] {
+  border-color: color-mix(in srgb, var(--bastion-team-1) 45%, var(--border));
+  background: var(--bastion-team-1-soft);
+  color: var(--bastion-team-1);
+}
+
+.fortificationDescription {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.fortificationBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fortificationBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 0.38rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  color: var(--foreground);
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.fortificationBadge[data-badge-kind='special'] {
+  border-color: var(--bastion-gold-border);
+  background: var(--bastion-gold-soft);
+}
+
+.buildModeInfoBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.allySupplyList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.allySupplyCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.allySupplyCard[data-selected='true'] {
+  border-color: var(--bastion-heal);
+  background: color-mix(in srgb, var(--bastion-heal) 10%, var(--surface));
+}
+
+.allySupplyMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.allySupplyName {
+  font-size: 0.88rem;
+  font-weight: 740;
+  color: var(--foreground);
+}
+
+.allySupplyHp {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1024px) {
+  .hudTop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hudCenterCluster {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .roundBadge,
+  .windBadge,
+  .goldBadge {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 768px) {
+  .shell {
+    width: calc(100% - 0.5rem);
+    margin: 0.35rem auto 1rem;
+    padding: 0.55rem;
+    border-radius: 0.8rem;
+    gap: 0.55rem;
+  }
+
+  .headerBar {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .hudTop {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .hudCenterCluster {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    gap: 0.4rem;
+  }
+
+  .hudFortressGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aimStrip {
+    padding: 0.55rem;
+    gap: 0.55rem;
+  }
+
+  .aimControlsCluster {
+    flex: 1 1 100%;
+    gap: 0.55rem;
+  }
+
+  .aimSliderGroup {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .powerSliderWrap {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fireActionWrap {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .fireButton {
+    width: 100%;
+  }
+
+  .fireHintText {
+    text-align: left;
+  }
+
+  .weaponBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 240px;
+  }
+
+  .buildPanel {
+    padding: 0.65rem;
+  }
+
+  .buildPalette {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 260px;
+  }
+
+  .buildFooterActions {
+    width: 100%;
+  }
+
+  .buildFooterActions > button {
+    flex: 1 1 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kingCard,
+  .kingHpFill,
+  .categoryTabButton,
+  .weaponCard,
+  .fortificationCard {
+    transition: none;
+  }
+}
