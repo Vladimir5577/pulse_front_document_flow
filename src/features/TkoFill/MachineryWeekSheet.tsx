@@ -4,7 +4,7 @@ import { DragDropProvider, PointerSensor, type DragEndEvent } from '@dnd-kit/rea
 import { Feedback, PointerActivationConstraints } from '@dnd-kit/dom';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 import { ChevronDown, Grip, Pencil, Plus, Xmark } from '@gravity-ui/icons';
-import { Button, Checkbox, Chip, Input, Label, Spinner, Switch, TextField } from '@heroui/react';
+import { Button, Checkbox, Chip, Input, Label, Spinner, TextField } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import {
   type KeyboardEvent,
@@ -46,7 +46,7 @@ function MachineryInlineEditForm({
   onSave,
 }: MachineryInlineEditFormProps) {
   const [name, setName] = useState(vehicle.name);
-  const [isActive, setIsActive] = useState(vehicle.is_active);
+  const [polygonSearch, setPolygonSearch] = useState('');
   const [defaultPolygonIds, setDefaultPolygonIds] = useState<number[]>(
     vehicle.default_polygon_ids ?? [],
   );
@@ -64,6 +64,12 @@ function MachineryInlineEditForm({
     [polygons, selectedPolygonSet],
   );
 
+  const filteredPolygons = useMemo(() => {
+    const query = polygonSearch.trim().toLowerCase();
+    if (!query) return selectablePolygons;
+    return selectablePolygons.filter((polygon) => polygon.name.toLowerCase().includes(query));
+  }, [polygonSearch, selectablePolygons]);
+
   const togglePolygon = useCallback((polygonId: number, checked: boolean) => {
     setDefaultPolygonIds((prev) => {
       const exists = prev.includes(polygonId);
@@ -76,13 +82,12 @@ function MachineryInlineEditForm({
   const trimmedName = name.trim();
   const isDirty = useMemo(() => {
     if (trimmedName !== vehicle.name.trim()) return true;
-    if (isActive !== vehicle.is_active) return true;
 
     const initialPolygonIds = vehicle.default_polygon_ids ?? [];
     if (initialPolygonIds.length !== defaultPolygonIds.length) return true;
     const initialPolygonSet = new Set(initialPolygonIds);
     return defaultPolygonIds.some((id) => !initialPolygonSet.has(id));
-  }, [defaultPolygonIds, isActive, trimmedName, vehicle]);
+  }, [defaultPolygonIds, trimmedName, vehicle]);
   const canSubmit = trimmedName.length > 0 && isDirty && !saving;
 
   const handleSubmit = useCallback(async () => {
@@ -90,10 +95,17 @@ function MachineryInlineEditForm({
     await onSave({
       name: trimmedName,
       sort_order: vehicle.sort_order,
-      is_active: isActive,
+      is_active: vehicle.is_active,
       default_polygon_ids: defaultPolygonIds,
     });
-  }, [canSubmit, defaultPolygonIds, isActive, onSave, trimmedName, vehicle.sort_order]);
+  }, [
+    canSubmit,
+    defaultPolygonIds,
+    onSave,
+    trimmedName,
+    vehicle.is_active,
+    vehicle.sort_order,
+  ]);
 
   return (
     <div className="border-separator bg-default/20 flex min-h-0 flex-1 flex-col gap-2 border-t px-2.5 py-2.5">
@@ -108,41 +120,31 @@ function MachineryInlineEditForm({
         />
       </TextField>
 
-      <div className="border-border bg-surface flex shrink-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5">
-        <div className="min-w-0">
-          <div className="text-foreground text-xs font-medium">Активна</div>
-          <div className="text-muted text-[11px] leading-snug">
-            Неактивные скрыты из добавления в новых неделях
-          </div>
-        </div>
-        <Switch aria-label="Активна" isSelected={isActive} onChange={setIsActive}>
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
-      </div>
-
       <div className="border-border bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
-        <div className="flex shrink-0 items-start justify-between gap-2 px-3 py-2">
-          <div className="min-w-0">
-            <div className="text-foreground text-xs font-medium">
-              По умолчанию для полигонов
-            </div>
-            <div className="text-muted text-[11px] leading-snug">
-              Подставляется в пустую неделю выбранных полигонов
-            </div>
+        <div className="flex shrink-0 items-center gap-2 px-2.5 py-2">
+          <div className="min-w-0 flex-1">
+            <Input
+              fullWidth
+              aria-label="Поиск полигона"
+              placeholder="Найти полигон"
+              type="search"
+              value={polygonSearch}
+              onChange={(event) => setPolygonSearch(event.target.value)}
+            />
           </div>
           {selectablePolygons.length > 0 ? (
-            <div className="flex shrink-0 items-center gap-2 text-[11px]">
+            <div className="flex shrink-0 items-center gap-2 px-1 text-[11px]">
               <button
                 className="text-accent cursor-pointer hover:underline"
                 type="button"
                 onClick={() =>
-                  setDefaultPolygonIds(
-                    selectablePolygons.filter((polygon) => polygon.is_active).map((p) => p.id),
-                  )
+                  setDefaultPolygonIds((prev) => {
+                    const next = new Set(prev);
+                    for (const polygon of filteredPolygons) {
+                      if (polygon.is_active) next.add(polygon.id);
+                    }
+                    return [...next];
+                  })
                 }
               >
                 Все
@@ -160,13 +162,13 @@ function MachineryInlineEditForm({
           ) : null}
         </div>
 
-        {selectablePolygons.length === 0 ? (
+        {filteredPolygons.length === 0 ? (
           <p className="text-muted border-separator border-t px-3 py-2 text-sm">
-            Нет доступных полигонов.
+            {polygonSearch.trim() ? 'Ничего не найдено.' : 'Нет доступных полигонов.'}
           </p>
         ) : (
           <div className="border-separator min-h-0 flex-1 overflow-y-auto border-t">
-            {selectablePolygons.map((polygon) => (
+            {filteredPolygons.map((polygon) => (
               <div key={polygon.id} className="border-separator border-b last:border-b-0">
                 <Checkbox
                   className="w-full cursor-pointer"
