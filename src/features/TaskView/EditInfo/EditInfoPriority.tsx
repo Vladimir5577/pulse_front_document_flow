@@ -30,8 +30,10 @@ export function EditInfoPriority() {
   const [isSaving, setIsSaving] = useState(false);
 
   const currentPriority = card?.priority ?? null;
+  const isArchived = card?.isArchived === true;
 
   const handleOpenChange = (open: boolean) => {
+    if (isArchived) return;
     if (open && !isActionAllowed('card_edit', memberRole)) {
       showRightsDeniedModal(true);
       return;
@@ -66,8 +68,8 @@ export function EditInfoPriority() {
                 type="button"
                 aria-label="Приоритет"
                 aria-haspopup="listbox"
-                className="select__trigger select__trigger--full-width w-full"
-                disabled={isSaving}
+                className="select__trigger select__trigger--full-width w-full disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isSaving || isArchived}
               >
                 <span
                   className={cn(

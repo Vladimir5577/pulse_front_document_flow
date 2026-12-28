@@ -36,6 +36,14 @@ export function projectBoardArchivePath(projectId: number, boardId: number): str
   return `/projects/${projectId}/board-${boardId}/archive`;
 }
 
+export function projectBoardArchiveTaskPath(
+  projectId: number,
+  boardId: number,
+  taskId: number,
+): string {
+  return `/projects/${projectId}/board-${boardId}/archive/task-${taskId}`;
+}
+
 export function parseBoardKey(segment: string): number | null {
   const match = /^board-(\d+)$/.exec(segment);
   if (!match) return null;

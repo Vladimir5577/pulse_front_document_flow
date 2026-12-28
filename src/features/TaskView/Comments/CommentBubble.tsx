@@ -244,7 +244,7 @@ export function CommentBubble({
             </span>
           )}
 
-          {isOwn && (
+          {isOwn && (canEdit || isPending) && (
             <span
               aria-hidden={!canEdit}
               className={`ms-auto inline-flex h-8 shrink-0 items-center justify-end ${

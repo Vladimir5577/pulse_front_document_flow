@@ -106,7 +106,7 @@ export function CommentsTimeline({
           return (
             <CommentBubble
               key={`comment-${comment.id}`}
-              canEdit={!isPending}
+              canEdit={!isPending && !card.isArchived}
               cardId={cardId}
               comment={comment}
               isOwn={currentUserId === comment.authorId}

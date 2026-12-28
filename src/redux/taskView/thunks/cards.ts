@@ -221,6 +221,7 @@ export function openTaskContextFromProject(state: RootState): OpenTaskContext | 
   if (!project || !board) return null;
   return {
     projectId: project.id,
+    boardId: board.id,
     memberRole: project.memberRole,
     members: project.members,
     columns: board.columns,
@@ -252,7 +253,24 @@ export const openTask = (cardId: number, context?: OpenTaskContext | null) =>
           credentials: 'include',
           headers,
         });
-        opened = context;
+        if (context.boardId != null && card.boardId !== context.boardId) {
+          // Карточка с архивной/другой доски или другого проекта — берём её реальный контекст.
+          const data = await apiFetch<BoardCardStandalone>(`/spa/api/kanban/cards/${cardId}/standalone`, {
+            credentials: 'include',
+            headers,
+          });
+          card = data.card;
+          opened = {
+            projectId: data.projectId,
+            memberRole: data.memberRole,
+            members: data.members ?? [],
+            columns: data.columns ?? [],
+            labels: data.labels ?? [],
+            doneColumnId: data.doneColumnId,
+          };
+        } else {
+          opened = context;
+        }
       } else {
         const data = await apiFetch<BoardCardStandalone>(`/spa/api/kanban/cards/${cardId}/standalone`, {
           credentials: 'include',

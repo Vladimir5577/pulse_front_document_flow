@@ -16,11 +16,12 @@ export function EditInfoLabels() {
   const labels = useAppSelector((state) => state.taskView.card.data?.labels ?? []);
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
   const boardId = useAppSelector((state) => state.taskView.card.data?.boardId);
+  const isArchived = useAppSelector((state) => state.taskView.card.data?.isArchived === true);
   const projectId = useAppSelector((state) => state.taskView.context.projectId);
   const [isSaving, setIsSaving] = useState(false);
 
   const handleRemove = async (label: BoardCardLabel) => {
-    if (cardId == null || boardId == null || projectId == null || isSaving) return;
+    if (cardId == null || boardId == null || projectId == null || isSaving || isArchived) return;
 
     setIsSaving(true);
     try {
@@ -39,20 +40,24 @@ export function EditInfoLabels() {
             {labels.map((label) => (
               <span
                 key={label.id}
-                className="text-background leading-[22px] inline-flex items-center gap-0.5 pl-3 rounded-[calc(var(--radius)*infinity)] text-sm font-medium"
+                className={`text-background leading-[22px] inline-flex items-center gap-0.5 pl-3 rounded-[calc(var(--radius)*infinity)] text-sm font-medium ${
+                  isArchived ? 'pr-3' : ''
+                }`}
                 style={{ backgroundColor: resolveColor(label.color) }}
               >
                 <span className="truncate">{label.name}</span>
-                <ButtonIcon
-                  label={`Снять метку «${label.name}»`}
-                  className="text-inherit min-h-4 min-w-4 max-h-4 max-w-8 shrink-0 hover:bg-transparent"
-                  isDisabled={isSaving}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void handleRemove(label)}
-                >
-                  <Xmark className="size-3.5" />
-                </ButtonIcon>
+                {!isArchived ? (
+                  <ButtonIcon
+                    label={`Снять метку «${label.name}»`}
+                    className="text-inherit min-h-4 min-w-4 max-h-4 max-w-8 shrink-0 hover:bg-transparent"
+                    isDisabled={isSaving}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => void handleRemove(label)}
+                  >
+                    <Xmark className="size-3.5" />
+                  </ButtonIcon>
+                ) : null}
               </span>
             ))}
           </div>
@@ -60,7 +65,7 @@ export function EditInfoLabels() {
           <p className="text-muted text-sm">Нет меток</p>
         )}
       </InfoFieldRow>
-      {cardId != null && boardId != null && projectId != null ? (
+      {!isArchived && cardId != null && boardId != null && projectId != null ? (
         <PopoverAddCardLabel
           boardId={boardId}
           cardId={cardId}

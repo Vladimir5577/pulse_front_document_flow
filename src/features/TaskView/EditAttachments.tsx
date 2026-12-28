@@ -20,6 +20,7 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
   const dispatch = useAppDispatch();
   const memberRole = useAppSelector((state) => state.taskView.context.memberRole);
   const canEditCard = isActionAllowed('card_edit', memberRole);
+  const isArchived = card?.isArchived === true;
   const [isBusy, setIsBusy] = useState(false);
 
   if (cardId == null) {
@@ -54,15 +55,15 @@ export function EditAttachments({ card, cardId }: EditAttachmentsProps) {
         Вложения
       </span>
       <Attachments
-        actionsDisabled={isBusy || !canEditCard}
+        actionsDisabled={isArchived ? isBusy : isBusy || !canEditCard}
         aria-label="Вложения к описанию"
         attachments={attachments}
         fileUrl={(file, inline) =>
           `${kanbanAttachmentsPath(cardId)}/${file.id}/download${inline ? '?inline=1' : ''}`
         }
-        dropzoneId="kanban-card-edit"
-        onAttachmentAdd={handleAttachmentAdd}
-        onAttachmentDelete={handleAttachmentDelete}
+        dropzoneId={isArchived ? undefined : 'kanban-card-edit'}
+        onAttachmentAdd={isArchived ? undefined : handleAttachmentAdd}
+        onAttachmentDelete={isArchived ? undefined : handleAttachmentDelete}
       />
     </div>
   );

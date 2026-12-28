@@ -144,6 +144,7 @@ export function EmojiPicker({
   const [recentEmojis, setRecentEmojis] = useState<string[]>([]);
 
   const handleOpenChange = (open: boolean) => {
+    if (open && isDisabled) return;
     if (open) {
       setRecentEmojis(normalizeRecentEmojis(getRecentFromStorage()));
     }
@@ -188,7 +189,7 @@ export function EmojiPicker({
       : EMOJI_CATEGORIES;
 
   return (
-    <Popover isOpen={isOpen} onOpenChange={handleOpenChange}>
+    <Popover isOpen={isDisabled ? false : isOpen} onOpenChange={handleOpenChange}>
       <Popover.Trigger>
         <Button
           isIconOnly

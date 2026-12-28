@@ -32,20 +32,12 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
   const isDisabled = isBusy || isDeleting || isRenaming;
   const isVisible = isSelected || isMenuOpen || isDeleting || isRenaming;
 
-  const handleMenuOpenChange = (open: boolean) => {
-    if (open) {
-      const canEditBoard = isActionAllowed('board_edit', memberRole);
-      const canDeleteBoard = isActionAllowed('board_delete', memberRole);
-      if (!canEditBoard && !canDeleteBoard) {
-        showRightsDeniedModal(true);
-        return;
-      }
-    }
-    setIsMenuOpen(open);
-  };
-
   const handleRename = async () => {
     if (isDisabled) return;
+    if (!isActionAllowed('board_edit', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
 
     const title = await promptDialog({
       title: 'Переименовать доску',
@@ -73,6 +65,10 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
 
   const handleDelete = async () => {
     if (isDisabled) return;
+    if (!isActionAllowed('board_delete', memberRole)) {
+      showRightsDeniedModal(true);
+      return;
+    }
     const confirmed = await confirmDialog({
       title: 'Удалить доску?',
       message: `Доска «${board.title}» будет удалена со всеми колонками и задачами.`,
@@ -97,7 +93,7 @@ export function BoardsTabsMenu({ board, projectId, isBusy, isSelected }: BoardsT
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <Dropdown isOpen={isMenuOpen} onOpenChange={handleMenuOpenChange}>
+      <Dropdown isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <Button
           isIconOnly
           size="sm"

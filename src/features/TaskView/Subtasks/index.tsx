@@ -25,6 +25,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   const dispatch = useAppDispatch();
   const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const isMobile = useIsMobile();
+  const isArchived = card.isArchived === true;
 
   const [newTitle, setNewTitle] = useState('');
   const [isAdding, setIsAdding] = useState(false);
@@ -55,8 +56,9 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   }, [isMobile]);
 
   useEffect(() => {
+    if (isArchived) return;
     focusInput();
-  }, [cardId, focusInput]);
+  }, [cardId, focusInput, isArchived]);
 
   useEffect(() => {
     if (!isAdding && pendingFocusRef.current) {
@@ -82,6 +84,8 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
   }, [cardId, dispatch, isAdding, newTitle]);
 
   useEffect(() => {
+    if (isArchived) return;
+
     const handlePointerDown = (event: PointerEvent) => {
       const container = inputContainerRef.current;
       if (!container || container.contains(event.target as Node)) return;
@@ -97,7 +101,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [getAutosendOnBlur, handleAdd, isAdding, newTitle]);
+  }, [getAutosendOnBlur, handleAdd, isAdding, isArchived, newTitle]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -130,7 +134,7 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
           {subtasks.map((subtask) => (
             <SubtaskRow
               key={subtask.id}
-              canEdit
+              canEdit={!isArchived}
               cardId={cardId}
               subtask={subtask}
             />
@@ -138,37 +142,39 @@ export function EditSubtasks({ card, cardId }: EditSubtasksProps) {
         </div>
       )}
 
-      <div ref={inputContainerRef} className="flex items-end gap-2">
-        <TextField className="min-w-0 flex-1" name="new-subtask">
-          <Label className="sr-only">Новая подзадача</Label>
-          <TextArea
-            ref={inputRef}
-            className="min-h-9 w-full"
-            disabled={isAdding}
-            placeholder="Новая подзадача..."
-            rows={2}
-            value={newTitle}
-            variant="secondary"
-            onChange={(e) => setNewTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                void handleAdd();
-              }
-            }}
-          />
-        </TextField>
-        <Button
-          isIconOnly
-          aria-label="Добавить подзадачу"
-          isDisabled={isAdding || newTitle.trim().length === 0}
-          variant="primary"
-          onMouseDown={preventInputBlur}
-          onPress={() => void handleAdd()}
-        >
-          {isAdding ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
-        </Button>
-      </div>
+      {!isArchived ? (
+        <div ref={inputContainerRef} className="flex items-end gap-2">
+          <TextField className="min-w-0 flex-1" name="new-subtask">
+            <Label className="sr-only">Новая подзадача</Label>
+            <TextArea
+              ref={inputRef}
+              className="min-h-9 w-full"
+              disabled={isAdding}
+              placeholder="Новая подзадача..."
+              rows={2}
+              value={newTitle}
+              variant="secondary"
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleAdd();
+                }
+              }}
+            />
+          </TextField>
+          <Button
+            isIconOnly
+            aria-label="Добавить подзадачу"
+            isDisabled={isAdding || newTitle.trim().length === 0}
+            variant="primary"
+            onMouseDown={preventInputBlur}
+            onPress={() => void handleAdd()}
+          >
+            {isAdding ? <Spinner color="current" size="sm" /> : <Plus className="size-4" />}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

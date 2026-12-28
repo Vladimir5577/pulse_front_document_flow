@@ -21,6 +21,7 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
   const [isToggling, setIsToggling] = useState(false);
 
   const isCompleted = card?.completedAt != null;
+  const isArchived = card?.isArchived === true;
 
   const completeButtonTitle = useMemo(
     () =>
@@ -31,7 +32,7 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
   );
 
   const handleToggleComplete = async () => {
-    if (cardId == null || isToggling) return;
+    if (cardId == null || isToggling || isArchived) return;
     if (!isActionAllowed('card_edit', memberRole)) {
       showRightsDeniedModal(true);
       return;
@@ -62,6 +63,7 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
           isCompleted &&
             '[--button-bg:var(--success)] [--button-bg-hover:var(--success-hover)] [--button-bg-pressed:var(--success-hover)] [--button-fg:var(--background)]',
         )}
+        isDisabled={isArchived}
         size="sm"
         variant="tertiary"
         onPress={() => void handleToggleComplete()}

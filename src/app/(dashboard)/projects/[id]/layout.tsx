@@ -25,8 +25,11 @@ export default function ProjectIdLayout({ children }: { children: ReactNode }) {
 
   const boardId = parts[0] != null ? parseBoardKey(parts[0]) : null;
 
-  if (boardId != null && parts[1] === 'archive' && parts.length === 2) {
-    return <ProjectArchive projectId={id} boardId={boardId} />;
+  if (boardId != null && parts[1] === 'archive') {
+    const archiveTaskId = parts.length === 3 ? parseTaskKey(parts[2]) : null;
+    if (parts.length === 2 || archiveTaskId != null) {
+      return <ProjectArchive projectId={id} boardId={boardId} taskId={archiveTaskId} />;
+    }
   }
 
   // Legacy `/projects/:id/task-:taskId` — ProjectItem допишет board-.

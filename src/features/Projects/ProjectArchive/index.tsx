@@ -3,7 +3,8 @@
 import { Archive, ArrowRotateLeft, FunnelXmark, TrashBin } from '@gravity-ui/icons';
 import { Chip, Spinner, Table, useMediaQuery } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SortDescriptor } from 'react-aria-components';
 
 import { BackLink } from '@/components/BackLink';
@@ -18,11 +19,15 @@ import { ProjectHistoryAside } from '@/features/Projects/ProjectHistory';
 import { ProjectsNavbar } from '@/features/Projects/ProjectsNavbar';
 import { TaskView } from '@/features/TaskView';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { projectBoardPath } from '@/features/Projects/utils/projectViewPaths';
+import {
+  projectBoardArchivePath,
+  projectBoardArchiveTaskPath,
+  projectBoardPath,
+} from '@/features/Projects/utils/projectViewPaths';
 import { UsersTableSortColumnHeader } from '@/features/Users/UsersTableSortColumnHeader';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { archiveCardRemoved, resetArchiveView } from '@/redux/projects/slices';
+import { archiveCardRemoved, resetArchiveView, resetProjectView } from '@/redux/projects/slices';
 import { archiveBoardCard, closeTask, deleteBoardCard, openTask } from '@/redux/taskView/thunks/cards';
 import { fetchProjectById } from '@/redux/projects/thunks/project';
 import type { BoardArchiveOrder, BoardArchiveOrderBy } from '@/types/features/projects';
@@ -63,6 +68,7 @@ const TABLE_COLUMNS = [
 interface ProjectArchiveProps {
   projectId: number;
   boardId: number;
+  taskId?: number | null;
 }
 
 function truncateText(value: string | null, maxLength: number): string | null {
@@ -78,7 +84,13 @@ function formatAssignees(assignees: { name: string }[] | null | undefined): stri
   return assignees.map((a) => a.name).filter(Boolean).join(', ') || '—';
 }
 
-export default function ProjectArchive({ projectId, boardId }: ProjectArchiveProps) {
+export default function ProjectArchive({
+  projectId,
+  boardId,
+  taskId: taskIdFromPath = null,
+}: ProjectArchiveProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const confirmDialog = useConfirm();
   const isLg = useMediaQuery(LG_MEDIA);
@@ -102,6 +114,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     (state) => state.projects.view,
   );
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const cardIdRef = useRef(cardId);
   const historyOpen = useAppSelector((state) => state.projects.historyView.open);
   const memberRole = project?.memberRole;
   const canManageArchive = isActionAllowed('card_delete', memberRole);
@@ -131,6 +144,8 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
 
     return () => {
       dispatch(resetArchiveView());
+      dispatch(closeTask());
+      dispatch(resetProjectView());
     };
   }, [dispatch, projectId, boardId]);
 
@@ -161,11 +176,49 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     [applyQuery],
   );
 
-  const handleOpenCard = (cardId: number) => {
-    void dispatch(openTask(cardId));
+  useEffect(() => {
+    cardIdRef.current = cardId;
+  }, [cardId]);
+
+  useEffect(() => {
+    if (taskIdFromPath != null) {
+      if (taskIdFromPath !== cardIdRef.current) {
+        void dispatch(openTask(taskIdFromPath));
+      }
+      return;
+    }
+    if (cardIdRef.current != null) {
+      dispatch(closeTask());
+    }
+  }, [dispatch, taskIdFromPath]);
+
+  const archiveUrl = useCallback(
+    (nextTaskId: number | null) => {
+      const base =
+        nextTaskId != null
+          ? projectBoardArchiveTaskPath(projectId, boardId, nextTaskId)
+          : projectBoardArchivePath(projectId, boardId);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('history');
+      const query = params.toString();
+      return query ? `${base}?${query}` : base;
+    },
+    [boardId, projectId, searchParams],
+  );
+
+  const handleOpenCard = (nextCardId: number) => {
+    router.push(archiveUrl(nextCardId), { scroll: false });
   };
 
-  const handleRestore = async (cardId: number, title: string) => {
+  const handleCloseCard = () => {
+    if (taskIdFromPath != null) {
+      router.push(archiveUrl(null), { scroll: false });
+      return;
+    }
+    dispatch(closeTask());
+  };
+
+  const handleRestore = async (targetCardId: number, title: string) => {
     if (!canManageArchive) {
       showRightsDeniedModal(true);
       return;
@@ -178,18 +231,21 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     });
     if (!confirmed) return;
 
-    setBusyCardId(cardId);
+    setBusyCardId(targetCardId);
     try {
-      const result = await dispatch(archiveBoardCard(cardId));
+      const result = await dispatch(archiveBoardCard(targetCardId));
       if (!result.isArchived) {
-        dispatch(archiveCardRemoved(cardId));
+        dispatch(archiveCardRemoved(targetCardId));
+        if (taskIdFromPath === targetCardId) {
+          router.push(archiveUrl(null), { scroll: false });
+        }
       }
     } finally {
       setBusyCardId(null);
     }
   };
 
-  const handleDelete = async (cardId: number, title: string) => {
+  const handleDelete = async (targetCardId: number, title: string) => {
     if (!canManageArchive) {
       showRightsDeniedModal(true);
       return;
@@ -203,10 +259,13 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
     });
     if (!confirmed) return;
 
-    setBusyCardId(cardId);
+    setBusyCardId(targetCardId);
     try {
-      await dispatch(deleteBoardCard(cardId));
-      dispatch(archiveCardRemoved(cardId));
+      await dispatch(deleteBoardCard(targetCardId));
+      dispatch(archiveCardRemoved(targetCardId));
+      if (taskIdFromPath === targetCardId) {
+        router.push(archiveUrl(null), { scroll: false });
+      }
     } finally {
       setBusyCardId(null);
     }
@@ -245,7 +304,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
   if (!isLg && !historyOpen && cardId != null) {
     return (
       <div className="bg-background flex h-dvh min-h-0 flex-col overflow-hidden">
-        <TaskView onClose={() => dispatch(closeTask())} />
+        <TaskView onClose={handleCloseCard} />
       </div>
     );
   }
@@ -395,36 +454,34 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
                             {formatDateTimeHumanized(card.archivedAt)}
                           </Table.Cell>
                           <Table.Cell className="text-end">
-                            {canManageArchive ? (
-                              <div
-                                className="flex justify-end gap-1"
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => e.stopPropagation()}
+                            <div
+                              className="flex justify-end gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              <ButtonIcon
+                                label={'Удалить задачу'}
+                                size="sm"
+                                variant="ghost"
+                                isDisabled={isBusy}
+                                onPress={() => void handleDelete(card.id, card.title)}
                               >
-                                <ButtonIcon
-                                  label={'Удалить задачу'}
-                                  size="sm"
-                                  variant="ghost"
-                                  isDisabled={isBusy}
-                                  onPress={() => void handleDelete(card.id, card.title)}
-                                >
-                                  <TrashBin className="size-4" />
-                                </ButtonIcon>
-                                <ButtonIcon
-                                  label={'Восстановить задачу из архива'}
-                                  size="sm"
-                                  variant="ghost"
-                                  isDisabled={isBusy}
-                                  onPress={() => void handleRestore(card.id, card.title)}
-                                >
-                                  {isBusy ? (
-                                    <Spinner size="sm" color="current" />
-                                  ) : (
-                                    <ArrowRotateLeft className="size-4" />
-                                  )}
-                                </ButtonIcon>
-                              </div>
-                            ) : null}
+                                <TrashBin className="size-4" />
+                              </ButtonIcon>
+                              <ButtonIcon
+                                label={'Восстановить задачу из архива'}
+                                size="sm"
+                                variant="ghost"
+                                isDisabled={isBusy}
+                                onPress={() => void handleRestore(card.id, card.title)}
+                              >
+                                {isBusy ? (
+                                  <Spinner size="sm" color="current" />
+                                ) : (
+                                  <ArrowRotateLeft className="size-4" />
+                                )}
+                              </ButtonIcon>
+                            </div>
                           </Table.Cell>
                         </Table.Row>
                       );
@@ -452,7 +509,7 @@ export default function ProjectArchive({ projectId, boardId }: ProjectArchivePro
       ) : cardId != null ? (
         <AppAside widthKey={APP_ASIDE_TASKS_WIDTH_KEY} defaultSize={APP_ASIDE_TASKS_DEFAULT_SIZE}>
           <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
-            <TaskView onClose={() => dispatch(closeTask())} />
+            <TaskView onClose={handleCloseCard} />
           </div>
         </AppAside>
       ) : null}
