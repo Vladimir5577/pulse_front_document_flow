@@ -27,7 +27,7 @@ type MachineryVehicleFormDialogProps = {
   vehicle: TkoMachineryVehicleItem | null;
   polygons: PolygonItem[];
   onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
+  onSaved: (vehicle?: TkoMachineryVehicleItem) => void;
 };
 
 type FormState = {
@@ -126,10 +126,10 @@ export function MachineryVehicleFormDialog({
     };
 
     try {
-      await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
+      const saved = await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
       toast.success(isEdit ? 'Вид техники обновлён' : 'Вид техники добавлен');
       onOpenChange(false);
-      onSaved();
+      onSaved(saved.data);
     } catch {
       // apiFetch уже показал тост с причиной отказа
     }

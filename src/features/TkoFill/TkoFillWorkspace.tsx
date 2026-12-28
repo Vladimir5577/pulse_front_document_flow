@@ -54,10 +54,6 @@ export function TkoFillWorkspace() {
     [activeTab],
   );
 
-  const handleOpenMachineryCatalog = useCallback(() => {
-    handleTabChange('machinery');
-  }, [handleTabChange]);
-
   const handleTabKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
       let nextIndex: number | null = null;
@@ -132,7 +128,7 @@ export function TkoFillWorkspace() {
         id="tko-panel-fill"
         role="tabpanel"
       >
-        <TkoFillTab onOpenMachineryCatalog={handleOpenMachineryCatalog} />
+        <TkoFillTab />
       </div>
 
       {machineryVisited ? (

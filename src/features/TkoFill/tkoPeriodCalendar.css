@@ -1,0 +1,192 @@
+/* Календарь выбора отчётной недели ТКО: фиксированная неделя Пт–Чт одной полосой */
+
+/* Раскладка «календарь + колонка количества полигонов с данными» */
+.tko-period-picker-layout {
+  --tko-week-counts-width: 72px;
+  --tko-week-counts-gap: 10px;
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tko-week-counts-gap);
+  width: 100%;
+}
+
+.tko-period-picker-layout > .tko-period-calendar {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+}
+
+.tko-week-counts {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 var(--tko-week-counts-width);
+  flex-direction: column;
+  width: var(--tko-week-counts-width);
+  min-width: 0;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--separator);
+}
+
+.tko-period-picker-layout--year-picker .tko-week-counts {
+  display: none;
+}
+
+.tko-week-counts__header-spacer {
+  flex: none;
+  height: 40px;
+}
+
+.tko-week-counts__header {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tko-week-counts__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+}
+
+.tko-week-counts__row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: calc(
+    (100cqw - var(--tko-week-counts-width) - var(--tko-week-counts-gap)) / 7
+  );
+  border-radius: 9999px;
+  color: var(--muted);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-out, ease);
+}
+
+.tko-week-counts__row--selected {
+  background-color: color-mix(in oklab, var(--accent) 16%, var(--surface));
+}
+
+.tko-week-counts__row--preview {
+  background-color: color-mix(in oklab, var(--accent) 8%, var(--surface));
+}
+
+.tko-week-counts__filled {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tko-week-counts__filled--has-data {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.tko-week-counts__total,
+.tko-week-counts__placeholder {
+  color: var(--muted);
+}
+
+.tko-period-calendar .calendar__grid-body td {
+  padding: 0;
+}
+
+.tko-period-calendar .calendar__header-cell {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Сегодня: без отдельной заливки, чтобы не путать с выбранной неделей */
+.tko-period-calendar .calendar__cell[data-today='true']:not(.tko-week-cell--selected):not(
+    .tko-week-cell--preview
+  ) {
+  background-color: transparent !important;
+  color: var(--foreground) !important;
+  font-weight: 700;
+}
+
+.tko-period-calendar
+  .calendar__cell[data-today='true']:not(.tko-week-cell--selected):not(
+    .tko-week-cell--preview
+  ):hover {
+  background-color: var(--default) !important;
+}
+
+.tko-period-calendar__today-dot {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Выбранная неделя: непрерывная accent-полоса на все 7 дней */
+.tko-period-calendar .calendar__cell.tko-week-cell--selected,
+.tko-period-calendar .calendar__cell.tko-week-cell--preview {
+  border-radius: 0 !important;
+  opacity: 1 !important;
+  color: var(--foreground) !important;
+  transform: none !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--selected {
+  background-color: color-mix(in oklab, var(--accent) 16%, var(--surface)) !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--selected.tko-week-cell--start,
+.tko-period-calendar .calendar__cell.tko-week-cell--selected.tko-week-cell--end {
+  background-color: color-mix(in oklab, var(--accent) 26%, var(--surface)) !important;
+  font-weight: 600;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--preview {
+  background-color: color-mix(in oklab, var(--accent) 8%, var(--surface)) !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--preview.tko-week-cell--start,
+.tko-period-calendar .calendar__cell.tko-week-cell--preview.tko-week-cell--end {
+  background-color: color-mix(in oklab, var(--accent) 12%, var(--surface)) !important;
+}
+
+/* День под курсором внутри подсвеченной/превью-недели */
+.tko-period-calendar .calendar__cell.tko-week-cell--preview.tko-week-cell--hovered {
+  background-color: color-mix(in oklab, var(--accent) 20%, var(--surface)) !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--selected.tko-week-cell--hovered:not(
+    .tko-week-cell--start
+  ):not(.tko-week-cell--end) {
+  background-color: color-mix(in oklab, var(--accent) 24%, var(--surface)) !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--selected.tko-week-cell--start,
+.tko-period-calendar .calendar__cell.tko-week-cell--preview.tko-week-cell--start {
+  border-start-start-radius: 9999px !important;
+  border-end-start-radius: 9999px !important;
+}
+
+.tko-period-calendar .calendar__cell.tko-week-cell--selected.tko-week-cell--end,
+.tko-period-calendar .calendar__cell.tko-week-cell--preview.tko-week-cell--end {
+  border-start-end-radius: 9999px !important;
+  border-end-end-radius: 9999px !important;
+}

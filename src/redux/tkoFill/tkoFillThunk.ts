@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type {
   TkoDayReportResponse,
+  TkoFilledPolygonsResponse,
   TkoMachineryVehicleDetailResponse,
   TkoMachineryVehiclesListResponse,
   TkoMachineryVehicleWritePayload,
@@ -20,6 +21,9 @@ import {
   machineryVehiclesFetch,
   machineryVehiclesFetched,
   machineryVehiclesFetchError,
+  weekPolygonCountsFetch,
+  weekPolygonCountsFetched,
+  weekPolygonCountsFetchError,
 } from './tkoFillSlice';
 
 const TKO_API_PREFIX = '/spa/api/tko/analytics';
@@ -55,6 +59,36 @@ export const fetchTkoFillWeek = (params: { polygonId?: number | null; week?: str
     } catch (e: unknown) {
       dispatch(
         fillFetchError(e instanceof Error ? e.message : 'Не удалось загрузить отчёт за неделю'),
+      );
+      return null;
+    }
+  };
+
+export const fetchTkoWeekPolygonCounts = (params: { startDate: string; endDate: string }) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(weekPolygonCountsFetch());
+    try {
+      const query = new URLSearchParams({
+        startDate: params.startDate,
+        endDate: params.endDate,
+      });
+      const data = await apiFetch<TkoFilledPolygonsResponse>(
+        `${TKO_API_PREFIX}/filled-polygons?${query.toString()}`,
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: authHeaders(getState().auth.accessToken),
+          isCustomErrorHandler: true,
+        },
+      );
+      const weeks = Array.isArray(data.weeks) ? data.weeks : [];
+      dispatch(weekPolygonCountsFetched(weeks));
+      return weeks;
+    } catch (e: unknown) {
+      dispatch(
+        weekPolygonCountsFetchError(
+          e instanceof Error ? e.message : 'Не удалось загрузить статистику по неделям',
+        ),
       );
       return null;
     }

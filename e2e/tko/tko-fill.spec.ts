@@ -48,7 +48,7 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     cleanupTestPolygonsByIds(createdPolygonIds);
   });
 
-  test('T1. Пункт меню «Заполнение ТКО», вкладки, inline-панели, массовая модалка, вертикальный tabIndex и сохранение', async ({ page }) => {
+  test('T1. Пункт меню «Заполнение ТКО», вкладки, inline-панели, групповой ввод по выделенным строкам, вертикальный tabIndex и сохранение', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
     await page.goto('/');
 
@@ -75,7 +75,6 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     // Проверяем вертикальный tabIndex (день 0: 1..13, день 1: 14..)
     const monGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]');
     const monWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]');
-    const tueGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Вт "]');
     await expect(monGarbage).toHaveAttribute('tabindex', '1');
     await expect(monWeight).toHaveAttribute('tabindex', '2');
     await expect(tueGarbage).toHaveAttribute('tabindex', '14');
@@ -121,56 +120,24 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
-    // Inline-панель состава техники: кнопка тулбара и chevron заголовка блока
-    const machineryToolbarButton = page.getByRole('button', { name: 'Работа техники', exact: true });
-    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'false');
+    // Sheet состава техники открывается из тулбара; отдельного блока в таблице нет
+    await expect(
+      page.getByRole('button', { name: 'Развернуть блок «Работа техники»' }),
+    ).toHaveCount(0);
+    const machineryToolbarButton = page.getByRole('button', {
+      name: /^Работа техники, видов техники в неделе:/,
+    });
+    await expect(machineryToolbarButton).toHaveAttribute('aria-haspopup', 'dialog');
     await machineryToolbarButton.click();
-    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeVisible();
+    await expect(page.getByText('Состав недели', { exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder('Найти или добавить вид техники')).toBeVisible();
     await page.getByRole('button', { name: 'Готово', exact: true }).click();
-    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeHidden();
-    await expect(machineryToolbarButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('Состав недели', { exact: true })).toBeHidden();
 
-    await page.getByRole('button', { name: 'Развернуть блок «Работа техники»' }).click();
-    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Свернуть блок «Работа техники»' }).click();
-    await expect(page.getByText('Состав техники на неделю', { exact: true })).toBeHidden();
-
-    // Массовая модалка: выделение строки, ошибка/валидация, «Изменено», применение в черновик
-    const garbageRowCheckbox = page
-      .locator('[data-slot="checkbox"]')
-      .filter({ has: page.getByRole('checkbox', { name: 'Выделить строку: Мусоровозы (м³)' }) });
-    await garbageRowCheckbox.locator('[data-slot="checkbox-control"]').click();
-    await expect(page.getByRole('checkbox', { name: 'Выделить строку: Мусоровозы (м³)' })).toBeChecked();
-    await expect(page.getByText('Выбрано: 1 строка')).toBeVisible();
-    await page.getByRole('button', { name: 'Редактировать 1 строку' }).click();
-
-    const bulkDialog = page.getByRole('dialog');
-    await expect(bulkDialog).toBeVisible();
-    await expect(bulkDialog.getByRole('heading', { name: 'Редактировать 1 строку' })).toBeVisible();
-    await expect(bulkDialog.getByText('Изменений нет')).toBeVisible();
-
-    const garbageModalField = bulkDialog
-      .getByRole('textbox', { name: /^Мусоровозы \(м³\) — Пн .* \(массовое редактирование\)$/ })
-      .first();
-    await garbageModalField.fill('abc');
-    await expect(bulkDialog.getByText('Некорректное число')).toBeVisible();
-    await expect(bulkDialog.getByRole('button', { name: '1 ошибка', exact: true })).toBeVisible();
-    await expect(bulkDialog.getByRole('button', { name: 'Применить к таблице' })).toBeDisabled();
-
-    await garbageModalField.fill('1234,5');
-    await expect(bulkDialog.getByText('Некорректное число')).toHaveCount(0);
-    await expect(bulkDialog.getByText('1 изменение в 1 строке')).toBeVisible();
-    await expect(bulkDialog.getByText('1 изменение', { exact: true })).toBeVisible();
-    await expect(bulkDialog.getByRole('button', { name: 'Применить к таблице' })).toBeEnabled();
-    await bulkDialog.getByRole('button', { name: 'Применить к таблице' }).click();
-
-    await expect(bulkDialog).toBeHidden();
-    await expect(monGarbage).toHaveValue('1234,5');
-    await expect(page.getByText('Применено изменений: 1')).toBeVisible();
-    await expect(page.getByText('Выбрано: 1 строка')).toBeVisible();
-    await page.getByRole('button', { name: 'Отменить выделение' }).click();
-    await expect(page.getByText('Выбрано: 1 строка')).toBeHidden();
+    // Чекбоксы и массовое редактирование строк полностью удалены
+    await expect(page.locator('table').getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByText('Отменить выделение')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Чип несохранённых правок остаётся активным до сохранения
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();

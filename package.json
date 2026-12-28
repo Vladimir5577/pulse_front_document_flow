@@ -24,6 +24,7 @@
     "@heroui-pro/react": "file:heroui_pro/node_modules/@heroui-pro/react",
     "@heroui/react": "file:heroui_pro/node_modules/@heroui/react",
     "@heroui/styles": "file:heroui_pro/node_modules/@heroui/styles",
+    "@internationalized/date": "3.12.3",
     "@react-aria/utils": "3.34.1",
     "@reduxjs/toolkit": "2.11.2",
     "clsx": "2.1.1",
