@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { resetBoardView, resetProjectView, setCurrentBoardId } from '@/redux/projects/slices';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { fetchProjectBoard } from '@/redux/projects/thunks/boards';
-import { closeTask, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
+import { closeTask, openTask, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { deleteProject, fetchProjectById } from '@/redux/projects/thunks/project';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { AppAside, APP_ASIDE_TASKS_DEFAULT_SIZE, APP_ASIDE_TASKS_WIDTH_KEY } from '@/features/AppSidebar/AppAside';
@@ -67,14 +67,33 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
 
   const currentBoardIdRef = useRef(currentBoardId);
   const cardIdRef = useRef(cardId);
+  const prevCardIdRef = useRef<number | null>(cardId);
 
   useEffect(() => {
     currentBoardIdRef.current = currentBoardId;
   }, [currentBoardId]);
 
   useEffect(() => {
+    const prev = prevCardIdRef.current;
+    prevCardIdRef.current = cardId;
     cardIdRef.current = cardId;
-  }, [cardId]);
+
+    // Панель закрылась извне (архивация/удаление/перенос или realtime card_deleted) —
+    // убираем /task-* через push, чтобы работала кнопка «Назад» и повторный клик по уведомлению.
+    if (
+      prev != null &&
+      cardId == null &&
+      taskIdFromPath === prev &&
+      !historyOpen &&
+      project != null &&
+      project.id === id
+    ) {
+      router.push(
+        currentBoardId != null ? projectBoardPath(project.id, currentBoardId) : `/projects/${project.id}`,
+        { scroll: false },
+      );
+    }
+  }, [cardId, currentBoardId, historyOpen, id, project, router, taskIdFromPath]);
 
   useEffect(() => {
     dispatch(resetBoardView());
@@ -92,13 +111,18 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     const firstBoardId = getFirstBoardId(project.boards);
     if (firstBoardId == null) return;
 
-    // Невалидный board в path → первая доска.
+    // Невалидная или архивная доска в path → первая активная, но задачу в URL сохраняем.
     if (
       boardIdFromPath != null &&
       !project.boards.some((board) => board.id === boardIdFromPath)
     ) {
       router.replace(
-        withHistoryQuery(projectBoardPath(id, firstBoardId), isHistoryQuery(searchParams)),
+        withHistoryQuery(
+          taskIdFromPath != null
+            ? projectTaskPath(id, firstBoardId, taskIdFromPath)
+            : projectBoardPath(id, firstBoardId),
+          taskIdFromPath == null && isHistoryQuery(searchParams),
+        ),
         { scroll: false },
       );
       return;
@@ -135,19 +159,21 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   }, [boardIdFromPath, dispatch, id, project, router, searchParams, taskIdFromPath]);
 
   useEffect(() => {
-    if (!isProjectLoaded || !boardBelongsToProject) {
+    if (!project || project.id !== id) {
       return;
     }
 
     if (taskIdFromPath != null) {
-      // Ждём доску: без неё контекст панели не из чего собрать, уйдём в standalone.
-      if (loadedBoardId !== currentBoardId) {
-        return;
+      const noActiveBoards = project.boards.length === 0;
+      if (!noActiveBoards) {
+        if (!boardBelongsToProject || loadedBoardId !== currentBoardId) {
+          return;
+        }
       }
 
       const isNewCard = taskIdFromPath !== cardIdRef.current;
       if (isNewCard) {
-        void dispatch(openTaskFromBoard(taskIdFromPath));
+        void dispatch(noActiveBoards ? openTask(taskIdFromPath) : openTaskFromBoard(taskIdFromPath));
       }
 
       const tabParam = searchParams.get(TAB_SEARCH_PARAM);
@@ -166,8 +192,9 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
     boardBelongsToProject,
     currentBoardId,
     dispatch,
-    isProjectLoaded,
+    id,
     loadedBoardId,
+    project,
     searchParams,
     taskIdFromPath,
   ]);
@@ -225,8 +252,11 @@ export default function ProjectItem({ id, boardId: boardIdFromPath = null, taskI
   };
 
   const handleCloseTask = () => {
-    if (currentBoardId != null && taskIdFromPath != null) {
-      router.push(projectBoardPath(project.id, currentBoardId), { scroll: false });
+    if (taskIdFromPath != null) {
+      router.push(
+        currentBoardId != null ? projectBoardPath(project.id, currentBoardId) : `/projects/${project.id}`,
+        { scroll: false },
+      );
       return;
     }
     dispatch(closeTask());

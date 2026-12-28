@@ -3,7 +3,6 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
-import AnalyticsHeader from '@/features/Analytics/AnalyticsHeader';
 import { fetchSummaryDashboardData } from '@/redux/analyticsSummary/analyticsSummaryThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 

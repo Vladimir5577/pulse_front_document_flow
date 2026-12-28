@@ -34,6 +34,7 @@ export type TaskViewActiveTab = 'comments' | 'description' | 'subtasks' | 'time'
 /** Контекст панели: с доски прокидываем сами, иначе из `GET .../standalone`. */
 export interface OpenTaskContext {
   projectId: number;
+  boardId?: number;
   memberRole: string;
   members: ProjectMember[];
   columns: BoardColumn[];

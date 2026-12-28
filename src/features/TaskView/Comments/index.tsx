@@ -59,10 +59,12 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const currentUser = useAppSelector((state) => state.auth.user);
   const isMobile = useIsMobile();
+  const isArchived = card.isArchived === true;
 
   const [message, setMessage] = useState('');
   const [draftFiles, setDraftFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
+  const isInputDisabled = isSending || isArchived;
   const [pendingComment, setPendingComment] = useState<BoardCardComment | null>(null);
   const pendingBlobUrlsRef = useRef<string[]>([]);
   const openMarkRef = useRef<{ cardId: number; mark: number; scrolled: boolean } | null>(null);
@@ -208,6 +210,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   }, [focusInput, isSending]);
 
   useEffect(() => {
+    if (isArchived) return;
     const intervalId = window.setInterval(() => {
       void dispatch(fetchBoardCardComments(cardId));
     }, COMMENT_POLL_INTERVAL_MS);
@@ -215,7 +218,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [cardId, dispatch]);
+  }, [cardId, dispatch, isArchived]);
 
   const canSend = message.trim().length > 0 || draftFiles.length > 0;
 
@@ -227,7 +230,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
   const handleSend = useCallback(async () => {
     const body = wrapBareUrls(message.trim());
     const files = draftFiles;
-    if ((!body && files.length === 0) || isSending) return;
+    if (isInputDisabled || (!body && files.length === 0)) return;
 
     const authorName =
       currentUser != null
@@ -283,9 +286,11 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
       pendingFocusRef.current = true;
       setIsSending(false);
     }
-  }, [cardId, currentUser, dispatch, draftFiles, isSending, message]);
+  }, [cardId, currentUser, dispatch, draftFiles, isInputDisabled, message]);
 
   useEffect(() => {
+    if (isArchived) return;
+
     const handlePointerDown = (event: PointerEvent) => {
       if (event.target instanceof Element && event.target.closest('[data-attachment-tile]')) {
         outsideSendDisabledRef.current = true;
@@ -309,21 +314,21 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [canSend, getAutosendOnBlur, handleSend, isSending]);
+  }, [canSend, getAutosendOnBlur, handleSend, isArchived, isSending]);
 
   const handleAttachmentAdd = useCallback(
     (files: File[]) => {
-      if (files.length === 0 || !acceptCommentFiles(files, draftFiles.length)) return;
+      if (isInputDisabled || files.length === 0 || !acceptCommentFiles(files, draftFiles.length)) return;
       setDraftFiles((prev) => [...prev, ...files]);
       focusInput();
     },
-    [draftFiles.length, focusInput],
+    [draftFiles.length, focusInput, isInputDisabled],
   );
 
-  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleAttachmentAdd, isSending);
+  const dropzoneRect = useAttachmentDropzone('kanban-card-edit', handleAttachmentAdd, isInputDisabled);
 
   const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    if (isSending) return;
+    if (isInputDisabled) return;
 
     const items = event.clipboardData?.items;
     if (!items) return;
@@ -357,7 +362,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
           <div className="flex flex-wrap gap-2" onMouseDown={preventInputBlur}>
             <DraftFileChips
               activeButtons={COMMENT_DRAFT_BUTTONS}
-              disabled={isSending}
+              disabled={isInputDisabled}
               files={draftFiles}
               onDelete={(index) => setDraftFiles((prev) => prev.filter((_, i) => i !== index))}
             />
@@ -368,7 +373,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
           <TextArea
             ref={inputRef}
             className="min-h-[88px] w-full border-1 border-gray-300 rounded-lg"
-            disabled={isSending}
+            disabled={isInputDisabled}
             placeholder="Написать комментарий..."
             rows={4}
             value={message}
@@ -385,7 +390,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
         </TextField>
         <div className="flex items-center justify-between gap-1">
           <EmojiPicker
-            isDisabled={isSending}
+            isDisabled={isInputDisabled}
             placement="top start"
             textareaRef={inputRef}
             onChange={setMessage}
@@ -393,14 +398,14 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
           <div className="flex items-center gap-1">
             <span className="inline-flex" title="Прикрепить файл">
               <AttachmentAddZone
-                disabled={isSending}
+                disabled={isInputDisabled}
                 variant="trigger"
                 onAttachmentAdd={handleAttachmentAdd}
               >
                 <Button
                   isIconOnly
                   aria-label="Прикрепить файл"
-                  isDisabled={isSending}
+                  isDisabled={isInputDisabled}
                   variant="outline"
                   onMouseDown={preventInputBlur}
                 >
@@ -412,7 +417,7 @@ export function EditChat({ card, cardId, scrollContainerRef }: EditChatProps) {
               <Button
                 isIconOnly
                 aria-label="Отправить комментарий"
-                isDisabled={isSending || !canSend}
+                isDisabled={isInputDisabled || !canSend}
                 variant="primary"
                 onMouseDown={preventInputBlur}
                 onPress={() => void handleSend()}

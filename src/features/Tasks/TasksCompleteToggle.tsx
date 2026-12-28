@@ -20,9 +20,10 @@ export interface TasksCompleteToggleProps {
 export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps) {
   const dispatch = useAppDispatch();
   const [isToggling, setIsToggling] = useState(false);
+  const isArchived = item.isArchived;
 
   const handleToggleComplete = async () => {
-    if (isToggling) return;
+    if (isToggling || isArchived) return;
 
     setIsToggling(true);
     try {
@@ -37,8 +38,20 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
     }
   };
 
-  const label = isClosed ? 'Снять отметку выполнения' : 'Отметить выполненной';
-  const tooltip = isClosed ? 'Задача выполнена' : 'Отметить выполненной';
+  const label = isArchived
+    ? isClosed
+      ? 'Задача выполнена (в архиве)'
+      : 'Задача в архиве'
+    : isClosed
+      ? 'Снять отметку выполнения'
+      : 'Отметить выполненной';
+  const tooltip = isArchived
+    ? isClosed
+      ? 'Задача выполнена (в архиве)'
+      : 'Задача в архиве'
+    : isClosed
+      ? 'Задача выполнена'
+      : 'Отметить выполненной';
 
   return (
     <ButtonIcon
@@ -46,6 +59,7 @@ export function TasksCompleteToggle({ item, isClosed }: TasksCompleteToggleProps
       tooltip={tooltip}
       variant="ghost"
       size="md"
+      isDisabled={isArchived}
       isPending={isToggling}
       className={cn(
         'shrink-0',

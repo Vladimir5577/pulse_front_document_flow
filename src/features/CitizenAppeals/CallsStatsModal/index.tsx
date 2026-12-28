@@ -2,7 +2,6 @@
 
 import {
   ArrowDownToLine,
-  ArrowRotateRight,
   ChevronDown,
   ChevronRight,
 } from '@gravity-ui/icons';
@@ -11,7 +10,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  Chip,
   Input,
   Label,
   Modal,
@@ -201,7 +199,7 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
     dispatch(callsStatsSelectedCodesChanged([]));
   };
 
-  const handleRunReport = (refresh = false) => {
+  const handleRunReport = () => {
     const periodError = validateCallsStatsPeriod(dateFrom, dateTo);
     if (periodError) {
       setValidationError(periodError);
@@ -218,7 +216,6 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
         dateFrom,
         dateTo,
         numbers: effectiveNumbers,
-        refresh,
       }),
     );
   };
@@ -277,10 +274,10 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
 
                 <Button
                   type="button"
-                  variant={!report || isDirty ? 'primary' : 'secondary'}
+                  variant="primary"
                   isDisabled={loading || noneSelected}
                   className="sm:justify-self-start"
-                  onPress={() => handleRunReport(false)}
+                  onPress={handleRunReport}
                 >
                   {loading ? <Spinner size="sm" color="current" /> : null}
                   Сформировать
@@ -409,7 +406,7 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
                 <div className="text-sm">
                   <div className="font-medium">Выгрузка статистики звонков с АТС...</div>
                   <div className="text-muted text-xs">
-                    Холодная загрузка за несколько дней занимает 10–15 сек, за месяц — до минуты.
+                    Загрузка за несколько дней занимает 10–15 сек, за месяц — до минуты.
                   </div>
                 </div>
               </div>
@@ -429,37 +426,15 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
 
             {report ? (
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                    <span className="font-medium">
-                      с {formatDate(report.period.dateFrom)} по{' '}
-                      {formatDate(report.period.dateTo)}
-                    </span>
-                    <span className="text-muted">({report.meta.daysCount} дн.)</span>
-                    <Chip
-                      size="sm"
-                      color={report.meta.cached ? 'default' : 'success'}
-                      variant="soft"
-                    >
-                      <Chip.Label>
-                        {report.meta.cached ? 'Из кэша' : 'Актуально с АТС'}
-                      </Chip.Label>
-                    </Chip>
-                    <span className="text-muted text-xs">
-                      {formatDateTime(report.meta.generatedAt)}
-                    </span>
-                  </div>
-
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    isDisabled={loading || noneSelected}
-                    onPress={() => handleRunReport(true)}
-                  >
-                    <ArrowRotateRight className="size-3.5" />
-                    Обновить с АТС
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                  <span className="font-medium">
+                    с {formatDate(report.period.dateFrom)} по{' '}
+                    {formatDate(report.period.dateTo)}
+                  </span>
+                  <span className="text-muted">({report.meta.daysCount} дн.)</span>
+                  <span className="text-muted text-xs">
+                    · {formatDateTime(report.meta.generatedAt)}
+                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">

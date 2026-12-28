@@ -61,9 +61,13 @@ export function ProjectsNavbar({
     window.addEventListener('popstate', syncFromUrl);
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, [dispatch, projectId]);
-  const isEditPage = useMemo(() => {
+  const hideOnlyMyTasks = useMemo(() => {
     const editPrefix = `/projects/${projectId}/edit`;
-    return pathname === editPrefix || pathname.startsWith(`${editPrefix}/`);
+    return (
+      pathname === editPrefix ||
+      pathname.startsWith(`${editPrefix}/`) ||
+      /\/archive(?:\/|$)/.test(pathname)
+    );
   }, [pathname, projectId]);
 
   const handleMenuAction = (key: Key) => {
@@ -84,10 +88,17 @@ export function ProjectsNavbar({
       dispatch(closeProjectHistory());
       return;
     }
-    if (cardId != null && boardId != null && /\/task-\d+/.test(pathname)) {
-      router.push(withHistoryQuery(projectBoardPath(projectId, boardId), true), { scroll: false });
-      dispatch(openProjectHistory(projectId, { skipUrl: true }));
-      return;
+    if (cardId != null && /\/task-\d+/.test(pathname)) {
+      const basePath = /\/archive\/task-\d+$/.test(pathname)
+        ? pathname.replace(/\/task-\d+$/, '')
+        : boardId != null
+          ? projectBoardPath(projectId, boardId)
+          : null;
+      if (basePath) {
+        router.push(withHistoryQuery(basePath, true), { scroll: false });
+        dispatch(openProjectHistory(projectId, { skipUrl: true }));
+        return;
+      }
     }
     dispatch(openProjectHistory(projectId));
   };
@@ -132,7 +143,7 @@ export function ProjectsNavbar({
               </Dropdown.Popover>
             </Dropdown>
           ) : null}
-          {!isEditPage && !hideActions ? (
+          {!hideOnlyMyTasks && !hideActions ? (
             <div className="ml-4 sm:ml-1 flex shrink-0 items-center gap-4">
               <Separator orientation="vertical" className="h-5" />
               <Checkbox

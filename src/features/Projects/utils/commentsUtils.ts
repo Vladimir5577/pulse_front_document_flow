@@ -30,15 +30,29 @@ export function acceptCommentFiles(files: File[], existingCount: number): boolea
 }
 
 const AUTHOR_COLORS = [
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
+  '#e11d48',
   '#ef4444',
+  '#ea580c',
   '#f97316',
-  '#22c55e',
-  '#14b8a6',
-  '#06b6d4',
-  '#3b82f6',
+  '#d97706',
+  '#ca8a04',
+  '#65a30d',
+  '#16a34a',
+  '#10b981',
+  '#0d9488',
+  '#0891b2',
+  '#0284c7',
+  '#2563eb',
+  '#4f46e5',
+  '#7c3aed',
+  '#9333ea',
+  '#c026d3',
+  '#db2777',
+  '#b45309',
+  '#be123c',
+  '#0f766e',
+  '#4338ca',
+  '#64748b',
 ] as const;
 
 export const commentButtonClassName = 'hover:bg-accent hover:text-white';

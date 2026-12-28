@@ -15,7 +15,6 @@ const BRANCH_METRICS = [
   { staffActualKey: 'hr_staff_actual_shakhtersk', firedKey: 'hr_fired_shakhtersk' },
   { staffActualKey: 'hr_staff_actual_gorlovka', firedKey: 'hr_fired_gorlovka' },
   { staffActualKey: 'hr_staff_actual_enakievo', firedKey: 'hr_fired_enakievo' },
-  { staffActualKey: 'hr_staff_actual_amvrosievka', firedKey: 'hr_fired_amvrosievka' },
 ] as const;
 
 function findMetricByKey(nodes: AnalyticsHrMetricNode[], metricKey: string): AnalyticsHrMetricNode | null {

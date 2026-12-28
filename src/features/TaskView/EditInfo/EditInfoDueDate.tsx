@@ -40,6 +40,7 @@ export function EditInfoDueDate() {
   const dispatch = useAppDispatch();
   const card = useAppSelector((state) => state.taskView.card.data);
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const isArchived = card?.isArchived === true;
   const [dueDateInput, setDueDateInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -48,7 +49,7 @@ export function EditInfoDueDate() {
   }, [card, cardId]);
 
   const handleDueDateBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    if (cardId == null || isSaving) return;
+    if (cardId == null || isSaving || isArchived) return;
 
     const nextDueDate = dateFromLocal(e.currentTarget.value);
     if (dueDatesEqual(card?.dueDate, nextDueDate)) return;
@@ -66,7 +67,7 @@ export function EditInfoDueDate() {
   };
 
   const applyDefaultDueDateForPicker = (input: HTMLInputElement) => {
-    if (card?.dueDate != null || dueDateInput) return;
+    if (isArchived || card?.dueDate != null || dueDateInput) return;
     const defaultValue = getDefaultDueDateLocal();
     setDueDateInput(defaultValue);
     input.value = defaultValue;
@@ -80,6 +81,7 @@ export function EditInfoDueDate() {
           <Label className="sr-only">Срок выполнения</Label>
           <Input
             className="min-w-0 w-full"
+            disabled={isArchived}
             type="datetime-local"
             value={dueDateInput}
             variant="secondary"

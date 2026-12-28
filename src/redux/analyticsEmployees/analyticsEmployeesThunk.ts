@@ -1,10 +1,14 @@
 import { apiFetch } from '@/lib/api';
+import type { AnalyticsOverviewApiResponse } from '@/types/features/analytics';
 import type { AnalyticsHrReportsApiResponse } from '@/types/features/analyticsEmployees';
 import type { AppDispatch, RootState } from '../store';
 import {
   employeesDashboardDataFetch,
   employeesDashboardDataFetched,
   employeesDashboardDataFetchError,
+  employeesOverviewFetch,
+  employeesOverviewFetched,
+  employeesOverviewFetchError,
 } from './analyticsEmployeesSlice';
 
 interface EmployeesDashboardParams {
@@ -44,6 +48,33 @@ export const fetchEmployeesDashboardData = (params: EmployeesDashboardParams = {
         dispatch(employeesDashboardDataFetchError(e.message));
       } else {
         dispatch(employeesDashboardDataFetchError('An unknown error occurred'));
+      }
+      throw e;
+    }
+  };
+
+export const fetchEmployeesOverview = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(employeesOverviewFetch());
+
+      const accessToken = getState().auth.accessToken;
+      const responseData = await apiFetch<AnalyticsOverviewApiResponse>(
+        '/spa/api/analytics/hr/overview',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+
+      dispatch(employeesOverviewFetched(responseData));
+      return responseData;
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        dispatch(employeesOverviewFetchError(e.message));
+      } else {
+        dispatch(employeesOverviewFetchError('An unknown error occurred'));
       }
       throw e;
     }

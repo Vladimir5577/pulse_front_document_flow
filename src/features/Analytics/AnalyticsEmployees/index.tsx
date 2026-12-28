@@ -1,164 +1,108 @@
-﻿'use client';
+'use client';
+
+import { useEffect, useMemo } from 'react';
+import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
-import { EmployeesFullTable } from './EmployeesFullTable';
-import { useAppSelector } from '@/redux/hooks';
-import Link from 'next/link';
+import { AnalyticsFullTable } from '@/features/Analytics/components/AnalyticsFullTable';
+import { AnalyticsOverviewPeriodBar } from '@/features/Analytics/components/AnalyticsOverviewPeriodBar';
+import { useAnalyticsOverviewPeriod } from '@/features/Analytics/hooks/useAnalyticsOverviewPeriod';
 import {
-  HrRootMetricKey,
-  type AnalyticsHrMetricNode,
-} from '@/types/features/analyticsEmployees';
-
-function periodOverPeriodDeltaPct(series: number[]): { pct: string; dir: 'up' | 'down' | 'flat' } | null {
-  if (series.length < 2) {
-    return null;
-  }
-  const prev = series[series.length - 2]!;
-  const last = series[series.length - 1]!;
-  if (prev === 0) {
-    if (last === 0) {
-      return null;
-    }
-    return { pct: '—', dir: last > 0 ? 'up' : 'flat' };
-  }
-  const raw = ((last - prev) / prev) * 100;
-  const dir = raw > 0 ? 'up' : raw < 0 ? 'down' : 'flat';
-  return { pct: `${raw.toFixed(2)}%`, dir };
-}
-
-function periodOverPeriodDeltaPercentagePoints(
-  series: number[],
-): { text: string; dir: 'up' | 'down' | 'flat' } | null {
-  if (series.length < 2) {
-    return null;
-  }
-  const prev = series[series.length - 2]!;
-  const last = series[series.length - 1]!;
-  const diff = last - prev;
-  const dir = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
-  const sign = diff > 0 ? '+' : '';
-  return { text: `${sign}${diff.toFixed(1)} п.п.`, dir };
-}
-
-function sparkSafe(values: number[] | undefined): number[] | undefined {
-  if (!values?.length) {
-    return;
-  }
-  if (values.length < 2) {
-    return [0, values[0]];
-  }
-  return values;
-}
-
-function rootMetricValue(
-  reports: AnalyticsHrMetricNode[],
-  metricKey: string,
-): number | null {
-  return reports.find((node) => node.metric_key === metricKey)?.valueNumber ?? null;
-}
-
-function extractRootMetricTrend(
-  weeks: { reports: AnalyticsHrMetricNode[] }[],
-  metricKey: string,
-): number[] {
-  return weeks.map((week) => rootMetricValue(week.reports, metricKey) ?? 0);
-}
-
-const kpiIcon = {
-  icon: 'users' as const,
-  iconBg: 'var(--color-accent-soft)',
-  iconColor: 'accent' as const,
-};
+  buildOverviewKpiMetric,
+  resolveOverviewDeltaColor,
+  resolveOverviewPeriodWeeks,
+} from '@/features/Analytics/utils/overviewUtils';
+import { setEmployeesOverviewPeriod } from '@/redux/analyticsEmployees/analyticsEmployeesSlice';
+import {
+  fetchEmployeesDashboardData,
+  fetchEmployeesOverview,
+} from '@/redux/analyticsEmployees/analyticsEmployeesThunk';
+import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { HrRootMetricKey } from '@/types/features/analyticsEmployees';
 
 export default function AnalyticsPage() {
-  const { dashboardData } = useAppSelector((state) => state.analyticsEmployees);
+  const dispatch = useAppDispatch();
+  const { dashboardData, loading, overviewData } = useAppSelector(
+    (state) => state.analyticsEmployees,
+  );
+  const { period: overviewPeriod, setPeriod: handlePeriodChange } =
+    useAnalyticsOverviewPeriod(setEmployeesOverviewPeriod);
 
-  const weeks = dashboardData?.weeks ?? [];
-  const lastWeek = weeks[weeks.length - 1];
+  useEffect(() => {
+    void dispatch(fetchEmployeesOverview());
+  }, [dispatch]);
 
-  const headcountSeries = extractRootMetricTrend(weeks, HrRootMetricKey.StaffActualTotal);
-  const hiredSeries = extractRootMetricTrend(weeks, HrRootMetricKey.HiredTotal);
-  const firedSeries = extractRootMetricTrend(weeks, HrRootMetricKey.FiredTotal);
-  const staffingLevelSeries = extractRootMetricTrend(weeks, HrRootMetricKey.StaffingLevelTotal);
+  const metricsByKey = useMemo(
+    () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),
+    [overviewData?.metrics],
+  );
 
-  const lastWeekHeadcount = lastWeek
-    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.StaffActualTotal)
-    : null;
-  const lastWeekHired = lastWeek
-    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.HiredTotal)
-    : null;
-  const lastWeekFired = lastWeek
-    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.FiredTotal)
-    : null;
-  const lastWeekStaffingLevel = lastWeek
-    ? rootMetricValue(lastWeek.reports, HrRootMetricKey.StaffingLevelTotal)
-    : null;
+  const headcount = buildOverviewKpiMetric(
+    metricsByKey.get(HrRootMetricKey.StaffActualTotal),
+    overviewPeriod,
+    { formatValue: (v) => String(v), fallbackUnit: 'чел.' },
+  );
+  const hired = buildOverviewKpiMetric(
+    metricsByKey.get(HrRootMetricKey.HiredTotal),
+    overviewPeriod,
+    { formatValue: (v) => String(v), fallbackUnit: 'чел.' },
+  );
+  const fired = buildOverviewKpiMetric(
+    metricsByKey.get(HrRootMetricKey.FiredTotal),
+    overviewPeriod,
+    { formatValue: (v) => String(v), fallbackUnit: 'чел.' },
+  );
 
-  const headcountDelta = headcountSeries.length ? periodOverPeriodDeltaPct(headcountSeries) : null;
-  const hiredDelta = hiredSeries.length ? periodOverPeriodDeltaPct(hiredSeries) : null;
-  const firedDelta = firedSeries.length ? periodOverPeriodDeltaPct(firedSeries) : null;
-  const staffingLevelDelta = staffingLevelSeries.length
-    ? periodOverPeriodDeltaPercentagePoints(staffingLevelSeries)
-    : null;
+  const chartLimit = resolveOverviewPeriodWeeks(overviewPeriod, overviewData);
 
   return (
     <>
-      <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        <Link href="/analytics-employees/staff-actual" className="block">
+      <AnalyticsOverviewPeriodBar
+        period={overviewPeriod}
+        periods={overviewData?.periods}
+        onChange={handlePeriodChange}
+      />
+
+      <div className="analytics-kpi-group mb-4 grid grid-cols-1 gap-4 md:mb-6 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        <Link href={`/analytics-employees/staff-actual?limit=${chartLimit}`} className="block">
           <KpiCard
-            {...kpiIcon}
             title="Всего Сотрудников"
-            value={lastWeekHeadcount ?? ''}
+            value={headcount.kpiCurrent}
             unit="человек"
-            delta={headcountDelta?.pct}
-            deltaDir={headcountDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(headcountSeries)}
+            delta={headcount.kpiChangePercent}
+            deltaDir={headcount.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(headcount.kpiChangeDirection, 'positive-up')}
+            deltaSuffix="к среднему"
+            spark={headcount.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />
         </Link>
-        <Link href="/analytics-employees/staff-hired" className="block">
+        <Link href={`/analytics-employees/staff-hired?limit=${chartLimit}`} className="block">
           <KpiCard
-            {...kpiIcon}
             title="Принято Сотрудников"
-            value={lastWeekHired ?? ''}
+            value={hired.kpiCurrent}
             unit="человек"
-            delta={hiredDelta?.pct}
-            deltaDir={hiredDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(hiredSeries)}
-            deltaColor="muted"
+            delta={hired.kpiChangePercent}
+            deltaDir={hired.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(hired.kpiChangeDirection, 'neutral')}
+            deltaSuffix="к среднему"
+            spark={hired.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />
         </Link>
-        <Link href="/analytics-employees/staff-fired" className="block">
+        <Link href={`/analytics-employees/staff-fired?limit=${chartLimit}`} className="block">
           <KpiCard
-            {...kpiIcon}
             title="Уволено Сотрудников"
-            value={lastWeekFired ?? ''}
+            value={fired.kpiCurrent}
             unit="человек"
-            delta={firedDelta?.pct}
-            deltaDir={firedDelta?.dir}
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(firedSeries)}
-            deltaColor="muted"
-            sparkColor="accent"
-            isHoverEffect
-          />
-        </Link>
-        <Link href="/analytics-employees/staffing-level" className="block">
-          <KpiCard
-            {...kpiIcon}
-            title="Кадровая нагрузка"
-            value={lastWeekStaffingLevel != null ? lastWeekStaffingLevel.toFixed(1) : ''}
-            unit="%"
-            delta={staffingLevelDelta?.text}
-            deltaDir={staffingLevelDelta?.dir}
-            deltaColor="muted"
-            deltaSuffix="к прошлой неделе"
-            spark={sparkSafe(staffingLevelSeries)}
+            delta={fired.kpiChangePercent}
+            deltaDir={fired.kpiChangeDirection}
+            deltaColor={resolveOverviewDeltaColor(fired.kpiChangeDirection, 'neutral')}
+            deltaSuffix="к среднему"
+            spark={fired.kpiTrend}
             sparkColor="accent"
             isHoverEffect
           />
@@ -168,12 +112,21 @@ export default function AnalyticsPage() {
         <div>
           <Link
             className="mt-2 inline-flex text-sm font-semibold text-accent underline-offset-4 hover:underline"
-            href="/analytics-employees/employees-turnover"
+            href={`/analytics-employees/employees-turnover?limit=${chartLimit}`}
           >
             Текучесть кадров
           </Link>
         </div>
-        <EmployeesFullTable/>
+        <AnalyticsFullTable
+          title="Полные данные аналитики кадров"
+          dashboardData={dashboardData}
+          loading={loading}
+          onLoad={() => {
+            void dispatch(
+              fetchEmployeesDashboardData({ limit: DEFAULT_ANALYTICS_PERIOD_WEEKS, offset: 0 }),
+            );
+          }}
+        />
       </div>
     </>
   );

@@ -212,8 +212,12 @@ export function SubtaskRow({
         </div>
       ) : (
         <div
-          className="cursor-text grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 gap-y-1"
-          onClick={() => canEdit && setIsEditing(true)}>
+          className={cn(
+            'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 gap-y-1',
+            canEdit && 'cursor-text',
+          )}
+          onClick={() => canEdit && setIsEditing(true)}
+        >
           <div
             className={cn(
               'break-words whitespace-pre-wrap min-w-0 flex-1 truncate text-left',
@@ -223,10 +227,12 @@ export function SubtaskRow({
           >
             {subtask.title}
           </div>
-          <Pencil
-            aria-hidden
-            className="text-muted mt-0.5 size-4 opacity-0 transition-opacity group-hover/subtask-row:opacity-100"
-          />
+          {canEdit ? (
+            <Pencil
+              aria-hidden
+              className="text-muted mt-0.5 size-4 opacity-0 transition-opacity group-hover/subtask-row:opacity-100"
+            />
+          ) : null}
         </div>
       )}
 
@@ -281,6 +287,7 @@ export function SubtaskRow({
                 </span>
               ) : (
                 <AssigneePicker
+                  isDisabled={!canEdit || isSaving}
                   isSubtask
                   selectedUserIds={subtask.userId != null ? [String(subtask.userId)] : []}
                   onAssign={async (userIds) => {
@@ -360,6 +367,7 @@ export function SubtaskRow({
                 </button>
               ) : (
                 <AssigneePicker
+                  isDisabled={!canEdit || isSaving}
                   isSubtask
                   className="w-full"
                   selectedUserIds={subtask.userId != null ? [String(subtask.userId)] : []}

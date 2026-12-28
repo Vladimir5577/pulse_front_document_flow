@@ -18,11 +18,11 @@ import {
   formatReportApiError,
   updateAnalyticsReport,
 } from './analyticsReportsApi';
-import { serializeAllNotes } from './notesTree';
-import { ReportMetricsForm } from './ReportMetricsForm';
-import { ReportScreenFallback } from './ReportScreenFallback';
-import { ReportStatusChip } from './ReportStatusChip';
-import { useReportFormState } from './useReportFormState';
+import { ReportMetricsForm } from './components/ReportMetricsForm';
+import { ReportScreenFallback } from './components/ReportScreenFallback';
+import { ReportStatusChip } from './components/ReportStatusChip';
+import { useReportFormState } from './hooks/useReportFormState';
+import { serializeAllNotes } from './utils/notesTree';
 
 interface ReportEditViewProps {
   reportId: number;

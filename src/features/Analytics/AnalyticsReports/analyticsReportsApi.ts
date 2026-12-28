@@ -14,14 +14,12 @@ import type {
   AnalyticsReportsListApiResponse,
   AnalyticsReportTemplateApiResponse,
   AnalyticsReportUpdateApiResponse,
-  BuhReportGenerateResponse,
   BuhReportPreviewResponse,
-  CitizenAppealsReportGenerateResponse,
+  BulkReportGenerateResponse,
   CitizenAppealsReportPreviewResponse,
   CitizenAppealsReportSectionKey,
-  ClientsDepartmentReportGenerateResponse,
   ClientsDepartmentReportPreviewResponse,
-  MechanicsReportGenerateResponse,
+  HrReportPreviewResponse,
   MechanicsReportPreviewResponse,
 } from '@/types/features/analyticsReports';
 
@@ -30,6 +28,7 @@ const BUH_BASE = '/spa/api/analytics/admin/buh-reports';
 const MECHANICS_BASE = '/spa/api/analytics/admin/mechanics-reports';
 const CLIENTS_DEPARTMENT_BASE = '/spa/api/analytics/admin/clients-department-reports';
 const CITIZEN_APPEALS_BASE = '/spa/api/analytics/admin/citizen-appeals-reports';
+const HR_BASE = '/spa/api/analytics/admin/hr-reports';
 
 function requestWithBase<T>(
   base: string,
@@ -178,8 +177,8 @@ export function generateBuhReport(payload: {
   taxesAccounts: string[];
   cashflowAccounts: string[];
   confirm: boolean;
-}): Promise<BuhReportGenerateResponse> {
-  return requestWithBase<BuhReportGenerateResponse>(BUH_BASE, '/generate', {
+}): Promise<BulkReportGenerateResponse> {
+  return requestWithBase<BulkReportGenerateResponse>(BUH_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });
@@ -203,8 +202,8 @@ export function generateMechanicsReport(payload: {
   fuelAccounts: string[];
   lubricantsAccounts: string[];
   confirm: boolean;
-}): Promise<MechanicsReportGenerateResponse> {
-  return requestWithBase<MechanicsReportGenerateResponse>(MECHANICS_BASE, '/generate', {
+}): Promise<BulkReportGenerateResponse> {
+  return requestWithBase<BulkReportGenerateResponse>(MECHANICS_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });
@@ -224,8 +223,8 @@ export function generateClientsDepartmentReport(payload: {
   dateFrom: string;
   dateTo: string;
   confirm: boolean;
-}): Promise<ClientsDepartmentReportGenerateResponse> {
-  return requestWithBase<ClientsDepartmentReportGenerateResponse>(CLIENTS_DEPARTMENT_BASE, '/generate', {
+}): Promise<BulkReportGenerateResponse> {
+  return requestWithBase<BulkReportGenerateResponse>(CLIENTS_DEPARTMENT_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });
@@ -247,8 +246,29 @@ export function generateCitizenAppealsReport(payload: {
   dateTo: string;
   sections: CitizenAppealsReportSectionKey[];
   confirm: boolean;
-}): Promise<CitizenAppealsReportGenerateResponse> {
-  return requestWithBase<CitizenAppealsReportGenerateResponse>(CITIZEN_APPEALS_BASE, '/generate', {
+}): Promise<BulkReportGenerateResponse> {
+  return requestWithBase<BulkReportGenerateResponse>(CITIZEN_APPEALS_BASE, '/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function previewHrReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+}): Promise<HrReportPreviewResponse> {
+  return requestWithBase<HrReportPreviewResponse>(HR_BASE, '/preview', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function generateHrReport(payload: {
+  dateFrom: string;
+  dateTo: string;
+  confirm: boolean;
+}): Promise<BulkReportGenerateResponse> {
+  return requestWithBase<BulkReportGenerateResponse>(HR_BASE, '/generate', {
     method: 'POST',
     body: payload,
   });

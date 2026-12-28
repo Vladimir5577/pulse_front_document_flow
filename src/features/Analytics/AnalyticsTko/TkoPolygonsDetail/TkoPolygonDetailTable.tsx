@@ -3,7 +3,7 @@
 import { Spinner, Table } from '@heroui/react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
-import { formatDayMonthHumanized } from '@/lib/utils';
+import { formatDayMonthRangeHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
 import type { AnalyticsTkoDay, AnalyticsTkoMetric } from '@/types/features/analyticsTko';
@@ -15,7 +15,7 @@ function formatPeriodColumnHeader(prefix: string, startDate: string, endDate: st
     <span className="inline-flex flex-col items-start leading-tight">
       <span>{prefix}:</span>
       <span className="whitespace-nowrap">
-        {formatDayMonthHumanized(startDate)} - {formatDayMonthHumanized(endDate)}
+        {formatDayMonthRangeHumanized(startDate, endDate)}
       </span>
     </span>
   );

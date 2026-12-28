@@ -16,6 +16,7 @@ import {
 import { fetchCitizenAppealList } from '@/redux/citizenAppeals/citizenAppealsThunk';
 import type { CitizenAppealSortField } from '@/types/features/citizenAppeals';
 
+import { CallRecordingsModal } from '../CallRecordingsModal';
 import { CallsStatsModal } from '../CallsStatsModal';
 import { CITIZEN_APPEAL_STATUS_CHOICES } from '../constants';
 import { useCitizenAppealsAutoFilter } from '../hooks/useCitizenAppealsAutoFilter';
@@ -85,11 +86,15 @@ export function CitizenAppealsList({
   const dispatch = useAppDispatch();
   const { items, pageSize, total, newAppealsCount, sort, loading, error } =
     useAppSelector((state) => state.citizenAppeals);
+  const isAdmin = useAppSelector(
+    (state) => state.auth.user?.roles.includes('ROLE_ADMIN') ?? false,
+  );
   const { searchDraft, setSearchDraft, filters, applyFilterPatch } =
     useCitizenAppealsAutoFilter();
   const { pageFromUrl, filtersFromUrl, setPageInUrl, setListUrl } =
     useCitizenAppealsPageUrl();
   const [callsStatsOpen, setCallsStatsOpen] = useState(false);
+  const [callRecordingsOpen, setCallRecordingsOpen] = useState(false);
 
   const filtersKey = JSON.stringify(filtersFromUrl);
 
@@ -273,6 +278,7 @@ export function CitizenAppealsList({
           loading={loading}
           onRefresh={handleRefresh}
           onOpenCallsStats={() => setCallsStatsOpen(true)}
+          onOpenCallRecordings={isAdmin ? () => setCallRecordingsOpen(true) : undefined}
         />
 
         <div id="tour-citizen-appeals-status-tabs" className="shrink-0">
@@ -334,6 +340,12 @@ export function CitizenAppealsList({
         isOpen={callsStatsOpen}
         onOpenChange={setCallsStatsOpen}
       />
+      {isAdmin ? (
+        <CallRecordingsModal
+          isOpen={callRecordingsOpen}
+          onOpenChange={setCallRecordingsOpen}
+        />
+      ) : null}
     </div>
   );
 }

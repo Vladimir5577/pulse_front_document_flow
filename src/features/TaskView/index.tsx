@@ -6,7 +6,11 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
-import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
+import {
+  projectBoardArchivePath,
+  projectTaskPath,
+} from '@/features/Projects/utils/projectViewPaths';
+import { i18n } from '@/localization';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
 import { closeTask } from '@/redux/taskView/thunks/cards';
@@ -39,6 +43,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
   const selectedTab = useAppSelector((state) => state.taskView.card.activeTab);
   const viewedProjectId = useAppSelector((state) => state.projects.view.data?.id);
   const canEditCard = isActionAllowed('card_edit', memberRole);
+  const isArchived = card?.isArchived === true;
   const commentsPanelRef = useRef<HTMLDivElement>(null);
   const showProjectLink = projectId != null && card != null && viewedProjectId !== projectId;
 
@@ -66,7 +71,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4">
-          <div className="flex items-center gap-2">
+          <div className="relative flex items-center gap-2">
             <ButtonIcon
               id="tour-kanban-edit-close"
               label="Закрыть редактор задачи"
@@ -76,10 +81,21 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
             >
               <Xmark className="size-4" />
             </ButtonIcon>
+            {isArchived && projectId != null && card != null ? (
+              <p className="text-danger pointer-events-none absolute inset-x-10 text-center text-sm font-medium">
+                Задача находится в{' '}
+                <Link
+                  href={projectBoardArchivePath(projectId, card.boardId)}
+                  className="pointer-events-auto underline underline-offset-2 hover:opacity-80"
+                >
+                  архиве
+                </Link>
+              </p>
+            ) : null}
           </div>
 
           {error ? (
-            <p className="text-danger text-sm">{error}</p>
+            <p className="text-danger text-sm">{i18n(error)}</p>
           ) : loading || cardId == null ? (
             <div className="flex flex-1 items-center justify-center">
               <Spinner color="accent" size="lg" />
@@ -160,7 +176,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                         <EditAttachments card={card} cardId={cardId} />
                       </div>
                     ) : null}
-                    {!canEditCard && selectedTab === 'description' ? (
+                    {!isArchived && !canEditCard && selectedTab === 'description' ? (
                       <div
                         aria-hidden
                         className="absolute inset-0 z-10 cursor-not-allowed"
@@ -172,7 +188,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                     {selectedTab === 'subtasks' ? (
                       <EditSubtasks card={card} cardId={cardId} />
                     ) : null}
-                    {!canEditCard && selectedTab === 'subtasks' ? (
+                    {!isArchived && !canEditCard && selectedTab === 'subtasks' ? (
                       <div
                         aria-hidden
                         className="absolute inset-0 z-10 cursor-not-allowed"
@@ -185,7 +201,7 @@ export function TaskView({ onClose }: { onClose?: () => void }) {
                   </Tabs.Panel>
                   <Tabs.Panel id="info" className="relative min-h-0 flex-1 overflow-y-auto overscroll-none p-1">
                     {selectedTab === 'info' ? <EditInfo /> : null}
-                    {!canEditCard && selectedTab === 'info' ? (
+                    {!isArchived && !canEditCard && selectedTab === 'info' ? (
                       <div
                         aria-hidden
                         className="absolute inset-0 z-10 cursor-not-allowed"

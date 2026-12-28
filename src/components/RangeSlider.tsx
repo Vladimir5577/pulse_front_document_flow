@@ -20,6 +20,7 @@ type Props = {
   defaultRange?: [number, number];
   onChange?: (value: [number, number]) => void;
   label?: string;
+  hideHeader?: boolean;
   className?: string;
 };
 
@@ -98,6 +99,7 @@ export default function RangeSlider({
   defaultRange = [20, 60],
   onChange,
   label = 'Диапазон',
+  hideHeader = false,
   className,
 }: Props) {
   const sortedLabels = useMemo(
@@ -474,19 +476,22 @@ export default function RangeSlider({
       variant="transparent"
       className={cn(
         'grid w-full min-w-full md:min-w-[400px] max-w-xl gap-2 bg-transparent',
+        hideHeader && 'pt-1.5',
         className,
       )}
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-2 mb-4">
-        <Label className="font-bold text-xl text-foreground">{label}</Label>
-        <Chip size="sm" variant="soft" className="font-bold bg-transparent text-xl" color="default">
-          {formatValue(values[0])} — {formatEndValue(values[1])}
-        </Chip>
-      </div>
+      {!hideHeader ? (
+        <div className="grid grid-cols-[1fr_auto] items-center gap-2 mb-4">
+          <Label className="font-bold text-xl text-foreground">{label}</Label>
+          <Chip size="sm" variant="soft" className="font-bold bg-transparent text-xl" color="default">
+            {formatValue(values[0])} — {formatEndValue(values[1])}
+          </Chip>
+        </div>
+      ) : null}
 
       <div
         ref={trackRef}
-        className="relative h-5 w-full touch-none rounded-xl border-x-[0.75rem] border-x-transparent bg-border"
+        className="relative h-5 w-full touch-none rounded-xl border-x-4 border-x-transparent bg-border"
         onPointerDown={handleTrackPointerDown}
       >
         <div

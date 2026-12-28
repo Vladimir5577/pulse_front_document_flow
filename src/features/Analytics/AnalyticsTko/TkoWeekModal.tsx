@@ -3,7 +3,7 @@
 import { Modal, Spinner, Table } from '@heroui/react';
 import { useEffect, useMemo } from 'react';
 
-import type { MetricValueClickProps } from '@/components/TableAnalytics/MetricValue';
+import type { MetricValueClickProps } from '@/features/Analytics/components/TableAnalytics/MetricValue';
 import { formatDateHumanized } from '@/lib/utils';
 import { fetchTkoWeekData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';

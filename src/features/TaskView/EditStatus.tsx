@@ -65,6 +65,7 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
   }, [card, columns]);
 
   const columnTitle = card?.columnTitle;
+  const isArchived = card?.isArchived === true;
 
   const handleOpenChange = (open: boolean) => {
     if (open && !isActionAllowed('card_edit', memberRole)) {
@@ -127,6 +128,15 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
 
   if (cardId == null || !columnTitle) {
     return null;
+  }
+
+  if (isArchived) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-[calc(var(--radius)*infinity)]">
+        <span className="text-muted text-sm">Колонка:</span>
+        <ColumnStatusBadge headerColor={columnHeaderColor ?? ''} title={columnTitle} />
+      </span>
+    );
   }
 
   return (

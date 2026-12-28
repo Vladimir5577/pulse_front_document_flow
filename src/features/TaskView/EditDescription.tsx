@@ -26,6 +26,7 @@ function preventInputBlur(e: React.MouseEvent) {
 export function EditDescription({ card, cardId }: EditDescriptionProps) {
   const dispatch = useAppDispatch();
   const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
+  const isArchived = card?.isArchived === true;
   const [description, setDescription] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -227,16 +228,22 @@ export function EditDescription({ card, cardId }: EditDescriptionProps) {
 
   return (
     <div
-      className="group w-full min-h-[120px] cursor-text rounded py-1 text-start text-sm transition-colors"
-      role="button"
-      tabIndex={0}
-      onClick={() => setIsEditing(true)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setIsEditing(true);
-        }
-      }}
+      className={`group w-full min-h-[120px] rounded py-1 text-start text-sm transition-colors ${
+        isArchived ? '' : 'cursor-text'
+      }`}
+      role={isArchived ? undefined : 'button'}
+      tabIndex={isArchived ? undefined : 0}
+      onClick={isArchived ? undefined : () => setIsEditing(true)}
+      onKeyDown={
+        isArchived
+          ? undefined
+          : (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setIsEditing(true);
+            }
+          }
+      }
     >
       <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 gap-y-1">
         {displayText ? (

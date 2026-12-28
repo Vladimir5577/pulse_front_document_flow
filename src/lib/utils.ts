@@ -139,6 +139,22 @@ export function formatDayMonthHumanized(iso: string | null | undefined): string 
   });
 }
 
+/** Период «2 - 9 нояб.»; если месяцы разные — «27 окт. - 2 нояб.». */
+export function formatDayMonthRangeHumanized(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+): string {
+  const start = new Date(startIso ?? NaN);
+  const end = new Date(endIso ?? NaN);
+  const sameMonth =
+    !Number.isNaN(start.getTime()) &&
+    !Number.isNaN(end.getTime()) &&
+    start.getMonth() === end.getMonth() &&
+    start.getFullYear() === end.getFullYear();
+  const startLabel = sameMonth ? String(start.getDate()) : formatDayMonthHumanized(startIso);
+  return `${startLabel} - ${formatDayMonthHumanized(endIso)}`;
+}
+
 export function formatDayMonthTimeHumanized(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);

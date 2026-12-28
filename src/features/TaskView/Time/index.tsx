@@ -145,8 +145,11 @@ export function EditTime() {
 
   const estimate = card?.estimateMinutes ?? null;
   const logged = card?.loggedMinutes ?? 0;
+  const isArchived = card?.isArchived === true;
   const canPlan =
-    userId != null && (userId === card?.createdBy?.id || isActionAllowed('time_estimate', memberRole));
+    !isArchived &&
+    userId != null &&
+    (userId === card?.createdBy?.id || isActionAllowed('time_estimate', memberRole));
   const planned = estimate ?? 0;
   const totalMinutes = Math.max(planned, logged);
   const overMinutes = planned > 0 && logged > planned ? logged - planned : 0;
@@ -346,6 +349,10 @@ export function EditTime() {
               />
             ) : null}
           </div>
+        ) : isArchived ? (
+          totalMinutes === 0 ? (
+            <p className="text-muted py-1 text-sm">Время не записывалось</p>
+          ) : null
         ) : (
           <div className="flex flex-col gap-2 py-3">
             <div className="text-muted text-xs pb-3">
@@ -430,6 +437,7 @@ export function EditTime() {
             {timeItems.map((item) => {
               const diff = historyDiffLine(item.action, item.before, item.after, names);
               const canDelete =
+                !isArchived &&
                 item.action === 'time_entry.created' &&
                 item.entityId != null &&
                 item.user?.id === userId &&

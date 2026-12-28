@@ -26,6 +26,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   const dispatch = useAppDispatch();
   const [getAutosendOnBlur] = useLocalStorage<boolean>(AUTOSEND_ON_BLUR_STORAGE_KEY);
   const memberRole = useAppSelector((state) => state.taskView.context.memberRole);
+  const isArchived = card?.isArchived === true;
   const [title, setTitle] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -130,6 +131,7 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
   }, [isEditing, isSaving, title, card, cardId, cancelEdit, getAutosendOnBlur, handleSave]);
 
   const handleStartEdit = () => {
+    if (isArchived) return;
     if (!isActionAllowed('card_edit', memberRole)) {
       showRightsDeniedModal(true);
       return;
@@ -221,21 +223,31 @@ export function EditTitle({ card, cardId }: EditTitleProps) {
 
   return (
     <h2
-      className="hover:bg-default/20 flex w-full cursor-text flex-col rounded px-1 text-start text-lg font-semibold transition-colors"
+      className={`flex w-full flex-col rounded px-1 text-start text-lg font-semibold transition-colors ${
+        isArchived ? '' : 'hover:bg-default/20 cursor-text'
+      }`}
       id="card-dialog-title"
-      role="button"
-      tabIndex={0}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return;
-        handleStartEdit();
-      }}
-      onKeyDown={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleStartEdit();
-        }
-      }}
+      role={isArchived ? undefined : 'button'}
+      tabIndex={isArchived ? undefined : 0}
+      onClick={
+        isArchived
+          ? undefined
+          : (e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            handleStartEdit();
+          }
+      }
+      onKeyDown={
+        isArchived
+          ? undefined
+          : (e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleStartEdit();
+            }
+          }
+      }
     >
       <span className="flex w-full min-w-0 items-start">
         <span

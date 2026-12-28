@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRotateRight, Funnel, FunnelXmark, Handset, Xmark } from '@gravity-ui/icons';
+import { ArrowRotateRight, ChartColumn, Funnel, FunnelXmark, Handset, Xmark } from '@gravity-ui/icons';
 import { Button, Chip, Label } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -71,6 +71,7 @@ type FiltersProps = {
   loading: boolean;
   onRefresh: () => void;
   onOpenCallsStats: () => void;
+  onOpenCallRecordings?: () => void;
 };
 
 export function Filters({
@@ -81,6 +82,7 @@ export function Filters({
   loading,
   onRefresh,
   onOpenCallsStats,
+  onOpenCallRecordings,
 }: FiltersProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterChips = useMemo(() => buildFilterChips(filters), [filters]);
@@ -140,15 +142,26 @@ export function Filters({
         >
           <ArrowRotateRight className="size-4" />
         </ButtonIcon>
-        <Button
-          className="ms-auto shrink-0"
-          size="md"
-          variant="secondary"
-          onPress={onOpenCallsStats}
-        >
-          <Handset className="size-4" />
-          Статистика звонков
-        </Button>
+        <div className="ms-auto flex shrink-0 flex-wrap items-center gap-2">
+          {onOpenCallRecordings ? (
+            <Button
+              size="md"
+              variant="secondary"
+              onPress={onOpenCallRecordings}
+            >
+              <Handset className="size-4" />
+              Записи звонков
+            </Button>
+          ) : null}
+          <Button
+            size="md"
+            variant="secondary"
+            onPress={onOpenCallsStats}
+          >
+            <ChartColumn className="size-4" />
+            Статистика звонков
+          </Button>
+        </div>
       </div>
 
       {panelOpen ? (

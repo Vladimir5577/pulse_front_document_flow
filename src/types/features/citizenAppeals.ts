@@ -139,6 +139,52 @@ export interface CitizenAppealsCallsStatsState {
   error: string | null;
 }
 
+export interface CallRecordItem {
+  uniqueid: string;
+  linkedid: string;
+  calldate: string;
+  src: string;
+  dst: string;
+  disposition: string;
+  durationSec: number;
+  durationFormatted: string;
+  billsec: number;
+  billsecFormatted: string;
+  hasRecording: boolean;
+  audioUrl?: string;
+}
+
+export interface CallRecordsSummary {
+  total: number;
+  answered: number;
+  noAnswer: number;
+  byDisposition: Record<string, number>;
+  uniqueCallers: number;
+  totalDurationSec: number;
+  totalDurationFormatted: string;
+  totalBillsec: number;
+  totalBillsecFormatted: string;
+}
+
+export interface CallRecordsResponse {
+  date: string;
+  number: string;
+  departmentName: string;
+  cached: boolean;
+  total: number;
+  truncated: boolean;
+  summary: CallRecordsSummary;
+  items?: CallRecordItem[];
+}
+
+export interface CitizenAppealsCallRecordsState {
+  date: string;
+  number: string;
+  data: CallRecordsResponse | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export interface CitizenAppealsState {
   items: CitizenAppealListItem[];
   page: number;
@@ -155,4 +201,5 @@ export interface CitizenAppealsState {
   detailError: string | null;
   updateLoading: boolean;
   callsStats: CitizenAppealsCallsStatsState;
+  callRecords: CitizenAppealsCallRecordsState;
 }

@@ -11,6 +11,7 @@ export function EditInfoCardColor() {
   const dispatch = useAppDispatch();
   const card = useAppSelector((state) => state.taskView.card.data);
   const cardId = useAppSelector((state) => state.taskView.card.cardId);
+  const isArchived = card?.isArchived === true;
   const [borderColor, setBorderColor] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -23,7 +24,7 @@ export function EditInfoCardColor() {
   }, [card]);
 
   const handleBorderColorChange = (nextBorderColor: string) => {
-    if (cardId == null || isSaving) return;
+    if (cardId == null || isSaving || isArchived) return;
     if (normalizeCardBorderColor(card?.borderColor) === nextBorderColor) return;
 
     setBorderColor(nextBorderColor);
@@ -45,7 +46,7 @@ export function EditInfoCardColor() {
       <InfoFieldRow isSaving={isSaving}>
         <CardColorPalette
           activeColor={borderColor || null}
-          disabled={isSaving}
+          disabled={isSaving || isArchived}
           size="field"
           onSelect={handleBorderColorChange}
         />

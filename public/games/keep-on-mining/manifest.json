@@ -1,0 +1,1592 @@
+{
+  "sprites": {
+    "icon_pictoicon_setting_1": {
+      "name": "Icon_PictoIcon_Setting_1",
+      "file": "icon_pictoicon_setting_1.webp",
+      "w": 192,
+      "h": 192,
+      "bytes": 5068
+    },
+    "questionmark": {
+      "name": "Questionmark",
+      "file": "questionmark.webp",
+      "w": 141,
+      "h": 192,
+      "bytes": 5700
+    },
+    "t_icon_potion_orange_02_01": {
+      "name": "T_icon_potion_Orange_02_01",
+      "file": "t_icon_potion_orange_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 6872
+    },
+    "ironupsidefown": {
+      "name": "IronUpsideFown",
+      "file": "ironupsidefown.webp",
+      "w": 141,
+      "h": 122,
+      "bytes": 2686
+    },
+    "t_icon_wolfclaw_01_01_copy_stuck_2": {
+      "name": "T_icon_WolfClaw_01_01 copy stuck (2)",
+      "file": "t_icon_wolfclaw_01_01_copy_stuck_2.webp",
+      "w": 125,
+      "h": 91,
+      "bytes": 3308
+    },
+    "hexagonpng": {
+      "name": "hexagonPng",
+      "file": "hexagonpng.webp",
+      "w": 222,
+      "h": 256,
+      "bytes": 3698
+    },
+    "small_gold_1": {
+      "name": "Small gold 1",
+      "file": "small_gold_1.webp",
+      "w": 143,
+      "h": 110,
+      "bytes": 2800
+    },
+    "broken_full_cobalt_rock": {
+      "name": "Broken full Cobalt rock",
+      "file": "broken_full_cobalt_rock.webp",
+      "w": 192,
+      "h": 149,
+      "bytes": 6694
+    },
+    "t_icon_sack_01_01": {
+      "name": "T_icon_sack_01_01",
+      "file": "t_icon_sack_01_01.webp",
+      "w": 152,
+      "h": 192,
+      "bytes": 7146
+    },
+    "itemicon_book_1_purple": {
+      "name": "ItemIcon_Book_1_Purple",
+      "file": "itemicon_book_1_purple.webp",
+      "w": 167,
+      "h": 192,
+      "bytes": 4526
+    },
+    "iron_lv2_1": {
+      "name": "Iron lv2 1",
+      "file": "iron_lv2_1.webp",
+      "w": 149,
+      "h": 133,
+      "bytes": 2696
+    },
+    "cobalt_lv2_1": {
+      "name": "Cobalt lv2 1",
+      "file": "cobalt_lv2_1.webp",
+      "w": 142,
+      "h": 122,
+      "bytes": 2840
+    },
+    "t_icon_potion_yellow_02_01": {
+      "name": "T_icon_potion_yellow_02_01",
+      "file": "t_icon_potion_yellow_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 6784
+    },
+    "itemicon_clover": {
+      "name": "ItemIcon_Clover",
+      "file": "itemicon_clover.webp",
+      "w": 170,
+      "h": 192,
+      "bytes": 6592
+    },
+    "itemicon_timer_gold": {
+      "name": "ItemIcon_Timer_Gold",
+      "file": "itemicon_timer_gold.webp",
+      "w": 160,
+      "h": 192,
+      "bytes": 6602
+    },
+    "ismium_lv2_1": {
+      "name": "Ismium lv2 1",
+      "file": "ismium_lv2_1.webp",
+      "w": 130,
+      "h": 113,
+      "bytes": 3594
+    },
+    "t_icon_potion_green_02_01": {
+      "name": "T_icon_potion_green_02_01",
+      "file": "t_icon_potion_green_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 6872
+    },
+    "painite_lv1": {
+      "name": "Painite lv1",
+      "file": "painite_lv1.webp",
+      "w": 192,
+      "h": 121,
+      "bytes": 4244
+    },
+    "pickaxe_12": {
+      "name": "Pickaxe 12",
+      "file": "pickaxe_12.webp",
+      "w": 163,
+      "h": 192,
+      "bytes": 4410
+    },
+    "bluelazer": {
+      "name": "blueLazer",
+      "file": "bluelazer.webp",
+      "w": 55,
+      "h": 256,
+      "bytes": 4534
+    },
+    "image_effect_particle_01": {
+      "name": "Image_Effect_Particle_01",
+      "file": "image_effect_particle_01.webp",
+      "w": 36,
+      "h": 36,
+      "bytes": 524
+    },
+    "explosion_normal_01": {
+      "name": "Explosion_normal_01",
+      "file": "explosion_normal_01.webp",
+      "w": 256,
+      "h": 232,
+      "bytes": 20282
+    },
+    "pickaxe_13": {
+      "name": "Pickaxe 13",
+      "file": "pickaxe_13.webp",
+      "w": 181,
+      "h": 192,
+      "bytes": 5144
+    },
+    "magic_sphere_normal_07": {
+      "name": "Magic_Sphere_normal_07",
+      "file": "magic_sphere_normal_07.webp",
+      "w": 227,
+      "h": 256,
+      "bytes": 11100
+    },
+    "flower2": {
+      "name": "flower2",
+      "file": "flower2.webp",
+      "w": 86,
+      "h": 61,
+      "bytes": 2190
+    },
+    "cobalupsidedown": {
+      "name": "CobalUpsideDown",
+      "file": "cobalupsidedown.webp",
+      "w": 142,
+      "h": 122,
+      "bytes": 2812
+    },
+    "pickaxe_4_v3": {
+      "name": "Pickaxe 4 v3",
+      "file": "pickaxe_4_v3.webp",
+      "w": 162,
+      "h": 192,
+      "bytes": 4992
+    },
+    "t_icon_potion_indigo_02_01": {
+      "name": "T_icon_potion_indigo_02_01",
+      "file": "t_icon_potion_indigo_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 6948
+    },
+    "circleoutine": {
+      "name": "CircleOutine",
+      "file": "circleoutine.webp",
+      "w": 256,
+      "h": 256,
+      "bytes": 6082
+    },
+    "pickaxe_9": {
+      "name": "Pickaxe 9",
+      "file": "pickaxe_9.webp",
+      "w": 164,
+      "h": 192,
+      "bytes": 5398
+    },
+    "sandwatch_hourglass": {
+      "name": "sandwatch_hourglass",
+      "file": "sandwatch_hourglass.webp",
+      "w": 118,
+      "h": 192,
+      "bytes": 5780
+    },
+    "t_icon_runic_01_01": {
+      "name": "T_icon_runic_01_01",
+      "file": "t_icon_runic_01_01.webp",
+      "w": 192,
+      "h": 175,
+      "bytes": 7192
+    },
+    "broken_full_copper_rock": {
+      "name": "Broken full Copper rock",
+      "file": "broken_full_copper_rock.webp",
+      "w": 192,
+      "h": 140,
+      "bytes": 7140
+    },
+    "ismium": {
+      "name": "Ismium",
+      "file": "ismium.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 5272
+    },
+    "pickaxe_4_v2": {
+      "name": "Pickaxe 4 v2",
+      "file": "pickaxe_4_v2.webp",
+      "w": 162,
+      "h": 192,
+      "bytes": 4328
+    },
+    "anvil": {
+      "name": "anvil",
+      "file": "anvil.webp",
+      "w": 189,
+      "h": 192,
+      "bytes": 6158
+    },
+    "both_locked_chest": {
+      "name": "both locked Chest",
+      "file": "both_locked_chest.webp",
+      "w": 192,
+      "h": 181,
+      "bytes": 8934
+    },
+    "ismiumupsidedown": {
+      "name": "IsmiumUpsideDown",
+      "file": "ismiumupsidedown.webp",
+      "w": 134,
+      "h": 117,
+      "bytes": 3668
+    },
+    "t_icon_book_01_01": {
+      "name": "T_icon_book_01_01",
+      "file": "t_icon_book_01_01.webp",
+      "w": 192,
+      "h": 168,
+      "bytes": 7774
+    },
+    "pickaxe_6_v2": {
+      "name": "Pickaxe  6 v2",
+      "file": "pickaxe_6_v2.webp",
+      "w": 184,
+      "h": 192,
+      "bytes": 5610
+    },
+    "shape_102": {
+      "name": "Shape 102",
+      "file": "shape_102.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 5688
+    },
+    "t_icon_meteorite_01_01_stuck_2": {
+      "name": "T_icon_Meteorite_01_01 stuck (2)",
+      "file": "t_icon_meteorite_01_01_stuck_2.webp",
+      "w": 105,
+      "h": 83,
+      "bytes": 2972
+    },
+    "diamond": {
+      "name": "Diamond",
+      "file": "diamond.webp",
+      "w": 99,
+      "h": 97,
+      "bytes": 2492
+    },
+    "bigrock_1": {
+      "name": "BigRock_1",
+      "file": "bigrock_1.webp",
+      "w": 320,
+      "h": 277,
+      "bytes": 10636
+    },
+    "pickaxe_3_v3": {
+      "name": "Pickaxe 3 v3",
+      "file": "pickaxe_3_v3.webp",
+      "w": 163,
+      "h": 192,
+      "bytes": 6250
+    },
+    "broken_full_iridium_rock": {
+      "name": "Broken full Iridium rock",
+      "file": "broken_full_iridium_rock.webp",
+      "w": 192,
+      "h": 147,
+      "bytes": 6774
+    },
+    "iridiumupsidedown": {
+      "name": "IridiumUpsideDown",
+      "file": "iridiumupsidedown.webp",
+      "w": 135,
+      "h": 122,
+      "bytes": 3048
+    },
+    "pickaxe_13_v3": {
+      "name": "Pickaxe 13 v3",
+      "file": "pickaxe_13_v3.webp",
+      "w": 167,
+      "h": 192,
+      "bytes": 5908
+    },
+    "squarepng": {
+      "name": "squarePng",
+      "file": "squarepng.webp",
+      "w": 256,
+      "h": 256,
+      "bytes": 412
+    },
+    "cobalt_lv1": {
+      "name": "Cobalt lv1",
+      "file": "cobalt_lv1.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 5416
+    },
+    "itemicon_map": {
+      "name": "ItemIcon_Map",
+      "file": "itemicon_map.webp",
+      "w": 192,
+      "h": 173,
+      "bytes": 7556
+    },
+    "t_icon_horn_01_01": {
+      "name": "T_icon_horn_01_01",
+      "file": "t_icon_horn_01_01.webp",
+      "w": 116,
+      "h": 192,
+      "bytes": 4650
+    },
+    "pickaxe_14": {
+      "name": "Pickaxe 14",
+      "file": "pickaxe_14.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 3970
+    },
+    "pickaxe_3_v2": {
+      "name": "Pickaxe 3 v2",
+      "file": "pickaxe_3_v2.webp",
+      "w": 156,
+      "h": 192,
+      "bytes": 5074
+    },
+    "t_icon_runestone_01_01": {
+      "name": "T_icon_RuneStone_01_01",
+      "file": "t_icon_runestone_01_01.webp",
+      "w": 173,
+      "h": 192,
+      "bytes": 8722
+    },
+    "dynamite": {
+      "name": "Dynamite",
+      "file": "dynamite.webp",
+      "w": 147,
+      "h": 192,
+      "bytes": 4450
+    },
+    "pickaxe_1_v2": {
+      "name": "Pickaxe 1 v2",
+      "file": "pickaxe_1_v2.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 3954
+    },
+    "gold_chunks": {
+      "name": "gold chunks",
+      "file": "gold_chunks.webp",
+      "w": 192,
+      "h": 135,
+      "bytes": 5870
+    },
+    "flower_2": {
+      "name": "flower_2",
+      "file": "flower_2.webp",
+      "w": 48,
+      "h": 42,
+      "bytes": 976
+    },
+    "broken_full_painite_rock": {
+      "name": "Broken full Painite rock",
+      "file": "broken_full_painite_rock.webp",
+      "w": 192,
+      "h": 130,
+      "bytes": 6200
+    },
+    "d100": {
+      "name": "D100",
+      "file": "d100.webp",
+      "w": 192,
+      "h": 163,
+      "bytes": 8174
+    },
+    "small_gold": {
+      "name": "Small gold",
+      "file": "small_gold.webp",
+      "w": 143,
+      "h": 110,
+      "bytes": 2860
+    },
+    "t_icon_lock_02_02": {
+      "name": "T_icon_lock_02_02",
+      "file": "t_icon_lock_02_02.webp",
+      "w": 147,
+      "h": 192,
+      "bytes": 5236
+    },
+    "uranium": {
+      "name": "Uranium",
+      "file": "uranium.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 5082
+    },
+    "painite_lv2_1": {
+      "name": "Painite lv2 1",
+      "file": "painite_lv2_1.webp",
+      "w": 142,
+      "h": 124,
+      "bytes": 2952
+    },
+    "copper_lv3": {
+      "name": "Copper lv3",
+      "file": "copper_lv3.webp",
+      "w": 192,
+      "h": 140,
+      "bytes": 6060
+    },
+    "pickaxe_9_v2": {
+      "name": "Pickaxe 9 v2",
+      "file": "pickaxe_9_v2.webp",
+      "w": 136,
+      "h": 192,
+      "bytes": 5392
+    },
+    "t_icon_ironbar_01_01": {
+      "name": "T_icon_ironBar_01_01",
+      "file": "t_icon_ironbar_01_01.webp",
+      "w": 192,
+      "h": 175,
+      "bytes": 5158
+    },
+    "magic_sphere_normal_06": {
+      "name": "Magic_Sphere_normal_06",
+      "file": "magic_sphere_normal_06.webp",
+      "w": 235,
+      "h": 256,
+      "bytes": 11474
+    },
+    "iron_lv1": {
+      "name": "Iron lv1",
+      "file": "iron_lv1.webp",
+      "w": 192,
+      "h": 161,
+      "bytes": 4750
+    },
+    "greenpluss": {
+      "name": "greenPluss",
+      "file": "greenpluss.webp",
+      "w": 118,
+      "h": 123,
+      "bytes": 1362
+    },
+    "chest_closed": {
+      "name": "chest_closed",
+      "file": "chest_closed.webp",
+      "w": 192,
+      "h": 165,
+      "bytes": 7128
+    },
+    "pickaxe_13_v2": {
+      "name": "Pickaxe 13 v2",
+      "file": "pickaxe_13_v2.webp",
+      "w": 159,
+      "h": 192,
+      "bytes": 5124
+    },
+    "copper_lv2_1": {
+      "name": "Copper lv2 1",
+      "file": "copper_lv2_1.webp",
+      "w": 140,
+      "h": 123,
+      "bytes": 2748
+    },
+    "exclamation": {
+      "name": "exclamation",
+      "file": "exclamation.webp",
+      "w": 54,
+      "h": 192,
+      "bytes": 2402
+    },
+    "bigrock_2": {
+      "name": "BigRock_2",
+      "file": "bigrock_2.webp",
+      "w": 320,
+      "h": 276,
+      "bytes": 12180
+    },
+    "t_icon_skeleton_01_01_copy_stuck_2": {
+      "name": "T_icon_skeleton_01_01 copy stuck (2)",
+      "file": "t_icon_skeleton_01_01_copy_stuck_2.webp",
+      "w": 112,
+      "h": 89,
+      "bytes": 3466
+    },
+    "pickaxe_11_v3": {
+      "name": "Pickaxe 11 v3",
+      "file": "pickaxe_11_v3.webp",
+      "w": 160,
+      "h": 192,
+      "bytes": 5520
+    },
+    "gold_cursor_unbounded": {
+      "name": "gold_cursor_unbounded",
+      "file": "gold_cursor_unbounded.webp",
+      "w": 102,
+      "h": 138,
+      "bytes": 2674
+    },
+    "pickaxe_1_v3": {
+      "name": "Pickaxe 1 v3",
+      "file": "pickaxe_1_v3.webp",
+      "w": 142,
+      "h": 192,
+      "bytes": 3686
+    },
+    "iron_lv3": {
+      "name": "Iron lv3",
+      "file": "iron_lv3.webp",
+      "w": 192,
+      "h": 149,
+      "bytes": 4952
+    },
+    "t_icon_wolfclaw_01_01": {
+      "name": "T_icon_WolfClaw_01_01",
+      "file": "t_icon_wolfclaw_01_01.webp",
+      "w": 190,
+      "h": 192,
+      "bytes": 6782
+    },
+    "pickaxe_6_v3": {
+      "name": "Pickaxe 6 v3",
+      "file": "pickaxe_6_v3.webp",
+      "w": 170,
+      "h": 192,
+      "bytes": 6118
+    },
+    "pickaxe_7_v3": {
+      "name": "Pickaxe 7 v3",
+      "file": "pickaxe_7_v3.webp",
+      "w": 164,
+      "h": 192,
+      "bytes": 6188
+    },
+    "pickaxe_7_v2": {
+      "name": "Pickaxe 7 v2",
+      "file": "pickaxe_7_v2.webp",
+      "w": 164,
+      "h": 192,
+      "bytes": 5788
+    },
+    "pickaxe_2": {
+      "name": "Pickaxe 2",
+      "file": "pickaxe_2.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 3910
+    },
+    "t_icon_lock_01_03": {
+      "name": "T_icon_lock_01_03",
+      "file": "t_icon_lock_01_03.webp",
+      "w": 145,
+      "h": 192,
+      "bytes": 5748
+    },
+    "pickaxe_11": {
+      "name": "Pickaxe 11",
+      "file": "pickaxe_11.webp",
+      "w": 181,
+      "h": 192,
+      "bytes": 5186
+    },
+    "bonfire": {
+      "name": "bonfire",
+      "file": "bonfire.webp",
+      "w": 192,
+      "h": 143,
+      "bytes": 9264
+    },
+    "magic_sphere_normal_04": {
+      "name": "Magic_Sphere_normal_04",
+      "file": "magic_sphere_normal_04.webp",
+      "w": 252,
+      "h": 256,
+      "bytes": 13472
+    },
+    "t_icon_passworddevice_01_01_copy_stuck_2": {
+      "name": "T_icon_PasswordDevice_01_01 copy stuck (2)",
+      "file": "t_icon_passworddevice_01_01_copy_stuck_2.webp",
+      "w": 114,
+      "h": 107,
+      "bytes": 4032
+    },
+    "energi_drink": {
+      "name": "Energi drink",
+      "file": "energi_drink.webp",
+      "w": 91,
+      "h": 192,
+      "bytes": 5392
+    },
+    "pickaxe_10": {
+      "name": "Pickaxe 10",
+      "file": "pickaxe_10.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 5078
+    },
+    "t_icon_passworddevice_01_01": {
+      "name": "T_icon_PasswordDevice_01_01",
+      "file": "t_icon_passworddevice_01_01.webp",
+      "w": 184,
+      "h": 192,
+      "bytes": 8278
+    },
+    "t_icon_horn_01_01_stuck_2": {
+      "name": "T_icon_horn_01_01 stuck (2)",
+      "file": "t_icon_horn_01_01_stuck_2.webp",
+      "w": 87,
+      "h": 143,
+      "bytes": 2318
+    },
+    "logo": {
+      "name": "Logo",
+      "file": "logo.webp",
+      "w": 890,
+      "h": 451,
+      "bytes": 46744
+    },
+    "electricity_cycle_5_04": {
+      "name": "Electricity_Cycle_5_04",
+      "file": "electricity_cycle_5_04.webp",
+      "w": 256,
+      "h": 199,
+      "bytes": 13124
+    },
+    "cobalt_lv3": {
+      "name": "Cobalt lv3",
+      "file": "cobalt_lv3.webp",
+      "w": 192,
+      "h": 149,
+      "bytes": 5518
+    },
+    "t_icon_bone_01_03_stuck_2": {
+      "name": "T_icon_Bone_01_03 stuck (2)",
+      "file": "t_icon_bone_01_03_stuck_2.webp",
+      "w": 137,
+      "h": 109,
+      "bytes": 3800
+    },
+    "t_icon_potion_purple_02_01": {
+      "name": "T_icon_potion_purple_02_01",
+      "file": "t_icon_potion_purple_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 7010
+    },
+    "shape_136_copy_3": {
+      "name": "Shape 136 copy 3",
+      "file": "shape_136_copy_3.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4776
+    },
+    "zeus_wrath": {
+      "name": "Zeus wrath",
+      "file": "zeus_wrath.webp",
+      "w": 192,
+      "h": 165,
+      "bytes": 11084
+    },
+    "ismium_lv3": {
+      "name": "Ismium lv3",
+      "file": "ismium_lv3.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 5564
+    },
+    "pickaxe_v1": {
+      "name": "pickaxe v1",
+      "file": "pickaxe_v1.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 3488
+    },
+    "ui_icon_musicon": {
+      "name": "UI_Icon_MusicOn",
+      "file": "ui_icon_musicon.webp",
+      "w": 90,
+      "h": 94,
+      "bytes": 772
+    },
+    "t_icon_runestone_01_01_copy_stuck_2": {
+      "name": "T_icon_RuneStone_01_01 copy stuck (2)",
+      "file": "t_icon_runestone_01_01_copy_stuck_2.webp",
+      "w": 121,
+      "h": 109,
+      "bytes": 4216
+    },
+    "broken_full_gold_rock": {
+      "name": "Broken full gold rock",
+      "file": "broken_full_gold_rock.webp",
+      "w": 192,
+      "h": 138,
+      "bytes": 8496
+    },
+    "citypng_com_white_outline_circle_transparent_background_1500x1500": {
+      "name": "[CITYPNG.COM]White Outline Circle Transparent Background - 1500x1500",
+      "file": "citypng_com_white_outline_circle_transparent_background_1500x1500.webp",
+      "w": 256,
+      "h": 256,
+      "bytes": 5794
+    },
+    "t_icon_potion_red_02_01": {
+      "name": "T_icon_potion_red_02_01",
+      "file": "t_icon_potion_red_02_01.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 7010
+    },
+    "t_icon_skeleton_01_01": {
+      "name": "T_icon_skeleton_01_01",
+      "file": "t_icon_skeleton_01_01.webp",
+      "w": 189,
+      "h": 192,
+      "bytes": 8558
+    },
+    "iridium_lv2_1": {
+      "name": "Iridium lv2 1",
+      "file": "iridium_lv2_1.webp",
+      "w": 147,
+      "h": 137,
+      "bytes": 3388
+    },
+    "t_icon_copperbar_01_01": {
+      "name": "T_icon_copperBar_01_01",
+      "file": "t_icon_copperbar_01_01.webp",
+      "w": 192,
+      "h": 166,
+      "bytes": 5762
+    },
+    "copperupsidedown": {
+      "name": "CopperUpsideDown",
+      "file": "copperupsidedown.webp",
+      "w": 142,
+      "h": 122,
+      "bytes": 2792
+    },
+    "gabens_face": {
+      "name": "Gabens face",
+      "file": "gabens_face.webp",
+      "w": 140,
+      "h": 192,
+      "bytes": 7726
+    },
+    "indiana_jones_hat": {
+      "name": "Indiana Jones hat",
+      "file": "indiana_jones_hat.webp",
+      "w": 192,
+      "h": 165,
+      "bytes": 4622
+    },
+    "pickaxe_2_v3": {
+      "name": "Pickaxe 2 v3",
+      "file": "pickaxe_2_v3.webp",
+      "w": 142,
+      "h": 192,
+      "bytes": 4336
+    },
+    "t_icon_weaponaxe_01_01": {
+      "name": "T_icon_weaponAxe_01_01",
+      "file": "t_icon_weaponaxe_01_01.webp",
+      "w": 161,
+      "h": 192,
+      "bytes": 6392
+    },
+    "plant": {
+      "name": "plant",
+      "file": "plant.webp",
+      "w": 192,
+      "h": 141,
+      "bytes": 7764
+    },
+    "shape_136_copy_2": {
+      "name": "Shape 136 copy 2",
+      "file": "shape_136_copy_2.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4622
+    },
+    "copper_lv1": {
+      "name": "Copper lv1",
+      "file": "copper_lv1.webp",
+      "w": 192,
+      "h": 130,
+      "bytes": 5076
+    },
+    "uraniumupsidedown": {
+      "name": "UraniumUpsideDown",
+      "file": "uraniumupsidedown.webp",
+      "w": 138,
+      "h": 122,
+      "bytes": 3472
+    },
+    "broken_full_ismium_rock": {
+      "name": "Broken full Ismium rock",
+      "file": "broken_full_ismium_rock.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 6540
+    },
+    "background_2": {
+      "name": "Background_2",
+      "file": "background_2.webp",
+      "w": 960,
+      "h": 540,
+      "bytes": 3494
+    },
+    "open_chest": {
+      "name": "open Chest",
+      "file": "open_chest.webp",
+      "w": 192,
+      "h": 190,
+      "bytes": 9078
+    },
+    "mine": {
+      "name": "mine",
+      "file": "mine.webp",
+      "w": 192,
+      "h": 153,
+      "bytes": 7906
+    },
+    "goldupsidedown": {
+      "name": "GoldUpsideDown",
+      "file": "goldupsidedown.webp",
+      "w": 138,
+      "h": 122,
+      "bytes": 3100
+    },
+    "t_icon_goldbar_01_01": {
+      "name": "T_icon_goldBar_01_01",
+      "file": "t_icon_goldbar_01_01.webp",
+      "w": 192,
+      "h": 157,
+      "bytes": 5266
+    },
+    "chest_opened": {
+      "name": "chest_opened",
+      "file": "chest_opened.webp",
+      "w": 192,
+      "h": 150,
+      "bytes": 6810
+    },
+    "t_icon_sack_01_01_copy_stuck_2": {
+      "name": "T_icon_sack_01_01 copy stuck (2)",
+      "file": "t_icon_sack_01_01_copy_stuck_2.webp",
+      "w": 112,
+      "h": 128,
+      "bytes": 3690
+    },
+    "frame_circle": {
+      "name": "Frame_circle",
+      "file": "frame_circle.webp",
+      "w": 91,
+      "h": 91,
+      "bytes": 710
+    },
+    "shape_136_copy_4": {
+      "name": "Shape 136 copy 4",
+      "file": "shape_136_copy_4.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4886
+    },
+    "t_icon_cheese_01_01_stuck_2": {
+      "name": "T_icon_cheese_01_01 stuck (2)",
+      "file": "t_icon_cheese_01_01_stuck_2.webp",
+      "w": 126,
+      "h": 92,
+      "bytes": 3080
+    },
+    "t_icon_book_01_01_stuck_2": {
+      "name": "T_icon_book_01_01 stuck (2)",
+      "file": "t_icon_book_01_01_stuck_2.webp",
+      "w": 145,
+      "h": 107,
+      "bytes": 3958
+    },
+    "magic_sphere_normal_03": {
+      "name": "Magic_Sphere_normal_03",
+      "file": "magic_sphere_normal_03.webp",
+      "w": 256,
+      "h": 227,
+      "bytes": 11660
+    },
+    "magic_sphere_normal_02": {
+      "name": "Magic_Sphere_normal_02",
+      "file": "magic_sphere_normal_02.webp",
+      "w": 256,
+      "h": 225,
+      "bytes": 12102
+    },
+    "purplering": {
+      "name": "purpleRing",
+      "file": "purplering.webp",
+      "w": 178,
+      "h": 192,
+      "bytes": 8218
+    },
+    "pickaxe_8_v3": {
+      "name": "Pickaxe 8 v3",
+      "file": "pickaxe_8_v3.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 5884
+    },
+    "pickaxe_4": {
+      "name": "Pickaxe 4",
+      "file": "pickaxe_4.webp",
+      "w": 175,
+      "h": 192,
+      "bytes": 4314
+    },
+    "pickaxe_3": {
+      "name": "Pickaxe 3",
+      "file": "pickaxe_3.webp",
+      "w": 159,
+      "h": 192,
+      "bytes": 4546
+    },
+    "grass": {
+      "name": "grass",
+      "file": "grass.webp",
+      "w": 192,
+      "h": 111,
+      "bytes": 4398
+    },
+    "iridium_lv3": {
+      "name": "Iridium lv3",
+      "file": "iridium_lv3.webp",
+      "w": 192,
+      "h": 147,
+      "bytes": 5846
+    },
+    "sign3": {
+      "name": "sign3",
+      "file": "sign3.webp",
+      "w": 111,
+      "h": 143,
+      "bytes": 3558
+    },
+    "fullgrass": {
+      "name": "FullGrass",
+      "file": "fullgrass.webp",
+      "w": 192,
+      "h": 142,
+      "bytes": 4628
+    },
+    "pickaxe_2_v2": {
+      "name": "Pickaxe 2 v2",
+      "file": "pickaxe_2_v2.webp",
+      "w": 166,
+      "h": 192,
+      "bytes": 4628
+    },
+    "t_icon_weaponaxe_01_02_copy_stuck_2": {
+      "name": "T_icon_weaponAxe_01_02 copy stuck (2)",
+      "file": "t_icon_weaponaxe_01_02_copy_stuck_2.webp",
+      "w": 146,
+      "h": 154,
+      "bytes": 4550
+    },
+    "flower1": {
+      "name": "flower1",
+      "file": "flower1.webp",
+      "w": 75,
+      "h": 58,
+      "bytes": 1804
+    },
+    "broken_full_uranium_rock": {
+      "name": "Broken full Uranium rock",
+      "file": "broken_full_uranium_rock.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 6748
+    },
+    "t_icon_runic_01_01_copy_stuck_2": {
+      "name": "T_icon_runic_01_01 copy stuck (2)",
+      "file": "t_icon_runic_01_01_copy_stuck_2.webp",
+      "w": 101,
+      "h": 81,
+      "bytes": 3088
+    },
+    "t_icon_meteorite_01_01": {
+      "name": "T_icon_Meteorite_01_01",
+      "file": "t_icon_meteorite_01_01.webp",
+      "w": 192,
+      "h": 167,
+      "bytes": 6620
+    },
+    "flower_1": {
+      "name": "flower_1",
+      "file": "flower_1.webp",
+      "w": 56,
+      "h": 38,
+      "bytes": 1066
+    },
+    "white_circle": {
+      "name": "White_Circle",
+      "file": "white_circle.webp",
+      "w": 256,
+      "h": 256,
+      "bytes": 2008
+    },
+    "pickaxe_5_v2": {
+      "name": "Pickaxe 5 v2",
+      "file": "pickaxe_5_v2.webp",
+      "w": 167,
+      "h": 192,
+      "bytes": 4446
+    },
+    "goldring": {
+      "name": "goldRing",
+      "file": "goldring.webp",
+      "w": 190,
+      "h": 192,
+      "bytes": 8386
+    },
+    "t_icon_cheese_01_01": {
+      "name": "T_icon_cheese_01_01",
+      "file": "t_icon_cheese_01_01.webp",
+      "w": 192,
+      "h": 169,
+      "bytes": 6366
+    },
+    "insta_mine_rock_icon_up": {
+      "name": "Insta mine rock ICON up",
+      "file": "insta_mine_rock_icon_up.webp",
+      "w": 192,
+      "h": 166,
+      "bytes": 10654
+    },
+    "pickaxe_5": {
+      "name": "Pickaxe 5",
+      "file": "pickaxe_5.webp",
+      "w": 177,
+      "h": 192,
+      "bytes": 4802
+    },
+    "bigrock_3": {
+      "name": "BigRock_3",
+      "file": "bigrock_3.webp",
+      "w": 320,
+      "h": 277,
+      "bytes": 13674
+    },
+    "pickaxe_12_v2": {
+      "name": "Pickaxe 12 v2",
+      "file": "pickaxe_12_v2.webp",
+      "w": 163,
+      "h": 192,
+      "bytes": 5548
+    },
+    "itemicon_timer_blue": {
+      "name": "ItemIcon_Timer_Blue",
+      "file": "itemicon_timer_blue.webp",
+      "w": 160,
+      "h": 192,
+      "bytes": 6314
+    },
+    "pickaxe_9_v3": {
+      "name": "Pickaxe 9 v3",
+      "file": "pickaxe_9_v3.webp",
+      "w": 130,
+      "h": 192,
+      "bytes": 5398
+    },
+    "t_circle_01_01": {
+      "name": "T_Circle_01_01",
+      "file": "t_circle_01_01.webp",
+      "w": 247,
+      "h": 247,
+      "bytes": 1770
+    },
+    "image_glow_circle_03": {
+      "name": "Image_Glow_Circle_03",
+      "file": "image_glow_circle_03.webp",
+      "w": 256,
+      "h": 256,
+      "bytes": 6546
+    },
+    "purplering_stuck_2": {
+      "name": "purpleRing stuck (2)",
+      "file": "purplering_stuck_2.webp",
+      "w": 106,
+      "h": 81,
+      "bytes": 2766
+    },
+    "electricity_cycle_5_02": {
+      "name": "Electricity_Cycle_5_02",
+      "file": "electricity_cycle_5_02.webp",
+      "w": 256,
+      "h": 199,
+      "bytes": 13686
+    },
+    "iridium_lv1": {
+      "name": "Iridium lv1",
+      "file": "iridium_lv1.webp",
+      "w": 192,
+      "h": 157,
+      "bytes": 5476
+    },
+    "ui_icon_stats": {
+      "name": "UI_Icon_Stats",
+      "file": "ui_icon_stats.webp",
+      "w": 109,
+      "h": 86,
+      "bytes": 374
+    },
+    "painite": {
+      "name": "Painite",
+      "file": "painite.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4776
+    },
+    "dirt": {
+      "name": "dirt",
+      "file": "dirt.webp",
+      "w": 192,
+      "h": 137,
+      "bytes": 3608
+    },
+    "pickaxe_5_v3": {
+      "name": "Pickaxe 5 v3",
+      "file": "pickaxe_5_v3.webp",
+      "w": 167,
+      "h": 192,
+      "bytes": 5196
+    },
+    "ursmall_lv2_1": {
+      "name": "Ursmall lv2 1",
+      "file": "ursmall_lv2_1.webp",
+      "w": 141,
+      "h": 128,
+      "bytes": 3582
+    },
+    "ismium_lv1": {
+      "name": "Ismium lv1",
+      "file": "ismium_lv1.webp",
+      "w": 192,
+      "h": 158,
+      "bytes": 5840
+    },
+    "pickaxe_8": {
+      "name": "Pickaxe 8",
+      "file": "pickaxe_8.webp",
+      "w": 176,
+      "h": 192,
+      "bytes": 4470
+    },
+    "pickaxe_8_v2": {
+      "name": "Pickaxe 8 v2",
+      "file": "pickaxe_8_v2.webp",
+      "w": 176,
+      "h": 192,
+      "bytes": 5370
+    },
+    "magic_sphere_normal_05": {
+      "name": "Magic_Sphere_normal_05",
+      "file": "magic_sphere_normal_05.webp",
+      "w": 241,
+      "h": 256,
+      "bytes": 12440
+    },
+    "broken_full_iron_rock": {
+      "name": "Broken full Iron rock",
+      "file": "broken_full_iron_rock.webp",
+      "w": 192,
+      "h": 149,
+      "bytes": 6044
+    },
+    "uranium_lv1": {
+      "name": "Uranium lv1",
+      "file": "uranium_lv1.webp",
+      "w": 192,
+      "h": 167,
+      "bytes": 5654
+    },
+    "t_icon_toolshammer_01_01": {
+      "name": "T_icon_toolsHammer_01_01",
+      "file": "t_icon_toolshammer_01_01.webp",
+      "w": 179,
+      "h": 192,
+      "bytes": 6372
+    },
+    "shape_136_copy": {
+      "name": "Shape 136 copy",
+      "file": "shape_136_copy.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 5272
+    },
+    "goldring_stuck_2": {
+      "name": "goldRing stuck (2)",
+      "file": "goldring_stuck_2.webp",
+      "w": 106,
+      "h": 102,
+      "bytes": 3142
+    },
+    "pickaxe_12_v3": {
+      "name": "Pickaxe 12 v3",
+      "file": "pickaxe_12_v3.webp",
+      "w": 163,
+      "h": 192,
+      "bytes": 6506
+    },
+    "pickaxe_11_v2": {
+      "name": "Pickaxe 11 v2",
+      "file": "pickaxe_11_v2.webp",
+      "w": 160,
+      "h": 192,
+      "bytes": 5076
+    },
+    "pickaxe_10_v2": {
+      "name": "Pickaxe 10 v2",
+      "file": "pickaxe_10_v2.webp",
+      "w": 149,
+      "h": 192,
+      "bytes": 5772
+    },
+    "pickaxe_10_v3": {
+      "name": "Pickaxe 10 v3",
+      "file": "pickaxe_10_v3.webp",
+      "w": 125,
+      "h": 192,
+      "bytes": 5342
+    },
+    "t_icon_bone_01_03": {
+      "name": "T_icon_Bone_01_03",
+      "file": "t_icon_bone_01_03.webp",
+      "w": 192,
+      "h": 192,
+      "bytes": 7694
+    },
+    "pickaxe_6": {
+      "name": "Pickaxe 6",
+      "file": "pickaxe_6.webp",
+      "w": 184,
+      "h": 192,
+      "bytes": 5140
+    },
+    "shape_136": {
+      "name": "Shape 136",
+      "file": "shape_136.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 5082
+    },
+    "electricity_cycle_5_01": {
+      "name": "Electricity_Cycle_5_01",
+      "file": "electricity_cycle_5_01.webp",
+      "w": 256,
+      "h": 199,
+      "bytes": 15444
+    },
+    "explosion_normal_02": {
+      "name": "Explosion_normal_02",
+      "file": "explosion_normal_02.webp",
+      "w": 256,
+      "h": 236,
+      "bytes": 20668
+    },
+    "t_icon_mineralscoal_01_01": {
+      "name": "T_icon_mineralsCoal_01_01",
+      "file": "t_icon_mineralscoal_01_01.webp",
+      "w": 192,
+      "h": 146,
+      "bytes": 6636
+    },
+    "pickaxe_7": {
+      "name": "Pickaxe 7",
+      "file": "pickaxe_7.webp",
+      "w": 178,
+      "h": 192,
+      "bytes": 5422
+    },
+    "painiteupsidedown": {
+      "name": "PainiteUpsideDown",
+      "file": "painiteupsidedown.webp",
+      "w": 142,
+      "h": 122,
+      "bytes": 3168
+    },
+    "painite_lv3": {
+      "name": "Painite lv3",
+      "file": "painite_lv3.webp",
+      "w": 192,
+      "h": 130,
+      "bytes": 5470
+    },
+    "iridium": {
+      "name": "Iridium",
+      "file": "iridium.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4622
+    },
+    "cobalt": {
+      "name": "Cobalt",
+      "file": "cobalt.webp",
+      "w": 192,
+      "h": 154,
+      "bytes": 4886
+    }
+  },
+  "audio": {
+    "espannol": {
+      "name": "espannol",
+      "file": "espannol.mp3",
+      "len": 2.38,
+      "bytes": 28168
+    },
+    "fx54": {
+      "name": "FX54",
+      "file": "fx54.mp3",
+      "len": 2.0,
+      "bytes": 28085
+    },
+    "fx58": {
+      "name": "FX58",
+      "file": "fx58.mp3",
+      "len": 2.0,
+      "bytes": 26772
+    },
+    "merge": {
+      "name": "merge",
+      "file": "merge.mp3",
+      "len": 3.01,
+      "bytes": 31313
+    },
+    "transition1": {
+      "name": "Transition1",
+      "file": "transition1.mp3",
+      "len": 2.1,
+      "bytes": 24276
+    },
+    "sfx_bomb_explosion_small_1": {
+      "name": "SFX_Bomb_Explosion_Small_1",
+      "file": "sfx_bomb_explosion_small_1.mp3",
+      "len": 1.5,
+      "bytes": 17803
+    },
+    "sfx_object_place_big_3": {
+      "name": "SFX_Object_Place_Big_3",
+      "file": "sfx_object_place_big_3.mp3",
+      "len": 2.0,
+      "bytes": 20121
+    },
+    "popsound_2": {
+      "name": "popSound_2",
+      "file": "popsound_2.mp3",
+      "len": 0.02,
+      "bytes": 1199
+    },
+    "levelup": {
+      "name": "LevelUp",
+      "file": "levelup.mp3",
+      "len": 2.04,
+      "bytes": 26472
+    },
+    "craftingdone": {
+      "name": "CraftingDone",
+      "file": "craftingdone.mp3",
+      "len": 1.43,
+      "bytes": 15144
+    },
+    "builder_game_stone_break_small_1": {
+      "name": "Builder_Game_Stone_Break_Small_1",
+      "file": "builder_game_stone_break_small_1.mp3",
+      "len": 0.91,
+      "bytes": 17032
+    },
+    "sfx_object_place_big_2": {
+      "name": "SFX_Object_Place_Big_2",
+      "file": "sfx_object_place_big_2.mp3",
+      "len": 2.0,
+      "bytes": 17507
+    },
+    "beam1": {
+      "name": "Beam1",
+      "file": "beam1.mp3",
+      "len": 0.81,
+      "bytes": 15936
+    },
+    "talentpop1": {
+      "name": "TalentPop1",
+      "file": "talentpop1.mp3",
+      "len": 0.34,
+      "bytes": 4440
+    },
+    "sfx_object_place_big_1": {
+      "name": "SFX_Object_Place_Big_1",
+      "file": "sfx_object_place_big_1.mp3",
+      "len": 2.0,
+      "bytes": 18315
+    },
+    "builder_game_item_bubble_1": {
+      "name": "Builder_Game_Item_Bubble_1",
+      "file": "builder_game_item_bubble_1.mp3",
+      "len": 0.11,
+      "bytes": 2582
+    },
+    "transition2": {
+      "name": "Transition2",
+      "file": "transition2.mp3",
+      "len": 1.24,
+      "bytes": 18822
+    },
+    "pickaxe_rock_b1": {
+      "name": "Pickaxe_Rock_B1",
+      "file": "pickaxe_rock_b1.mp3",
+      "len": 0.54,
+      "bytes": 16778
+    },
+    "equip1": {
+      "name": "Equip1",
+      "file": "equip1.mp3",
+      "len": 0.24,
+      "bytes": 3936
+    },
+    "sfx_hit_wood_1": {
+      "name": "SFX_Hit_Wood_1",
+      "file": "sfx_hit_wood_1.mp3",
+      "len": 0.5,
+      "bytes": 4374
+    },
+    "hover": {
+      "name": "Hover",
+      "file": "hover.mp3",
+      "len": 0.14,
+      "bytes": 3964
+    },
+    "crafting": {
+      "name": "Crafting",
+      "file": "crafting.mp3",
+      "len": 3.01,
+      "bytes": 28536
+    },
+    "upgradeappear_1": {
+      "name": "upgradeAppear_1",
+      "file": "upgradeappear_1.mp3",
+      "len": 3.04,
+      "bytes": 34656
+    },
+    "fx30": {
+      "name": "FX30",
+      "file": "fx30.mp3",
+      "len": 2.0,
+      "bytes": 29857
+    },
+    "cardhover2": {
+      "name": "CardHover2",
+      "file": "cardhover2.mp3",
+      "len": 0.25,
+      "bytes": 5633
+    },
+    "vibrant_ui_mouse_click_2": {
+      "name": "Vibrant UI Mouse Click 2",
+      "file": "vibrant_ui_mouse_click_2.mp3",
+      "len": 0.22,
+      "bytes": 2788
+    },
+    "fx40": {
+      "name": "FX40",
+      "file": "fx40.mp3",
+      "len": 2.0,
+      "bytes": 32576
+    },
+    "click_1": {
+      "name": "click_1",
+      "file": "click_1.mp3",
+      "len": 0.21,
+      "bytes": 4277
+    },
+    "pop_1": {
+      "name": "pop_1",
+      "file": "pop_1.mp3",
+      "len": 0.18,
+      "bytes": 2371
+    },
+    "space_music_161094": {
+      "name": "space-music-161094",
+      "file": "space_music_161094.mp3",
+      "len": 159.05,
+      "bytes": 2642004
+    },
+    "3_am_west_end": {
+      "name": "3 am West End",
+      "file": "3_am_west_end.mp3",
+      "len": 291.19,
+      "bytes": 5235372
+    },
+    "uiclick": {
+      "name": "UIClick",
+      "file": "uiclick.mp3",
+      "len": 0.06,
+      "bytes": 1721
+    },
+    "pickaxehit_1": {
+      "name": "PickaxeHit_1",
+      "file": "pickaxehit_1.mp3",
+      "len": 0.61,
+      "bytes": 9232
+    },
+    "rockbreak_1": {
+      "name": "RockBreak_1",
+      "file": "rockbreak_1.mp3",
+      "len": 1.27,
+      "bytes": 24336
+    },
+    "fadein": {
+      "name": "FadeIn",
+      "file": "fadein.mp3",
+      "len": 0.29,
+      "bytes": 6552
+    },
+    "pickaxe_rock_b6": {
+      "name": "Pickaxe_Rock_B6",
+      "file": "pickaxe_rock_b6.mp3",
+      "len": 0.74,
+      "bytes": 19856
+    },
+    "builder_game_coins_pile_small_3": {
+      "name": "Builder_Game_Coins_Pile_Small_3",
+      "file": "builder_game_coins_pile_small_3.mp3",
+      "len": 0.3,
+      "bytes": 5110
+    },
+    "woosh1": {
+      "name": "woosh1",
+      "file": "woosh1.mp3",
+      "len": 0.36,
+      "bytes": 4142
+    }
+  }
+}

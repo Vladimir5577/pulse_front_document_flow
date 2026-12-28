@@ -181,33 +181,46 @@ export interface AnalyticsReportsState {
   actionBusyIds: Record<number, boolean>;
 }
 
-export interface BuhReportPreviewAccount {
+export interface BulkReportExistingReport {
+  id: number;
+  status: AnalyticsReportStatus;
+  statusLabel: string;
+  values: Record<string, number>;
+}
+
+export interface BulkReportGeneratedItem {
+  id: number;
+  status: AnalyticsReportStatus;
+  overwritten: boolean;
+  periodLabel: string;
+}
+
+export type BulkReportGenerateResponse = {
+  createdCount: number;
+  overwrittenCount: number;
+  reports: BulkReportGeneratedItem[];
+};
+
+export interface AccountReportPreviewAccount {
   code: string;
   name: string;
   hasChildren: boolean;
 }
 
-export interface BuhReportPreviewRow {
+export interface AccountReportPreviewRow {
   metricKey: string;
   label: string;
   byAccount: Record<string, number>;
   total: number;
 }
 
-export interface BuhReportExistingReport {
-  id: number;
-  status: AnalyticsReportStatus;
-  statusLabel: string;
-  periodLabel: string;
-}
-
-export interface BuhReportPreviewBranch {
+export interface AccountReportPreviewBranch {
   slug: string;
   label: string;
 }
 
-export interface BuhReportPreviewSection {
-  rows: BuhReportPreviewRow[];
+export interface AccountReportPreviewSection {
+  rows: AccountReportPreviewRow[];
   accountTotals: Record<string, number>;
   grandTotal: number;
 }
@@ -220,41 +233,28 @@ export interface BuhReportPreviewWeek {
     displayLabel: string;
   };
   snapshotDate: string;
-  debit: BuhReportPreviewSection;
-  credit: BuhReportPreviewSection;
-  salary: BuhReportPreviewSection;
-  taxes: BuhReportPreviewSection;
-  inflow: BuhReportPreviewSection;
-  outflow: BuhReportPreviewSection;
+  debit: AccountReportPreviewSection;
+  credit: AccountReportPreviewSection;
+  salary: AccountReportPreviewSection;
+  taxes: AccountReportPreviewSection;
+  inflow: AccountReportPreviewSection;
+  outflow: AccountReportPreviewSection;
   warnings: string[];
-  existingReport: BuhReportExistingReport | null;
+  existingReport: BulkReportExistingReport | null;
 }
 
 export interface BuhReportPreviewResponse {
   dateFrom: string;
   dateTo: string;
-  debitAccounts: BuhReportPreviewAccount[];
-  creditAccounts: BuhReportPreviewAccount[];
-  salaryAccounts: BuhReportPreviewAccount[];
-  taxesAccounts: BuhReportPreviewAccount[];
-  cashflowAccounts: BuhReportPreviewAccount[];
-  branches: BuhReportPreviewBranch[];
+  debitAccounts: AccountReportPreviewAccount[];
+  creditAccounts: AccountReportPreviewAccount[];
+  salaryAccounts: AccountReportPreviewAccount[];
+  taxesAccounts: AccountReportPreviewAccount[];
+  cashflowAccounts: AccountReportPreviewAccount[];
+  branches: AccountReportPreviewBranch[];
   weeks: BuhReportPreviewWeek[];
   warnings: string[];
 }
-
-export interface BuhReportGeneratedItem {
-  id: number;
-  status: AnalyticsReportStatus;
-  overwritten: boolean;
-  periodLabel: string;
-}
-
-export type BuhReportGenerateResponse = {
-  createdCount: number;
-  overwrittenCount: number;
-  reports: BuhReportGeneratedItem[];
-};
 
 export interface MechanicsReportPreviewWeek {
   period: {
@@ -263,23 +263,21 @@ export interface MechanicsReportPreviewWeek {
     humanLabel: string;
     displayLabel: string;
   };
-  fuel: BuhReportPreviewSection;
-  lubricants: BuhReportPreviewSection;
+  fuel: AccountReportPreviewSection;
+  lubricants: AccountReportPreviewSection;
   warnings: string[];
-  existingReport: BuhReportExistingReport | null;
+  existingReport: BulkReportExistingReport | null;
 }
 
 export interface MechanicsReportPreviewResponse {
   dateFrom: string;
   dateTo: string;
-  fuelAccounts: BuhReportPreviewAccount[];
-  lubricantsAccounts: BuhReportPreviewAccount[];
-  branches: BuhReportPreviewBranch[];
+  fuelAccounts: AccountReportPreviewAccount[];
+  lubricantsAccounts: AccountReportPreviewAccount[];
+  branches: AccountReportPreviewBranch[];
   weeks: MechanicsReportPreviewWeek[];
   warnings: string[];
 }
-
-export type MechanicsReportGenerateResponse = BuhReportGenerateResponse;
 
 export interface ClientsDepartmentReportPreviewBranch {
   metricKey: string;
@@ -295,7 +293,7 @@ export interface ClientsDepartmentReportPreviewWeek {
   };
   total: number;
   byBranch: Record<string, number>;
-  existingReport: BuhReportExistingReport | null;
+  existingReport: BulkReportExistingReport | null;
 }
 
 export interface ClientsDepartmentReportPreviewResponse {
@@ -306,18 +304,24 @@ export interface ClientsDepartmentReportPreviewResponse {
   warnings: string[];
 }
 
-export type ClientsDepartmentReportGenerateResponse = BuhReportGenerateResponse;
-
 export type CitizenAppealsReportSectionKey =
   | 'publicRequests'
   | 'voicemail'
-  | 'voicemailUnprocessed';
+  | 'voicemailUnprocessed'
+  | 'calls'
+  | 'callsUnanswered';
 
 export interface CitizenAppealsReportPreviewBranch {
   slug: string;
   label: string;
   publicRequestNote: string | null;
   voicemailNote: string;
+}
+
+export interface CitizenAppealsReportPreviewCallBranch {
+  slug: string;
+  label: string;
+  note: string;
 }
 
 export interface CitizenAppealsReportBreakdownItem {
@@ -341,7 +345,9 @@ export interface CitizenAppealsReportPreviewWeek {
   publicRequests: CitizenAppealsReportPreviewSection | null;
   voicemail: CitizenAppealsReportPreviewSection | null;
   voicemailUnprocessed: CitizenAppealsReportPreviewSection | null;
-  existingReport: BuhReportExistingReport | null;
+  calls: CitizenAppealsReportPreviewSection | null;
+  callsUnanswered: CitizenAppealsReportPreviewSection | null;
+  existingReport: BulkReportExistingReport | null;
 }
 
 export interface CitizenAppealsReportPreviewResponse {
@@ -349,8 +355,38 @@ export interface CitizenAppealsReportPreviewResponse {
   dateTo: string;
   sections: CitizenAppealsReportSectionKey[];
   branches: CitizenAppealsReportPreviewBranch[];
+  callBranches: CitizenAppealsReportPreviewCallBranch[];
   weeks: CitizenAppealsReportPreviewWeek[];
   warnings: string[];
 }
 
-export type CitizenAppealsReportGenerateResponse = BuhReportGenerateResponse;
+export interface HrReportPreviewBranch {
+  slug: string;
+  label: string;
+}
+
+export interface HrReportPreviewSection {
+  total: number;
+  byBranch: Record<string, number>;
+}
+
+export interface HrReportPreviewWeek {
+  period: {
+    startDate: string;
+    endDate: string;
+    humanLabel: string;
+    displayLabel: string;
+  };
+  staffActual: HrReportPreviewSection;
+  hired: HrReportPreviewSection;
+  fired: HrReportPreviewSection;
+  existingReport: BulkReportExistingReport | null;
+}
+
+export interface HrReportPreviewResponse {
+  dateFrom: string;
+  dateTo: string;
+  branches: HrReportPreviewBranch[];
+  weeks: HrReportPreviewWeek[];
+  warnings: string[];
+}

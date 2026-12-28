@@ -24,8 +24,8 @@ import type {
   AnalyticsAdminVersionMetricWriteItem,
 } from '@/types/features/analyticsSettings';
 
-import { METRIC_ROW_GRID_CLASS, SortableMetricRow } from './SortableMetricRow';
-import { calcDepths, type DraftMetricRow, flattenDraftRows } from './versionMetricTree';
+import { METRIC_ROW_GRID_CLASS, SortableMetricRow } from './components/SortableMetricRow';
+import { calcDepths, type DraftMetricRow, flattenDraftRows } from './utils/versionMetricTree';
 
 const DND_PLUGINS: ComponentProps<typeof DragDropProvider>['plugins'] = (defaults) =>
   defaults.map((plugin) =>

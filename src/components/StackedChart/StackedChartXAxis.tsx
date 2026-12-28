@@ -40,6 +40,7 @@ export function StackedChartXAxis({ chartData, onChartClick }: Props) {
         const { x, y, payload } = props;
         const label = payload?.value ?? '';
         const slice = label.slice(0, 12);
+        const hint = chartData.find((item) => item.label === label)?.tooltipLabel;
         const tx = Number(x);
         const ty = Number(y);
         const w = Math.max(slice.length * 6.5 + 12, 28);
@@ -47,6 +48,7 @@ export function StackedChartXAxis({ chartData, onChartClick }: Props) {
 
         return (
           <g className="chart-period-tick">
+            {hint ? <title>{hint}</title> : null}
             <rect
               fill="var(--accent)"
               height={h}

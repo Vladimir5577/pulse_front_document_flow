@@ -17,8 +17,8 @@ import {
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { AnalyticsAdminBoardItem } from '@/types/features/analyticsSettings';
 
-import { BoardFormModal } from './BoardFormModal';
-import { OptionSelect } from './OptionSelect';
+import { OptionSelect } from './components/OptionSelect';
+import { BoardFormModal } from './modals/BoardFormModal';
 
 const FILTER_ALL = '__all__';
 

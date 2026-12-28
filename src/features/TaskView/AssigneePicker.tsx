@@ -19,6 +19,7 @@ export function AssigneePicker({
   onAssign,
   multiple = false,
   isSubtask = false,
+  isDisabled = false,
   className,
   children,
 }: {
@@ -26,6 +27,7 @@ export function AssigneePicker({
   onAssign: (userIds: string[]) => Promise<void>;
   multiple?: boolean;
   isSubtask?: boolean;
+  isDisabled?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -51,6 +53,7 @@ export function AssigneePicker({
     selfIndex <= 0 ? matched : [matched[selfIndex], ...matched.slice(0, selfIndex), ...matched.slice(selfIndex + 1)];
 
   const handleOpenChange = (open: boolean) => {
+    if (open && isDisabled) return;
     if (open && !canEdit) {
       showRightsDeniedModal(true);
       return;
@@ -127,7 +130,7 @@ export function AssigneePicker({
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
-              {canEdit ? (
+              {canEdit && !isDisabled ? (
                 <ButtonIcon
                   label={atAssigneeLimit ? 'Не больше 8 исполнителей' : 'Выбрать из всех пользователей'}
                   isDisabled={isSaving || atAssigneeLimit}
@@ -186,7 +189,7 @@ export function AssigneePicker({
         </Popover.Content>
       </Popover>
 
-      {canEdit ? (
+      {canEdit && !isDisabled ? (
         <UserAssignDialog
           isOpen={isDialogOpen}
           title={isSubtask ? 'Исполнитель подзадачи' : multiple ? 'Назначить исполнителей' : 'Назначить исполнителя'}

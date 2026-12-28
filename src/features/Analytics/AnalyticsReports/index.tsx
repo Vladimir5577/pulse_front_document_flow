@@ -30,16 +30,17 @@ import type {
   AnalyticsReportStatus,
 } from '@/types/features/analyticsReports';
 
+import { ReportStatusChip } from './components/ReportStatusChip';
 import {
   EMPTY_ANALYTICS_REPORT_FILTERS,
   useAnalyticsReportsPageUrl,
 } from './hooks/useAnalyticsReportsPageUrl';
-import { BuhReportModal } from './BuhReportModal';
-import { CitizenAppealsReportModal } from './CitizenAppealsReportModal';
-import { ClientsDepartmentReportModal } from './ClientsDepartmentReportModal';
-import { MechanicsReportModal } from './MechanicsReportModal';
-import { ReportStatusChip } from './ReportStatusChip';
-import { SelectBoardModal } from './SelectBoardModal';
+import { BuhReportModal } from './modals/BuhReportModal';
+import { CitizenAppealsReportModal } from './modals/CitizenAppealsReportModal';
+import { ClientsDepartmentReportModal } from './modals/ClientsDepartmentReportModal';
+import { HrReportModal } from './modals/HrReportModal';
+import { MechanicsReportModal } from './modals/MechanicsReportModal';
+import { SelectBoardModal } from './modals/SelectBoardModal';
 
 const FILTER_ALL_VALUE = '__all__';
 
@@ -107,6 +108,7 @@ export default function AnalyticsReports() {
   const [mechanicsModalOpen, setMechanicsModalOpen] = useState(false);
   const [clientsDeptModalOpen, setClientsDeptModalOpen] = useState(false);
   const [citizenAppealsModalOpen, setCitizenAppealsModalOpen] = useState(false);
+  const [hrModalOpen, setHrModalOpen] = useState(false);
   const user = useAppSelector((state) => state.auth.user);
   const isAdmin = Boolean(user?.roles?.includes('ROLE_ADMIN'));
 
@@ -396,6 +398,15 @@ export default function AnalyticsReports() {
                   <Plus className="size-4" />
                   BULK Транспорта
                 </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setHrModalOpen(true)}
+                  className="shrink-0"
+                >
+                  <Plus className="size-4" />
+                  BULK Кадров
+                </Button>
               </>
             ) : null}
             <Button
@@ -492,6 +503,11 @@ export default function AnalyticsReports() {
           <MechanicsReportModal
             isOpen={mechanicsModalOpen}
             onOpenChange={setMechanicsModalOpen}
+            onGenerated={reloadReportsList}
+          />
+          <HrReportModal
+            isOpen={hrModalOpen}
+            onOpenChange={setHrModalOpen}
             onGenerated={reloadReportsList}
           />
         </>
