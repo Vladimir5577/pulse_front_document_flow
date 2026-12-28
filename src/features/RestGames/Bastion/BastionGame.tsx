@@ -26,8 +26,8 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   requestBastionCampaign,
   requestBastionMatch,
-} from '@/redux/restGames/bastionSlice';
-import { requestLeaderboard } from '@/redux/restGames/restGamesSlice';
+  requestLeaderboard,
+} from '@/redux/restGames/restGamesSlice';
 import { computeAiBuildCommand, computeAiTurnCommand } from './ai';
 import { getBiomeSpec } from './biomes';
 import {
@@ -509,8 +509,8 @@ export function BastionGame() {
   const dispatch = useAppDispatch();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const currentUser = useAppSelector((state) => state.auth.user);
-  const onlineMatch = useAppSelector((state) => state.bastion.match);
-  const serverCampaign = useAppSelector((state) => state.bastion.campaign);
+  const onlineMatch = useAppSelector((state) => state.restGames.bastionMatch);
+  const serverCampaign = useAppSelector((state) => state.restGames.bastionCampaign);
 
   const isAuthenticated = Boolean(accessToken);
   const currentUserId = currentUser?.id ?? null;

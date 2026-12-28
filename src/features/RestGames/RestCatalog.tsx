@@ -87,15 +87,6 @@ export function RestCatalog() {
 
   return (
     <div className={styles.catalogPage}>
-      <header className={styles.catalogHeader}>
-        <div>
-          <h1 className={styles.catalogTitle}>Каталог игр</h1>
-          <p className={styles.catalogLead}>
-            Выберите игру для отдыха. Каждая игра запускается в отдельном окне без бокового меню
-            и виджетов портала, чтобы не расходовать лишние ресурсы браузера.
-          </p>
-        </div>
-      </header>
 
       <section className={styles.featuredCard} aria-label={featuredGame.title}>
         <div className={styles.featuredBody}>

@@ -28,7 +28,6 @@ import taskViewSlice from '@/redux/taskView/slices';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import voicemailSlice from '@/redux/voicemail/voicemailSlice';
 import restGamesSlice from '@/redux/restGames/restGamesSlice';
-import bastionSlice from '@/redux/restGames/bastionSlice';
 import polygonsSlice from '@/redux/polygons/polygonsSlice';
 import tkoFillSlice from '@/redux/tkoFill/tkoFillSlice';
 import fileGroupsSlice from '@/redux/fileGroups/fileGroupsSlice';
@@ -64,7 +63,6 @@ const appReducer = combineReducers({
   helpDeskTour: helpDeskTourSlice,
   voicemail: voicemailSlice,
   restGames: restGamesSlice,
-  bastion: bastionSlice,
   polygons: polygonsSlice,
   tkoFill: tkoFillSlice,
   fileGroups: fileGroupsSlice,
