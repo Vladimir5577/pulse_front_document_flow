@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, Suspense, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
 import AnalyticsHeader from '@/features/Analytics/components/AnalyticsHeader';
@@ -32,15 +32,15 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
     fetchEmployeesOverview,
   );
 
+  const skeleton = <AnalyticsChartSkeleton showSlider={!isTurnoverPage} />;
+
   return (
     <>
       <AnalyticsHeader backLinkTitle={backLinkTitle} />
       <div className="p-2 md:p-6">
-        {!isOverviewPage && !dashboard.dashboardData && !dashboard.error ? (
-          <AnalyticsChartSkeleton showSlider={!isTurnoverPage} />
-        ) : (
-          children
-        )}
+        <Suspense fallback={isOverviewPage ? null : skeleton}>
+          {!isOverviewPage && !dashboard.dashboardData && !dashboard.error ? skeleton : children}
+        </Suspense>
       </div>
     </>
   );

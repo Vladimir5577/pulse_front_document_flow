@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, Suspense, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { BackLink } from '@/components/BackLink';
@@ -55,7 +55,9 @@ export default function AnalyticsTkoLayout({ children }: { children: ReactNode }
       ) : (
         <AnalyticsHeader backLinkTitle={backLinkTitle} />
       )}
-      <div className="p-2 md:p-6">{children}</div>
+      <div className="p-2 md:p-6">
+        <Suspense fallback={null}>{children}</Suspense>
+      </div>
     </>
   );
 }

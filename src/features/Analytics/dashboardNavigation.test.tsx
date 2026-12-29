@@ -1,5 +1,5 @@
 import { configureStore, type Middleware } from '@reduxjs/toolkit';
-import { act, type ReactNode } from 'react';
+import { act, lazy, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,7 @@ import Employees from '@/app/(dashboard)/(analytics)/analytics-employees/layout'
 import Finance from '@/app/(dashboard)/(analytics)/analytics-finance/layout';
 import Tko from '@/app/(dashboard)/(analytics)/analytics-tko/layout';
 import Transport from '@/app/(dashboard)/(analytics)/analytics-transport/layout';
+import AnalyticsGroupLayout from '@/app/(dashboard)/(analytics)/layout';
 import analyticsAppeals from '@/redux/analyticsAppeals/analyticsAppealsSlice';
 import { fetchAppealsDashboardData } from '@/redux/analyticsAppeals/analyticsAppealsThunk';
 import analyticsClientsDepartment from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentSlice';
@@ -79,7 +80,11 @@ let store: ReturnType<typeof makeStore>;
 async function visit(Layout: typeof Finance, url: string, children: ReactNode = 'report') {
   window.history.replaceState(null, '', url);
   await act(async () => {
-    root.render(<Provider store={store}><Layout>{children}</Layout></Provider>);
+    root.render(
+      <Provider store={store}>
+        <AnalyticsGroupLayout><Layout>{children}</Layout></AnalyticsGroupLayout>
+      </Provider>,
+    );
   });
 }
 
@@ -117,6 +122,31 @@ describe('dashboard navigation', () => {
     expect.soft(request).toHaveBeenCalledTimes(3);
     await visit(Layout, base + '/' + b + '?limit=3&offset=1');
     expect(request).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['finance', Finance, 'debit'],
+    ['appeals', Appeals, 'appeals'],
+    ['employees', Employees, 'staff-fired'],
+    ['transport', Transport, 'fuel-cost'],
+    ['clients-department', Clients, 'contract-applications'],
+    ['tko', Tko, 'garbage-trucks-volume'],
+  ] as const)('retains the %s report while the detail page suspends', async (section, Layout, metric) => {
+    const base = '/analytics-' + section;
+    let ready!: () => void;
+    const chunk = new Promise<void>((resolve) => { ready = resolve; });
+    const Detail = lazy(async () => {
+      await chunk;
+      return { default: () => <div>Loaded detail</div> };
+    });
+    request.mockResolvedValueOnce({ weeks: [] }).mockReturnValue(chunk.then(() => ({ weeks: [] })));
+    overviewRequest.mockResolvedValue({ actualDate: '2026-11-01', periods: null, metrics: [] });
+    await visit(Layout, base);
+    await visit(Layout, base + '/' + metric + '?limit=10', <Detail />);
+    expect(container.textContent).not.toContain('Loaded detail');
+    await act(async () => ready());
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Loaded detail');
   });
 
   it('keeps the clients overview independent from its only detail route', async () => {
