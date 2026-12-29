@@ -4,7 +4,7 @@ import { DragDropProvider, PointerSensor, type DragEndEvent } from '@dnd-kit/rea
 import { Feedback, PointerActivationConstraints } from '@dnd-kit/dom';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 import { ChevronDown, Grip, Pencil, Plus, Xmark } from '@gravity-ui/icons';
-import { Button, Checkbox, Chip, Input, Label, Spinner, TextField } from '@heroui/react';
+import { Button, Checkbox, Chip, Input, Spinner } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
 import {
   type KeyboardEvent,
@@ -45,7 +45,6 @@ function MachineryInlineEditForm({
   onCancel,
   onSave,
 }: MachineryInlineEditFormProps) {
-  const [name, setName] = useState(vehicle.name);
   const [polygonSearch, setPolygonSearch] = useState('');
   const [defaultPolygonIds, setDefaultPolygonIds] = useState<number[]>(
     vehicle.default_polygon_ids ?? [],
@@ -79,21 +78,18 @@ function MachineryInlineEditForm({
     });
   }, []);
 
-  const trimmedName = name.trim();
   const isDirty = useMemo(() => {
-    if (trimmedName !== vehicle.name.trim()) return true;
-
     const initialPolygonIds = vehicle.default_polygon_ids ?? [];
     if (initialPolygonIds.length !== defaultPolygonIds.length) return true;
     const initialPolygonSet = new Set(initialPolygonIds);
     return defaultPolygonIds.some((id) => !initialPolygonSet.has(id));
-  }, [defaultPolygonIds, trimmedName, vehicle]);
-  const canSubmit = trimmedName.length > 0 && isDirty && !saving;
+  }, [defaultPolygonIds, vehicle.default_polygon_ids]);
+  const canSubmit = isDirty && !saving;
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
     await onSave({
-      name: trimmedName,
+      name: vehicle.name,
       sort_order: vehicle.sort_order,
       is_active: vehicle.is_active,
       default_polygon_ids: defaultPolygonIds,
@@ -102,24 +98,13 @@ function MachineryInlineEditForm({
     canSubmit,
     defaultPolygonIds,
     onSave,
-    trimmedName,
     vehicle.is_active,
+    vehicle.name,
     vehicle.sort_order,
   ]);
 
   return (
     <div className="border-separator bg-default/20 flex min-h-0 flex-1 flex-col gap-2 border-t px-2.5 py-2.5">
-      <TextField className="shrink-0" isRequired>
-        <Label className="text-xs">Название</Label>
-        <Input
-          fullWidth
-          maxLength={255}
-          placeholder="Например, Бульдозер Б10М"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </TextField>
-
       <div className="border-border bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
         <div className="flex shrink-0 items-center gap-2 px-2.5 py-2">
           <div className="min-w-0 flex-1">
