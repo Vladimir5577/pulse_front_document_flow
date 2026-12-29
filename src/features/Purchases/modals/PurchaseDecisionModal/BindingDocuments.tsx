@@ -16,7 +16,7 @@ import {
   deletePurchaseFile,
   savePurchaseBindings,
   syncPurchaseDetail,
-  uploadPurchaseFile,
+  uploadPurchaseFiles,
 } from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseBindingsPayload,
@@ -166,11 +166,9 @@ export function usePurchaseBindings(purchaseId: number | undefined) {
     (files: File[], type: 'INVOICE' | 'CONTRACT' | 'SIGNED_CONTRACT', contractFileId?: number) =>
       purchaseId == null
         ? Promise.resolve()
-        : run(async () => {
-          for (const file of files) {
-            await dispatch(uploadPurchaseFile(purchaseId, file, type, syncPurchaseDetail, contractFileId));
-          }
-        }),
+        : run(() => dispatch(uploadPurchaseFiles(purchaseId, files.map(file => ({ file, type })), {
+          refresh: syncPurchaseDetail, contractFileId,
+        }))),
     [dispatch, purchaseId, run],
   );
 

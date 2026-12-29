@@ -16,7 +16,7 @@ import {
   fetchPurchaseRoutePreview,
   transitionPurchase,
   updatePurchase,
-  uploadPurchaseFile,
+  uploadPurchaseFiles,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseSavePayload } from '@/types/features/purchases';
 
@@ -261,15 +261,14 @@ export function PurchaseCreateEditForm({ purchaseId }: PurchaseCreateEditFormPro
           ? await dispatch(updatePurchase(purchaseId, payload))
           : await dispatch(createPurchase(payload));
 
-        /* Файлы грузим после создания: до него у заявки нет id, а эндпоинт
-           загрузки его требует. */
         let filesFailed = 0;
-        for (const attachment of attachments) {
-          try {
-            await dispatch(uploadPurchaseFile(saved.id, attachment.file, attachment.type || undefined));
-          } catch {
-            filesFailed += 1;
-          }
+        try {
+          await dispatch(uploadPurchaseFiles(saved.id, attachments, {
+            onFileError: () => { filesFailed += 1; },
+          }));
+        } catch {
+          router.push(`/purchases?purchase=${saved.id}`);
+          return;
         }
         if (filesFailed > 0) {
           toast.warning(`Не удалось загрузить файлов: ${filesFailed}. Прикрепите их в карточке заявки.`);

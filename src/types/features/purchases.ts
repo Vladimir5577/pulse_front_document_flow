@@ -683,6 +683,11 @@ export interface PurchaseSourcingPayload {
  */
 export type PurchaseTransitionAction = 'submit';
 
+export interface PurchaseDecisionEntry {
+  id: number;
+  pay: boolean;
+}
+
 export interface PurchasesState {
   items: PurchaseListItem[];
   page: number;
@@ -710,9 +715,11 @@ export interface PurchasesState {
   accessLoaded: boolean;
   decisionCount: number;
   decisionQueueActive: boolean;
-  decisionQueue: PurchaseDetail[];
+  decisionQueue: (PurchaseDecisionEntry | PurchaseDetail)[];
+  decisionWindow: PurchaseDetail[];
   decisionQueueLoading: boolean;
   decisionQueueLoaded: boolean;
+  decisionQueueError: boolean;
 }
 
 /** Тело POST /{id}/triage — все кнопки модалки разбора. */

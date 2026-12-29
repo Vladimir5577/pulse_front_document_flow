@@ -23,6 +23,7 @@ export function usePurchaseDecisionInbox(options?: {
   const serverQueue = useAppSelector((state) => state.purchases.decisionQueue);
   const queueLoading = useAppSelector((state) => state.purchases.decisionQueueLoading);
   const queueLoaded = useAppSelector((state) => state.purchases.decisionQueueLoaded);
+  const queueError = useAppSelector((state) => state.purchases.decisionQueueError);
 
   const userId = useAppSelector((state) => state.auth.user?.id);
   const [selection, setSelection] = useState<{
@@ -32,6 +33,9 @@ export function usePurchaseDecisionInbox(options?: {
   } | null>(null);
   if (selection && selection.userId !== userId) setSelection(null);
   const fallback = selection?.fallback;
+  if (selection && selection.userId === userId && fallback && !queueLoading && serverQueue.some((item) => item.id === fallback.id)) {
+    setSelection({ ...selection, fallback: undefined });
+  }
   const detail = useAppSelector((state) =>
     fallback && state.purchases.detail?.id === fallback.id ? state.purchases.detail : null,
   );
@@ -72,7 +76,7 @@ export function usePurchaseDecisionInbox(options?: {
         : previous);
       dispatch(purchaseDecisionRemoved(purchaseId));
       onDecided?.(purchaseId);
-      void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+      void dispatch(fetchPurchaseDecisionRequired({ silent: true, foreground: true }));
     },
     [dispatch, onDecided],
   );
@@ -81,6 +85,7 @@ export function usePurchaseDecisionInbox(options?: {
     queue,
     queueLoading,
     queueLoaded,
+    queueError,
     isOpen: selection !== null,
     setOpen,
     focusId: selection?.focusId ?? null,

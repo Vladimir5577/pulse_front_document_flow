@@ -19,7 +19,7 @@ import {
   purchaseDetailFetched,
   purchaseDetailSynced,
 } from '@/redux/purchases/purchasesSlice';
-import { fetchPurchaseDecisionCount, fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount, fetchPurchaseDecisionRequired, fetchPurchaseDecisionWindow } from '@/redux/purchases/purchasesThunk';
 import { store } from '@/redux/store';
 import type { PurchaseDetail } from '@/types/features/purchases';
 import { fetchNotificationsLatest } from './notificationsThunk';
@@ -54,7 +54,7 @@ function paths() {
 beforeEach(() => {
   login(1);
   request.mockReset().mockImplementation(async (path: string) => {
-    if (path === queue) return { items: [{ id: 4 }, { id: 12 }], total: 2 };
+    if (path === queue + '/index') return { items: [{ id: 4, pay: true }, { id: 12, pay: false }], total: 2 };
     if (path === queue + '/count') return { total: 10 };
     if (path === incoming + '/count') return { total: 19 };
     if (path.startsWith(incoming + '?')) return list;
@@ -90,7 +90,7 @@ describe('Dashboard counts and notifications', () => {
       const updated = { ...card, title: 'updated' };
       await act(async () => { dispatch(purchaseDetailSynced(updated)); });
       expect(inbox.queue[0]).toEqual(updated);
-      const ordered = [1, 2, 3, 4, 5, 51, 7].map(id => ({ id } as PurchaseDetail));
+      const ordered = [1, 2, 3, 4, 5, 51, 7].map(id => ({ id, pay: false }));
       await act(async () => { dispatch(purchaseDecisionQueueFetched(ordered)); });
       expect(inbox.queue).toEqual(ordered);
       await act(async () => inbox.handleDecided(51));
@@ -175,6 +175,21 @@ describe('Dashboard counts and notifications', () => {
     expect(store.getState().documentsFlow.newIncomingCount).toBe(19);
   });
 
+  it('distinguishes a failed or malformed index from a confirmed empty queue and recovers', async () => {
+    request.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ items: [], total: 1 });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await expect(dispatch(fetchPurchaseDecisionRequired({ foreground: true }))).rejects.toThrow();
+      expect(store.getState().purchases).toMatchObject({
+        decisionQueueLoading: false, decisionQueueLoaded: false, decisionQueueError: true,
+      });
+    }
+    request.mockResolvedValueOnce({ items: [], total: 0 });
+    await dispatch(fetchPurchaseDecisionRequired({ foreground: true }));
+    expect(store.getState().purchases).toMatchObject({
+      decisionQueueLoading: false, decisionQueueLoaded: true, decisionQueueError: false,
+    });
+  });
+
   it('does not reload on initial notifications, duplicate IDs or a fresh login', async () => {
     await notify();
     await notify();
@@ -201,10 +216,88 @@ describe('Dashboard counts and notifications', () => {
     await notify([]);
     await notify();
     await notify();
-    expect(paths()).toEqual([latest, latest, queue, incoming + '?page=1&page_size=10', incoming + '/count', latest]);
+    expect(paths()).toEqual([latest, latest, queue + '/index', incoming + '?page=1&page_size=10', incoming + '/count', latest]);
     expect(store.getState().purchases.decisionQueue.map(item => item.id)).toEqual([4, 12]);
-    dispatch(purchaseDecisionQueueFetched([{ id: 51 } as PurchaseDetail]));
+    dispatch(purchaseDecisionQueueFetched([{ id: 51, pay: false }]));
     expect(store.getState().purchases.decisionCount).toBe(2);
+  });
+
+  it('fetches only authorized cards, drops missing entries and preserves a newer edit', async () => {
+    await dispatch(fetchPurchaseDecisionRequired());
+    const card = { id: 12, actions: {}, stages: [] } as unknown as PurchaseDetail;
+    const signal = new AbortController().signal;
+    request.mockResolvedValueOnce({ items: [card], total: 1 });
+    await dispatch(fetchPurchaseDecisionWindow([4, 12], signal));
+    expect(paths()).toEqual([queue + '/index', queue + '?ids=4,12']);
+    expect(request.mock.calls[1][1]).toMatchObject({ headers: { Authorization: 'Bearer token-1' }, signal });
+    expect(store.getState().purchases).toMatchObject({
+      decisionQueue: [{ id: 12, pay: false }], decisionCount: 1, decisionWindow: [card],
+    });
+    const pending = Promise.withResolvers<unknown>();
+    request.mockReturnValueOnce(pending.promise);
+    const refresh = dispatch(fetchPurchaseDecisionWindow([12], signal));
+    const updated = { ...card, title: 'newer' };
+    dispatch(purchaseDetailSynced(updated));
+    pending.resolve({ items: [card] });
+    await refresh;
+    expect(store.getState().purchases.decisionWindow).toEqual([updated]);
+  });
+
+  it('retains the active window through a background index error and its retry until access is lost', async () => {
+    await dispatch(fetchPurchaseDecisionRequired());
+    const card = { id: 12, actions: {}, stages: [] };
+    request.mockResolvedValueOnce({ items: [card] });
+    await dispatch(fetchPurchaseDecisionWindow([12], new AbortController().signal));
+    request.mockRejectedValueOnce(new Error('503'));
+    await dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+    expect(store.getState().purchases).toMatchObject({ decisionQueueError: true, decisionWindow: [card] });
+    const pending = Promise.withResolvers<unknown>();
+    request.mockReturnValueOnce(pending.promise);
+    const retry = dispatch(fetchPurchaseDecisionRequired({ foreground: true }));
+    expect(store.getState().purchases).toMatchObject({ decisionQueueLoading: true, decisionWindow: [card] });
+    pending.resolve({ items: [{ id: 12, pay: false }], total: 1 });
+    await retry;
+    expect(store.getState().purchases).toMatchObject({ decisionQueueError: false, decisionWindow: [card] });
+    dispatch(purchaseDecisionQueueFetched([{ id: 13, pay: false }]));
+    expect(store.getState().purchases.decisionWindow).toEqual([]);
+  });
+
+  it('opens an inline queue without extra requests and syncs an edit during an index refresh', async () => {
+    const card = { id: 12, actions: {}, stages: [] } as unknown as PurchaseDetail;
+    const inline = { items: [{ id: 12, pay: false }], cards: [card], total: 1 };
+    request.mockResolvedValueOnce(inline);
+    await dispatch(fetchPurchaseDecisionRequired({ foreground: true }));
+    expect(paths()).toEqual([queue + '/index']);
+    expect(store.getState().purchases.decisionQueue).toEqual([card]);
+    const pending = Promise.withResolvers<unknown>();
+    request.mockReturnValueOnce(pending.promise);
+    const refresh = dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+    const edited = { ...card, title: 'changed' };
+    dispatch(purchaseDetailSynced(edited));
+    pending.resolve(inline);
+    await refresh;
+    expect(store.getState().purchases.decisionQueue).toEqual([edited]);
+    dispatch(purchaseDecisionQueueFetched([12, 13, 14, 15, 16, 17].map((id) => ({ id, pay: false }))));
+    expect(store.getState().purchases.decisionWindow).toEqual([edited]);
+    dispatch(purchaseDecisionQueueFetched([13, 14, 15, 16, 17, 18].map((id) => ({ id, pay: false }))));
+    expect(store.getState().purchases.decisionWindow).toEqual([]);
+  });
+
+  it('ignores late windows after navigation, a refreshed index, removal or a new account', async () => {
+    for (const change of ['abort', 'refresh', 'remove', 'login']) {
+      await dispatch(fetchPurchaseDecisionRequired());
+      const pending = Promise.withResolvers<unknown>();
+      const controller = new AbortController();
+      request.mockReturnValueOnce(pending.promise);
+      const load = dispatch(fetchPurchaseDecisionWindow([4], controller.signal));
+      if (change === 'abort') controller.abort();
+      if (change === 'refresh') await dispatch(fetchPurchaseDecisionRequired());
+      if (change === 'remove') dispatch(purchaseDecisionRemoved(4));
+      if (change === 'login') login(2);
+      pending.resolve({ items: [{ id: 4, actions: {}, stages: [] }] });
+      await load;
+      expect(store.getState().purchases.decisionWindow).toEqual([]);
+    }
   });
 
   it('does not replace a newer decision with a late count or an older queue', async () => {

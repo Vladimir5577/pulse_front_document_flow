@@ -133,21 +133,25 @@ export function PurchaseResponsibleList() {
   });
   useOpenDecisionFromUrl(inbox.open, isReady && (isLg || selectedId == null) ? selectedId : null);
 
-  const payQueue = useMemo(
-    () => (isDirector ? inbox.queue.filter(isDirectorPayHandoff) : []),
-    [inbox.queue, isDirector],
-  );
-  const decisionQueue = useMemo(
-    () => (isDirector ? inbox.queue.filter((item) => !isDirectorPayHandoff(item)) : inbox.queue),
-    [inbox.queue, isDirector],
-  );
+  const { queue } = inbox;
+  const [payQueue, decisionQueue] = useMemo(() => {
+    if (!isDirector) return [[], queue];
+    const pay: typeof queue = [];
+    const decision: typeof queue = [];
+    for (const item of queue) {
+      const handoff = 'pay' in item ? item.pay : isDirectorPayHandoff(item);
+      (handoff ? pay : decision).push(item);
+    }
+    return [pay, decision];
+  }, [queue, isDirector]);
+
+  const focusedLane = inbox.focusId == null ? null
+    : payQueue.some((item) => item.id === inbox.focusId) ? 'pay'
+      : decisionQueue.some((item) => item.id === inbox.focusId) ? 'decision' : null;
 
   useEffect(() => {
-    if (inbox.focusId == null) {
-      return;
-    }
-    setInboxLane(payQueue.some((item) => item.id === inbox.focusId) ? 'pay' : 'decision');
-  }, [inbox.focusId, payQueue]);
+    if (focusedLane) setInboxLane(focusedLane);
+  }, [focusedLane]);
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -196,7 +200,7 @@ export function PurchaseResponsibleList() {
 
   const handleRefresh = useCallback(() => {
     void dispatch(fetchPurchaseList({ page }));
-    void dispatch(fetchPurchaseDecisionRequired());
+    void dispatch(fetchPurchaseDecisionRequired()).catch(() => {});
     if (selectedId != null) {
       void dispatch(fetchPurchaseDetail(selectedId));
     }
@@ -363,7 +367,13 @@ export function PurchaseResponsibleList() {
     );
   }, [actionLoading, handlePurge, handleSelect, isAdmin, items, loading, selectedId]);
 
-  const reviewButton = (
+  const reviewButton = inbox.queueError ? (
+    <Button className="mb-3 shrink-0" variant="secondary" onPress={() => {
+      void dispatch(fetchPurchaseDecisionRequired({ foreground: true })).catch(() => {});
+    }}>
+      Повторить загрузку очереди
+    </Button>
+  ) : (
     <div className="mb-3 flex shrink-0 gap-2">
       <PurchaseDecisionInboxButton
         className="min-w-0 flex-1"
@@ -399,7 +409,7 @@ export function PurchaseResponsibleList() {
       {reviewButton}
       <PurchaseDecisionModal
         isOpen={inbox.isOpen}
-        queue={inboxLane === 'pay' ? payQueue : decisionQueue}
+        queue={(focusedLane ?? inboxLane) === 'pay' ? payQueue : decisionQueue}
         isLoading={inbox.queueLoading}
         initialPurchaseId={inbox.focusId}
         onDecided={inbox.handleDecided}
