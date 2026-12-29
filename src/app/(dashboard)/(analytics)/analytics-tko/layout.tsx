@@ -1,44 +1,63 @@
 'use client';
 
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { BackLink } from '@/components/BackLink';
+import {
+  isTkoKpiDetailPath,
+  TKO_SUMMARY_MAX_LIMIT,
+} from '@/features/Analytics/AnalyticsTko/utils/parseTkoMetricKey';
 import AnalyticsHeader from '@/features/Analytics/components/AnalyticsHeader';
+import { useAnalyticsRangeUrl } from '@/features/Analytics/hooks/useAnalyticsRangeUrl';
+import { clearTkoDashboardData } from '@/redux/analyticsTko/analyticsTkoSlice';
 import { fetchDashboardData } from '@/redux/analyticsTko/analyticsTkoThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-
-const TKO_SUMMARY_MAX_LIMIT = 12;
 
 export default function AnalyticsTkoLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const { limit, offset } = useAppSelector((state) => state.analyticsFilters);
+  const { limit: urlLimit, offset: urlOffset } = useAnalyticsRangeUrl();
+
+  const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
+  const isKpiDetailPage = useMemo(
+    () => isTkoKpiDetailPath(normalizedPathname),
+    [normalizedPathname],
+  );
 
   const backLinkTitle = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-tko' ? '' : 'Аналитика ТКО';
-  }, [pathname]);
+    return normalizedPathname === '/analytics-tko' ? '' : 'Аналитика ТКО';
+  }, [normalizedPathname]);
 
-  const hideHeader = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    return normalized === '/analytics-tko/week-details';
-  }, [pathname]);
+  const hideHeader = normalizedPathname === '/analytics-tko/week-details';
 
   const backHref = useMemo(() => {
-    const normalized = pathname.replace(/\/+$/, '') || '/';
-    const segments = normalized === '/' ? [] : normalized.split('/').filter(Boolean);
+    const segments = normalizedPathname === '/' ? [] : normalizedPathname.split('/').filter(Boolean);
     return segments.length <= 1 ? '/' : '/' + segments.slice(0, -1).join('/');
-  }, [pathname]);
+  }, [normalizedPathname]);
+
+  const activeLimit = Math.min(isKpiDetailPage ? urlLimit : limit, TKO_SUMMARY_MAX_LIMIT);
+  const activeOffset = isKpiDetailPage ? urlOffset : offset;
+
+  useLayoutEffect(() => {
+    if (!isKpiDetailPage) {
+      return;
+    }
+    dispatch(clearTkoDashboardData());
+    return () => {
+      dispatch(clearTkoDashboardData());
+    };
+  }, [dispatch, isKpiDetailPage, normalizedPathname]);
 
   useEffect(() => {
     void dispatch(
       fetchDashboardData({
-        limit: Math.min(limit, TKO_SUMMARY_MAX_LIMIT),
-        offset,
+        limit: activeLimit,
+        offset: activeOffset,
       }),
     );
-  }, [dispatch, limit, offset, pathname]);
+  }, [dispatch, activeLimit, activeOffset, normalizedPathname]);
 
   return (
     <>

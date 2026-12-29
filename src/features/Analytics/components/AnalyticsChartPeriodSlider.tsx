@@ -14,11 +14,15 @@ import type { AnalyticsReportTypeValue } from '@/types/features/analyticsReports
 interface AnalyticsChartPeriodSliderProps {
   availableWeeks: { startDate: string; endDate: string }[];
   reportType: AnalyticsReportTypeValue;
+  maxSpan?: number;
+  maxSpanHint?: string;
 }
 
 export function AnalyticsChartPeriodSlider({
   availableWeeks,
   reportType,
+  maxSpan,
+  maxSpanHint,
 }: AnalyticsChartPeriodSliderProps) {
   const { limit, offset, setRangeInUrl } = useAnalyticsRangeUrl();
 
@@ -28,8 +32,8 @@ export function AnalyticsChartPeriodSlider({
   );
 
   const selectedRange = useMemo(
-    () => analyticsFiltersToRange(labelsMap.length, offset, limit),
-    [labelsMap.length, offset, limit],
+    () => analyticsFiltersToRange(labelsMap.length, offset, limit, maxSpan),
+    [labelsMap.length, offset, limit, maxSpan],
   );
 
   if (labelsMap.length <= 1) {
@@ -41,6 +45,8 @@ export function AnalyticsChartPeriodSlider({
       <RangeSlider
         labelsMap={labelsMap}
         value={selectedRange}
+        maxSpan={maxSpan}
+        maxSpanHint={maxSpanHint}
         hideHeader
         onChange={(range) => {
           const next = rangeToAnalyticsFilters(labelsMap.length, range, reportType);

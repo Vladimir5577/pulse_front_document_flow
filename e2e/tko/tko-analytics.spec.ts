@@ -217,7 +217,7 @@ test.describe('Существующие дашборды «Аналитика Т
 
       const stepPx = trackBox!.width / summaryJson.availableWeeks.length;
       const shiftPx = Math.max(Math.ceil(stepPx * 1.15), 8);
-      // При >=4 неделях расширяем диапазон на ~1 неделю влево (не выходя за лимит 84 дней),
+      // При >=4 неделях расширяем диапазон на ~1 неделю влево (не выходя за лимит 182 дней),
       // иначе сужаем на 1 неделю вправо
       const direction = summaryJson.availableWeeks.length >= 4 ? -1 : 1;
       const startX = thumbBox!.x + 3;

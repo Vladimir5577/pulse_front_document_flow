@@ -40,6 +40,10 @@ const analyticsTkoSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearTkoDashboardData: (state) => {
+      state.dashboardData = null;
+      state.error = null;
+    },
     tkoWeekDataFetch: (state) => {
       state.weekLoading = true;
       state.weekError = null;
@@ -113,6 +117,7 @@ export const {
   tkoDashboardDataFetch,
   tkoDashboardDataFetched,
   tkoDashboardDataFetchError,
+  clearTkoDashboardData,
   resetWeekData,
   resetCustomPeriodData,
   setShowAllKpi,

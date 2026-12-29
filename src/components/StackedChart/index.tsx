@@ -101,6 +101,7 @@ export function StackedChart({
         <Tooltip
           cursor={isBar ? { fill: 'var(--color-accent)', fillOpacity: 0.08 } : false}
           isAnimationActive={false}
+          wrapperStyle={{ zIndex: 20 }}
           content={<StackedChartTooltip stackSeries={stackSeries} unit={unit} />}
         />
       ) : null}

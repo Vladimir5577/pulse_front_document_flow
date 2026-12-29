@@ -14,8 +14,11 @@ import {
   type AnalyticsReportTypeValue,
 } from '@/types/features/analyticsReports';
 
+import {
+  isTkoKpiDetailPath,
+  TKO_SUMMARY_MAX_LIMIT,
+} from '@/features/Analytics/AnalyticsTko/utils/parseTkoMetricKey';
 import { useAnalyticsRangeUrl } from '../../hooks/useAnalyticsRangeUrl';
-const TKO_SUMMARY_MAX_LIMIT = 12;
 const TKO_MAX_SLIDER_SPAN = TKO_SUMMARY_MAX_LIMIT;
 const HEADER_SLIDER_HIDDEN_PREFIXES = [
   '/analytics-finance',
@@ -30,6 +33,9 @@ export function isHeaderSliderHidden(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
   if (HEADER_SLIDER_EXCEPTIONS.has(normalized)) {
     return false;
+  }
+  if (isTkoKpiDetailPath(normalized)) {
+    return true;
   }
   return HEADER_SLIDER_HIDDEN_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
