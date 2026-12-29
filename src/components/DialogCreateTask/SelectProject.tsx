@@ -15,10 +15,13 @@ export function SelectProject({
   onSelect: (project: KanbanProjectNavItem) => void;
 }) {
   const projects = useAppSelector((state) => state.auth.user?.projects ?? []);
+  const loading = useAppSelector((state) => state.auth.loading);
   const sorted = useMemo(
     () => [...projects].sort((a, b) => a.name.localeCompare(b.name, 'ru')),
     [projects],
   );
+
+  if (loading) return <p role="status" className="text-muted text-sm">Загрузка проектов…</p>;
 
   if (sorted.length === 0) {
     return <p className="text-muted text-sm">Нет доступных проектов.</p>;

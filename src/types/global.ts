@@ -29,6 +29,7 @@ export type UserApi = Omit<User, 'respectname'> & {
 };
 
 export interface AuthState {
+  sessionId: string | null;
   user: User | null;
   accessToken: string | null;
   refreshToken: string | null;

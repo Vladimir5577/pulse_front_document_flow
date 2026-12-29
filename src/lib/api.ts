@@ -1,6 +1,6 @@
 import { toast } from '@/components/Toast';
 import { i18n } from '@/localization';
-import { readPersistedTokens } from '@/redux/middleware/authStorageListener';
+import { readRefreshTokens, sameTokenUser } from '@/redux/middleware/authStorageListener';
 import { clearUser, setRefreshTokenInFlight, setTokens, syncTokens } from '@/redux/auth/authSlice';
 import { store } from '@/redux/store';
 import { LoginApiResponse } from '@/types/global';
@@ -33,7 +33,7 @@ export function isApiError(error: unknown): error is ApiError {
 const API_BASE_URL = '';
 const LOGIN_PATH = '/spa/api/login_check';
 const TOKEN_REFRESH_PATH = '/spa/api/token/refresh';
-let refreshPromise: Promise<RefreshResult> | null = null;
+let refreshInFlight: { sessionId: string | null; promise: Promise<RefreshResult> } | null = null;
 
 function buildUrl(endpoint: string): string {
   if (!API_BASE_URL) {
@@ -63,25 +63,22 @@ function bearerFromHeaders(headers?: HeadersInit): string | null {
 
 // После lock соседняя вкладка уже могла записать новую пару в LS.
 // Сравниваем с access, который словил 401 — не с Redux (его успел обновить storage).
-function adoptIfAccessChanged(staleAccessToken: string | null): boolean {
-  const persisted = readPersistedTokens();
-  if (!persisted || persisted.accessToken === staleAccessToken) {
-    return false;
-  }
+function adoptIfAccessChanged(staleAccessToken: string | null, persisted: ReturnType<typeof readRefreshTokens>): RefreshResult | null {
+  if (!persisted || persisted.accessToken === staleAccessToken) return null;
+  if (!staleAccessToken || !sameTokenUser(staleAccessToken, persisted.accessToken)) return 'unavailable';
   store.dispatch(syncTokens(persisted));
-  return true;
+  return 'ok';
 }
 
-async function tryRefreshToken(staleAccessToken: string | null): Promise<RefreshResult> {
+async function tryRefreshToken(staleAccessToken: string | null, sessionId: string | null): Promise<RefreshResult> {
   try {
-    if (adoptIfAccessChanged(staleAccessToken)) {
-      return 'ok';
-    }
+    if (store.getState().auth.sessionId !== sessionId) return 'unavailable';
+    const persisted = readRefreshTokens(store.getState().auth);
+    if (!persisted) return 'unavailable';
+    const adopted = adoptIfAccessChanged(staleAccessToken, persisted);
+    if (adopted) return adopted;
 
-    const refreshToken = readPersistedTokens()?.refreshToken ?? store.getState().auth.refreshToken;
-    if (!refreshToken) {
-      return 'rejected';
-    }
+    const { refreshToken } = persisted;
 
     const refreshResponse = await fetch(buildUrl(TOKEN_REFRESH_PATH), {
       method: 'POST',
@@ -93,19 +90,15 @@ async function tryRefreshToken(staleAccessToken: string | null): Promise<Refresh
         refresh_token: refreshToken,
       }),
     });
-    if (!refreshResponse.ok) {
-      if (adoptIfAccessChanged(staleAccessToken)) {
-        return 'ok';
-      }
-      return refreshResponse.status !== 401 ? 'unavailable' : 'rejected';
-    }
-
-    const refreshData = (await refreshResponse.json()) as LoginApiResponse;
-    if (!refreshData.token || !refreshData.refresh_token) {
-      return 'rejected';
-    }
-
-    if (!store.getState().auth.refreshToken) {
+    const refreshData = refreshResponse.ok ? (await refreshResponse.json()) as LoginApiResponse : null;
+    if (store.getState().auth.sessionId !== sessionId) return 'unavailable';
+    const latest = readRefreshTokens(store.getState().auth);
+    if (!latest) return 'unavailable';
+    const renewed = adoptIfAccessChanged(staleAccessToken, latest);
+    if (renewed) return renewed;
+    if (latest.refreshToken !== refreshToken) return 'unavailable';
+    if (!refreshResponse.ok) return refreshResponse.status === 401 ? 'rejected' : 'unavailable';
+    if (!refreshData?.token || !refreshData.refresh_token) {
       return 'rejected';
     }
 
@@ -126,40 +119,45 @@ async function tryRefreshToken(staleAccessToken: string | null): Promise<Refresh
 export async function refreshTokenWithLock(
   failedAccessToken?: string | null,
 ): Promise<RefreshResult> {
-  const staleAccessToken = failedAccessToken ?? store.getState().auth.accessToken;
+  const { sessionId, accessToken } = store.getState().auth;
+  const staleAccessToken = failedAccessToken ?? accessToken;
 
-  if (refreshPromise) {
-    return refreshPromise;
+  if (refreshInFlight?.sessionId === sessionId) {
+    return refreshInFlight.promise;
   }
 
   // ponytail: without navigator.locks two tabs can still race; LS re-read is the fallback
-  refreshPromise = (async () => {
+  const promise = (async () => {
     if (typeof navigator === 'undefined' || !navigator.locks?.request) {
-      return tryRefreshToken(staleAccessToken);
+      return tryRefreshToken(staleAccessToken, sessionId);
     }
 
     try {
-      let result: RefreshResult = 'rejected';
-      await navigator.locks.request('auth-token-refresh', async () => {
-        result = await tryRefreshToken(staleAccessToken);
-      });
-      return result;
+      return await navigator.locks.request('auth-token-refresh', () => tryRefreshToken(staleAccessToken, sessionId));
     } catch {
-      return tryRefreshToken(staleAccessToken);
+      return tryRefreshToken(staleAccessToken, sessionId);
     }
-  })();
+  })().then((result): RefreshResult => {
+    const auth = store.getState().auth;
+    if (auth.sessionId !== sessionId || readRefreshTokens(auth)?.accessToken !== auth.accessToken) return 'unavailable';
+    return result;
+  });
+  refreshInFlight = { sessionId, promise };
   store.dispatch(setRefreshTokenInFlight(true));
 
   try {
-    return await refreshPromise;
+    return await promise;
   } finally {
-    refreshPromise = null;
-    store.dispatch(setRefreshTokenInFlight(false));
+    if (refreshInFlight?.promise === promise) {
+      refreshInFlight = null;
+      store.dispatch(setRefreshTokenInFlight(false));
+    }
   }
 }
 
 export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): Promise<T> {
   const showToast = !options?.isCustomErrorHandler;
+  const sessionId = store.getState().auth.sessionId;
 
   try {
     const init = { ...(options || {}) };
@@ -171,9 +169,9 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
     let response = await fetch(url, init);
     let refreshResult: RefreshResult | null = null;
 
-    if (response.status === 401 && isAuthEndpoint(endpoint)) {
+    if (response.status === 401 && isAuthEndpoint(endpoint) && store.getState().auth.sessionId === sessionId) {
       refreshResult = await refreshTokenWithLock(bearerFromHeaders(init.headers));
-      if (refreshResult === 'ok') {
+      if (refreshResult === 'ok' && store.getState().auth.sessionId === sessionId) {
         const newInit = { ...init, headers: {
           ...init.headers, Authorization: `Bearer ${store.getState().auth.accessToken}`
         } };
@@ -185,7 +183,8 @@ export async function apiFetch<T>(endpoint: string, options?: ApiFetchOptions): 
       if (
         response.status === 401 &&
         endpoint !== LOGIN_PATH &&
-        refreshResult === 'rejected'
+        refreshResult === 'rejected' &&
+        store.getState().auth.sessionId === sessionId
       ) {
         store.dispatch(clearUser());
       }

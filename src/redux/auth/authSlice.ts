@@ -1,8 +1,9 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit';
 import { computePosition, sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 import { KanbanProjectNavItem, UserApi, AuthState } from '@/types/global';
 
 const initialState:AuthState = {
+  sessionId: null,
   user: null,
   accessToken: null,
   refreshToken: null,
@@ -15,13 +16,18 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    userFetch: (state) => {
-      state.loading = true;
-      state.error = null;
+    userFetch: {
+      prepare: () => ({ payload: nanoid() }),
+      reducer: (state, action: PayloadAction<string>) => {
+        state.sessionId = action.payload;
+        state.user = null;
+        state.loading = true;
+        state.error = null;
+      },
     },
-    userFetched: (state, action: PayloadAction<UserApi>) => {
-      state.loading = false;
+    userFetched: (state, action: PayloadAction<Omit<UserApi, 'projects'> & { projects?: KanbanProjectNavItem[] }>) => {
       const user = action.payload;
+      state.loading = user.projects === undefined;
       state.user = {
         ...user,
         projects: user.projects ?? [],
@@ -56,13 +62,7 @@ const authSlice = createSlice({
       state.loading = true;
       state.error = null;
     },
-    clearUser: (state) => {
-      state.user = null;
-      state.accessToken = null;
-      state.refreshToken = null;
-      state.isRefreshTokenInFlight = false;
-      state.loading = false;
-    },
+    clearUser: (_state, _action: PayloadAction<'storage' | undefined>) => initialState,
     userProjectAdded: (state, action: PayloadAction<KanbanProjectNavItem>) => {
       if (state.user) {
         state.user.projects = [...state.user.projects, action.payload];
@@ -123,6 +123,7 @@ const authSlice = createSlice({
     },
     userProjectsReplaced: (state, action: PayloadAction<KanbanProjectNavItem[]>) => {
       if (state.user) {
+        state.loading = false;
         state.user.projects = action.payload;
       }
     },

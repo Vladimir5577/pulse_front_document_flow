@@ -30,6 +30,7 @@ export function DashboardSidebarGroupProjects({
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const projects = useAppSelector(selectSortedProjectsNav);
+  const loading = useAppSelector((state) => state.auth.loading);
 
   const [isExpanded, setIsExpanded] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
@@ -102,6 +103,7 @@ export function DashboardSidebarGroupProjects({
           <Button
             isIconOnly
             aria-label="Создать новый проект"
+            isDisabled={loading}
             size="sm"
             variant="ghost"
             className="max-h-[25px] max-w-[25px]"
@@ -122,7 +124,9 @@ export function DashboardSidebarGroupProjects({
             if (e.key.startsWith('Arrow')) e.stopPropagation();
           }}
         >
-          {projects.length === 0 ? (
+          {loading ? (
+            <p role="status" className="text-muted px-2 py-1 text-xs">Загрузка проектов…</p>
+          ) : projects.length === 0 ? (
             <p className="text-muted px-2 py-1 text-xs">
               У вас нет активных проектов. Добавьте новый проект, используя кнопку + рядом с заголовком
               группы.
