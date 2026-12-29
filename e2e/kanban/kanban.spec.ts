@@ -485,19 +485,29 @@ test.describe.serial('Канбан: проекты, доски, задачи, м
     // Просроченный срок
     const dueDateInput = aside.locator('input[type="datetime-local"]');
     await expect(dueDateInput).toBeVisible();
-    const dueSavePromise = page.waitForResponse(
-      (res) =>
-        res.url().endsWith(`/spa/api/kanban/cards/${cardAId}`) &&
-        res.request().method() === 'PATCH',
-    );
-    await dueDateInput.fill('2020-01-15T10:00');
-    await dueDateInput.blur();
-    expect((await dueSavePromise).ok()).toBeTruthy();
+    const dueBadge = cardA.locator('[data-kanban-card-due-date-trigger]');
+    for (const value of ['2020-01-15T10:00', '', '2020-01-15T10:00']) {
+      const dueSavePromise = page.waitForResponse(
+        (res) =>
+          res.url().endsWith(`/spa/api/kanban/cards/${cardAId}`) &&
+          res.request().method() === 'PATCH' &&
+          'dueDate' in res.request().postDataJSON(),
+      );
+      await dueDateInput.fill(value);
+      await dueDateInput.blur();
+      const response = await dueSavePromise;
+      expect(response.ok()).toBeTruthy();
+      if (value) {
+        await expect(dueBadge).toBeVisible();
+      } else {
+        expect(response.request().postDataJSON().dueDate).toBeNull();
+        await expect(dueBadge).toHaveCount(0);
+      }
+    }
 
     await aside.getByRole('button', { name: 'Закрыть редактор задачи' }).click();
     await expect(aside).toBeHidden();
 
-    const dueBadge = cardA.locator('[data-kanban-card-due-date-trigger]');
     await expect(dueBadge).toBeVisible();
     await expect(dueBadge).toHaveClass(/text-danger/);
   });

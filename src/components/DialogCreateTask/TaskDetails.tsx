@@ -7,15 +7,8 @@ import { useMemo, type ReactNode } from 'react';
 
 import { formatProjectMemberName } from '@/features/Projects/ProjectEdit/utils';
 import { MAX_CARD_ASSIGNEES, overAssigneeLimit } from '@/features/Projects/utils/assigneeLimit';
+import { getDefaultDueDateLocal } from '@/features/Projects/utils/taskDates';
 import type { ProjectMember } from '@/types/features/projects';
-
-function getDefaultDueDateLocal(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  date.setHours(8, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T08:00`;
-}
 
 export function TaskDetails({
   projectName,

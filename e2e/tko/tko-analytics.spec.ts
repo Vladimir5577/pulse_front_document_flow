@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import type { AnalyticsTkoWeekApiResponse } from '../../src/types/features/analyticsTko';
 
 import {
   applyAuthTokens,
@@ -6,6 +7,20 @@ import {
   loginViaApi,
   type AuthTokens,
 } from './tko-helpers';
+
+async function expectPeriodTotals(table: Locator, { metrics, days }: Pick<AnalyticsTkoWeekApiResponse, 'metrics' | 'days'>) {
+  expect(metrics.length).toBeGreaterThan(0);
+  for (const metric of metrics) {
+    const values = days.map((day) => day.values[metric.key]).filter(Boolean);
+    const numbers = values.map(Number).filter(Number.isFinite);
+    const count = values.filter((value) => value.trim()).length;
+    const total = metric.type === 'text'
+      ? count || '—'
+      : numbers.length ? Number(numbers.reduce((sum, n) => sum + n, 0).toFixed(2)) : '—';
+    const row = table.locator('tbody tr').filter({ has: table.page().getByText(metric.label, { exact: true }) });
+    await expect(row.locator('td').last()).toHaveText(`${total}${metric.unit ?? ''}`);
+  }
+}
 
 test.describe('Существующие дашборды «Аналитика ТКО» на новом Go-бэкенде (/analytics-tko)', () => {
   const creds = loadTestCredentials();
@@ -71,11 +86,14 @@ test.describe('Существующие дашборды «Аналитика Т
         res.request().method() === 'GET',
     );
     await firstPolygonCellBtn.click();
-    expect((await weekModalPromise).status()).toBe(200);
+    const weekResponse = await weekModalPromise;
+    expect(weekResponse.status()).toBe(200);
 
     const weekModal = page.getByRole('dialog');
     await expect(weekModal).toBeVisible();
-    await expect(weekModal.getByRole('grid', { name: 'Суточная аналитика ТКО' })).toBeVisible();
+    const weekTable = weekModal.getByRole('grid', { name: 'Суточная аналитика ТКО' });
+    await expect(weekTable).toBeVisible();
+    await expectPeriodTotals(weekTable, await weekResponse.json());
 
     expect(pageErrors).toEqual([]);
   });
@@ -199,6 +217,7 @@ test.describe('Существующие дашборды «Аналитика Т
     await expect(detailTable).toContainText('Медианное:');
     await expect(detailTable).toContainText('Среднее:');
     await expect(detailTable).toContainText('Итого:');
+    await expectPeriodTotals(detailTable, await firstCustomRes.json());
 
     // Изменение периода через RangeSlider пересчитывает summary и custom-period
     if (summaryJson.availableWeeks.length >= 2) {
@@ -242,6 +261,7 @@ test.describe('Существующие дашборды «Аналитика Т
       expect(updatedCustomRes.status()).toBe(200);
       expect(updatedCustomRes.url()).not.toBe(firstCustomUrl);
       await expect(periodChip).not.toHaveText(initialChipText);
+      await expectPeriodTotals(detailTable, await updatedCustomRes.json());
     }
 
     expect(pageErrors).toEqual([]);

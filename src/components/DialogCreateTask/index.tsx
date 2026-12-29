@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { toast } from '@/components/Toast';
 import { sortBoards } from '@/features/Projects/utils/boardReorder';
+import { dateFromLocal } from '@/features/Projects/utils/taskDates';
 import { apiFetch } from '@/lib/api';
 import { fetchAuthedBlob } from '@/lib/download';
 import { useAppSelector } from '@/redux/hooks';
@@ -36,13 +37,6 @@ export type DialogCreateTaskProps = {
   sourceFilesLabel?: string;
   sourceFilesPreview?: ReactNode;
 };
-
-function dateFromLocal(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
-}
 
 async function downloadSourceFiles(files: DialogCreateTaskSourceFile[]): Promise<File[]> {
   return Promise.all(

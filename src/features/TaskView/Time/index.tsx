@@ -9,6 +9,7 @@ import { ButtonLink } from '@/components/ButtonLink';
 import { historyDiffLine, historyDiffNames } from '@/features/Projects/utils/historyDiff';
 import { historyActionTitle } from '@/features/Projects/utils/historyTitle';
 import { isActionAllowed } from '@/features/Projects/utils/rightsUtils';
+import { dateFromLocal } from '@/features/Projects/utils/taskDates';
 import { formatDateTimeHumanized, formatDuration, parseDuration } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchBoardCardActivities } from '@/redux/taskView/thunks/activities';
@@ -19,13 +20,6 @@ const TIME_ACTIONS = new Set(['card.updated.estimate', 'time_entry.created', 'ti
 function dateToLocal(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function dateFromLocal(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
 }
 
 function preventInputBlur(event: React.MouseEvent) {
