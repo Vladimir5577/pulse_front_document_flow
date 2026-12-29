@@ -40,31 +40,31 @@ export function PdfPreviewBody({
     }
 
     let objectUrl: string | null = null;
-    let cancelled = false;
+    const controller = new AbortController();
 
     setBlobUrl(null);
     setFailed(false);
     setLoading(true);
 
-    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string, controller.signal);
 
     void source
       .then((data) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         const pdfBlob =
           data.type === 'application/pdf' ? data : new Blob([data], { type: 'application/pdf' });
         objectUrl = URL.createObjectURL(pdfBlob);
         setBlobUrl(objectUrl);
       })
       .catch(() => {
-        if (!cancelled) setFailed(true);
+        if (!controller.signal.aborted) setFailed(true);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [accessToken, blob, isOpen, url]);

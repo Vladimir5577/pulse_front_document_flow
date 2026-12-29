@@ -3,6 +3,7 @@
  * jszip уже стоит как зависимость docx-preview. Старый .xls — в parseXls.
  */
 
+import { DATE_FORMAT_IDS, excelDate, isDateFormat } from './excelDate';
 import { isOleCompound } from './oleCfb';
 import { parseXlsSheets } from './parseXls';
 type ZipArchive = Awaited<ReturnType<typeof openZip>>;
@@ -52,8 +53,6 @@ function columnIndex(ref: string): number {
   return Array.from(letters).reduce((index, letter) => index * 26 + (letter.charCodeAt(0) - 64), 0) - 1;
 }
 
-const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
-
 async function readDateStyles(zip: ZipArchive): Promise<Set<number>> {
   const styles = await readXml(zip, 'xl/styles.xml');
   const dateStyles = new Set<number>();
@@ -62,8 +61,7 @@ async function readDateStyles(zip: ZipArchive): Promise<Set<number>> {
   const customDateFormats = new Set<number>();
   for (const format of Array.from(styles.getElementsByTagName('numFmt'))) {
     const code = format.getAttribute('formatCode') ?? '';
-    const meaningful = code.replace(/\[[^\]]*\]|"[^"]*"|\\./g, '');
-    if (/[ymdhs]/i.test(meaningful)) {
+    if (isDateFormat(code)) {
       customDateFormats.add(Number(format.getAttribute('numFmtId')));
     }
   }
@@ -75,14 +73,6 @@ async function readDateStyles(zip: ZipArchive): Promise<Set<number>> {
   });
 
   return dateStyles;
-}
-
-function excelDate(serial: number): string {
-  const date = new Date(Math.round((serial - 25569) * 86400 * 1000));
-  if (Number.isNaN(date.getTime())) return String(serial);
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${day}.${month}.${date.getUTCFullYear()}`;
 }
 
 async function readSharedStrings(zip: ZipArchive): Promise<string[]> {

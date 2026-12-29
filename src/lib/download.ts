@@ -24,10 +24,11 @@ function displayNameHeader(): Record<string, string> {
  * Качает JWT-защищённый ресурс (`/spa/api/...`) как blob с Bearer-токеном из стора.
  * Нужен там, где `<img src>` / `window.open` не подходят: у них нет заголовка Authorization.
  */
-export async function fetchAuthedBlob(url: string): Promise<Blob> {
+export async function fetchAuthedBlob(url: string, signal?: AbortSignal): Promise<Blob> {
   const accessToken = store.getState().auth.accessToken;
 
   return apiFetch<Blob>(url, {
+    signal,
     credentials: 'include',
     headers: {
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
