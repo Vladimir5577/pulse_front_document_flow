@@ -199,6 +199,26 @@ describe('dashboard navigation', () => {
     expect(clears).toHaveBeenCalledTimes(1);
   });
 
+  it('revalidates an old detail on navigation even if the overview stays the same', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      overviewRequest.mockResolvedValue({ actualDate: '2026-11-01', periods: null, metrics: [] });
+      await visit(Finance, '/analytics-finance');
+      await visit(Finance, '/analytics-finance/debit?limit=4');
+      now.mockReturnValue(60_999);
+      await visit(Finance, '/analytics-finance/credit?limit=4');
+      expect(request).toHaveBeenCalledTimes(1);
+      request.mockResolvedValueOnce({ weeks: ['corrected'] });
+      now.mockReturnValue(61_000);
+      await visit(Finance, '/analytics-finance');
+      await visit(Finance, '/analytics-finance/debit?limit=4');
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(store.getState().analytics.dashboardData).toEqual({ weeks: ['corrected'] });
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('refreshes after the overview data, period or error changes', async () => {
     const summary = { actualDate: '2026-11-01', periods: null, metrics: [] };
     overviewRequest.mockResolvedValueOnce(summary).mockResolvedValue({ ...summary, actualDate: '2026-11-08' });

@@ -8,6 +8,8 @@ import type { AnalyticsState } from '@/types/features/analytics';
 
 type Overview = Omit<AnalyticsState, 'dashboardData'> & { dashboardData: unknown };
 
+const DETAIL_REUSE_MS = 60_000;
+
 export function useAnalyticsDashboard(
   load: ReturnType<typeof createDashboardLoader>,
   clear: (() => UnknownAction) | ((scope?: 'section') => UnknownAction),
@@ -18,7 +20,12 @@ export function useAnalyticsDashboard(
   const dispatch = useAppDispatch();
   const pathname = usePathname();
   const owner = useAppSelector(selectAnalyticsOwner);
-  const current = useRef<{ key: string; controller: AbortController; data?: unknown } | null>(null);
+  const current = useRef<{
+    key: string;
+    controller: AbortController;
+    data?: unknown;
+    expiresAt?: number;
+  } | null>(null);
   const limit = range?.limit;
   const offset = range?.offset;
   const summary = overview?.overviewData;
@@ -54,15 +61,16 @@ export function useAnalyticsDashboard(
     }
     if (!owner) return;
     const key = [limit, offset, revision].join(':');
-    if (current.current?.key === key && !overviewLoading) return;
-    current.current?.controller.abort();
+    const previous = current.current;
+    if (previous?.key === key && !overviewLoading &&
+        (previous.expiresAt == null || Date.now() < previous.expiresAt)) return;
+    previous?.controller.abort();
     dispatch(clear());
     const controller = new AbortController();
     current.current = { key, controller };
     void dispatch(load({ limit, offset, controller })).then((data) => {
       if (current.current?.controller !== controller) return;
-      if (data === undefined) current.current = null;
-      else current.current.data = data;
+      current.current = data === undefined ? null : { key, controller, data, expiresAt: Date.now() + DETAIL_REUSE_MS };
     });
   }, [clear, dispatch, invalid, limit, load, offset, overviewLoading, owner, pathname, revision, table]);
 }
