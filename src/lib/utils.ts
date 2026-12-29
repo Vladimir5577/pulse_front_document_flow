@@ -32,17 +32,22 @@ export const formatValueMillions = (value: number, maxDecimalPointsCount: number
   return `${formatted(value / 1_000_000)} млн.`;
 };
 
+const fullNumberFormats = new Map<number, Intl.NumberFormat>();
+
 /** Полное число с разделителем тысяч (пробел), без сокращений «тыс.» / «млн.» */
 export function formatValueMillionsFull(
   value: number,
   maxDecimalPointsCount: number = 1,
 ): string {
-  return new Intl.NumberFormat('ru-RU', {
-    maximumFractionDigits: maxDecimalPointsCount,
-    minimumFractionDigits: 0,
-  })
-    .format(value)
-    .replace(/[\u00A0\u202F]/g, ' ');
+  let format = fullNumberFormats.get(maxDecimalPointsCount);
+  if (!format) {
+    format = new Intl.NumberFormat('ru-RU', {
+      maximumFractionDigits: maxDecimalPointsCount,
+      minimumFractionDigits: 0,
+    });
+    fullNumberFormats.set(maxDecimalPointsCount, format);
+  }
+  return format.format(value).replace(/[\u00A0\u202F]/g, ' ');
 }
 
 /////////////////////////////////////////////////////////////////////
