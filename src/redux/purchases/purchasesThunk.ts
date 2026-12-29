@@ -26,6 +26,7 @@ import {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionCountFetched,
   purchaseDecisionQueueFetch,
   purchaseDecisionQueueFetched,
   purchaseDecisionQueueFetchError,
@@ -757,17 +758,37 @@ export const savePurchaseFileEditor = (
     });
 
 
-/** Поздний ответ предыдущего запроса очереди не затирает более новый. */
 let decisionQueueTicket = 0;
+let decisionCountTicket = 0;
 
-/**
- * Inbox: заявки, ждущие моего решения, в порядке показа.
- * Карточками целиком — модалка сразу рисует позиции и обоснование.
- * Пишет в стор: бейдж меню и кнопки очереди читают одно и то же.
- */
+export const fetchPurchaseDecisionCount = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const { accessToken, user } = getState().auth;
+    if (!accessToken || !user) return;
+    const ticket = ++decisionCountTicket;
+    try {
+      const { total } = await apiFetch<{ total: number }>(
+        '/spa/api/purchase/purchases/decision-required/count',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          isCustomErrorHandler: true,
+        },
+      );
+      if (ticket !== decisionCountTicket || getState().auth.user?.id !== user.id) return;
+      if (Number.isSafeInteger(total) && total >= 0) dispatch(purchaseDecisionCountFetched(total));
+    } catch {
+      return;
+    }
+  };
+
 export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; foreground?: boolean }) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
+  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[] | null> => {
+    const { accessToken, user } = getState().auth;
+    if (!accessToken || !user) return null;
     const ticket = ++decisionQueueTicket;
+    const countTicket = decisionCountTicket;
     dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
     try {
       const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
@@ -775,20 +796,22 @@ export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; fore
         {
           method: 'GET',
           credentials: 'include',
-          headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
           isCustomErrorHandler: options?.silent,
         },
       );
-      if (ticket !== decisionQueueTicket) {
-        return data.items;
+      if (ticket !== decisionQueueTicket || getState().auth.user?.id !== user.id) return null;
+      if (countTicket === decisionCountTicket) {
+        ++decisionCountTicket;
+        dispatch(purchaseDecisionCountFetched(data.total));
       }
       dispatch(purchaseDecisionQueueFetched(data.items));
       return data.items;
     } catch (error) {
-      if (ticket === decisionQueueTicket) {
-        dispatch(purchaseDecisionQueueFetchError());
-      }
+      if (ticket !== decisionQueueTicket || getState().auth.user?.id !== user.id) return null;
+      dispatch(purchaseDecisionQueueFetchError());
       if (options?.silent) {
+        void dispatch(fetchPurchaseDecisionCount());
         return getState().purchases.decisionQueue;
       }
       throw error;

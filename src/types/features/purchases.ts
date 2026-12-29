@@ -708,7 +708,8 @@ export interface PurchasesState {
   access: PurchaseMyAccess | null;
   accessLoading: boolean;
   accessLoaded: boolean;
-  /** Заявки, ждущие моего решения. Одно место для бейджа меню и кнопок очереди. */
+  decisionCount: number;
+  decisionQueueActive: boolean;
   decisionQueue: PurchaseDetail[];
   decisionQueueLoading: boolean;
   decisionQueueLoaded: boolean;

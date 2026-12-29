@@ -37,5 +37,6 @@ export interface NotificationsState {
   loading: boolean;
   error: string | null;
   latestLoading: boolean;
+  latestLoaded: boolean;
   latestError: string | null;
 }

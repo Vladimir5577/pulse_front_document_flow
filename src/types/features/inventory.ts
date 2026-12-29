@@ -338,19 +338,12 @@ export interface InventoryState {
 
   nomenclature: InventoryNomenclature[];
   nomenclatureLoading: boolean;
-  /** Флаг по той же причине, что у категорий: на свежей базе список пуст. */
-  nomenclatureLoaded: boolean;
   nomenclaturePage: number;
   nomenclatureTotal: number;
   nomenclatureSearch: string;
   /** Экран справочника. Пикер это не трогает — там всегда по имени. */
   nomenclatureSort: InventoryNomenclatureSort;
 
-  /**
-   * Результат поиска для пикера в форме позиции. Отдельно от `nomenclature`:
-   * тот — весь справочник для админского экрана, а здесь несколько совпадений
-   * под текущий запрос, и они меняются на каждый набранный символ.
-   */
   nomenclatureOptions: InventoryNomenclature[];
   nomenclatureOptionsLoading: boolean;
 

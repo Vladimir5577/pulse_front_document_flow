@@ -29,7 +29,7 @@ export function DashboardSidebarItem({
   const { isMobile, setMobileOpen } = useSidebar();
   const pendingCount = useAppSelector((state) => state.acknowledgment.pendingCount);
   const newIncomingCount = useAppSelector((state) => state.documentsFlow.newIncomingCount);
-  const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionQueue.length);
+  const purchaseDecisionCount = useAppSelector((state) => state.purchases.decisionCount);
   const Icon = item.icon;
   const fullHref = basePath + item.href;
   const isCurrent =

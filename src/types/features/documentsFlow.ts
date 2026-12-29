@@ -292,6 +292,7 @@ export type OutgoingDocumentsFilters = {
 };
 
 export type DocumentsFlowInDocumentsState = {
+  active: boolean;
   loading: boolean;
   error: string | null;
   items: IncomingDocumentListItemDto[];

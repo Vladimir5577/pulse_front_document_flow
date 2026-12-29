@@ -287,25 +287,12 @@ export const fetchInventoryCategories = (onlyActive = false) =>
     }
   };
 
-/**
- * Без page — весь справочник (селект в карточке позиции).
- * С page — экран справочника: page + page_size, как у /inventory/items.
- */
-export const fetchInventoryNomenclature = (page?: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+export const fetchInventoryNomenclature = (page: number, signal?: AbortSignal) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
     try {
       dispatch(inventoryNomenclatureFetch());
       const state = getState().inventory;
       const accessToken = getState().auth.accessToken;
-
-      if (page == null) {
-        const responseData = await apiFetch<{ nomenclature: InventoryNomenclature[] }>(
-          `${BASE}/nomenclature`,
-          { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
-        );
-        dispatch(inventoryNomenclatureFetched({ nomenclature: responseData.nomenclature }));
-        return;
-      }
 
       const query = new URLSearchParams({
         page: String(page),
@@ -317,26 +304,21 @@ export const fetchInventoryNomenclature = (page?: number) =>
 
       const responseData = await apiFetch<InventoryNomenclatureListApiResponse>(
         `${BASE}/nomenclature?${query.toString()}`,
-        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken) },
+        { method: 'GET', credentials: 'include', headers: authHeaders(accessToken), signal },
       );
 
+      if (signal?.aborted) return;
       dispatch(inventoryNomenclatureFetched(responseData));
+      return responseData.pagination;
     } catch {
-      dispatch(inventoryNomenclatureFetchError());
+      if (!signal?.aborted) dispatch(inventoryNomenclatureFetchError());
     }
   };
 
 /** Сколько совпадений показывать в пикере: список должен помещаться на экран. */
 const NOMENCLATURE_OPTIONS_LIMIT = 30;
 
-/**
- * Поиск видов для пикера в форме позиции — на каждый набранный запрос.
- *
- * Отдельно от `fetchInventoryNomenclature`: тот кладёт весь справочник в `nomenclature`
- * для админского экрана, а этот — несколько совпадений в `nomenclatureOptions`.
- * Общий кусок стейта означал бы, что набор в пикере затирает админский список.
- */
-export const searchInventoryNomenclature = (search: string) =>
+export const searchInventoryNomenclature = (search: string, signal?: AbortSignal) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     try {
       dispatch(inventoryNomenclatureOptionsFetch());
@@ -351,33 +333,25 @@ export const searchInventoryNomenclature = (search: string) =>
           method: 'GET',
           credentials: 'include',
           headers: authHeaders(accessToken),
+          signal,
           // Тост на каждой неудачной букве превратил бы набор в шум: пикер
           // и так покажет «ничего не найдено», а причина уедет в консоль.
           isCustomErrorHandler: true,
         },
       );
 
-      dispatch(inventoryNomenclatureOptionsFetched(responseData.nomenclature));
+      if (!signal?.aborted) dispatch(inventoryNomenclatureOptionsFetched(responseData.nomenclature));
     } catch {
-      dispatch(inventoryNomenclatureOptionsFetchError());
+      if (!signal?.aborted) dispatch(inventoryNomenclatureOptionsFetchError());
     }
   };
 
-/**
- * Оба справочника меняются редко — грузятся один раз за сессию.
- * Вид имущества обязателен при заведении позиции, а форма открывается со списка,
- * поэтому он нужен везде, где нужны категории, и лежит здесь же.
- * Организации выбираются через OrganizationAssignDialog (общий API, lazy).
- */
 export const ensureInventoryReferences = () =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const state = getState().inventory;
 
     if (!state.categoriesLoaded && !state.categoriesLoading) {
       await dispatch(fetchInventoryCategories());
-    }
-    if (!state.nomenclatureLoaded && !state.nomenclatureLoading) {
-      await dispatch(fetchInventoryNomenclature());
     }
   };
 
@@ -398,7 +372,6 @@ export const saveInventoryNomenclature = (
       },
     );
 
-    await dispatch(fetchInventoryNomenclature());
     if (nomenclatureId === null) {
       dispatch(inventoryNomenclatureOptionPrepended(responseData.nomenclature));
     }
@@ -407,15 +380,13 @@ export const saveInventoryNomenclature = (
   };
 
 export const deleteInventoryNomenclature = (nomenclatureId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
+  async (_dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     const accessToken = getState().auth.accessToken;
     await apiFetch<{ success: boolean }>(`${BASE}/nomenclature/${nomenclatureId}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: authHeaders(accessToken),
     });
-
-    await dispatch(fetchInventoryNomenclature());
   };
 
 export const saveInventoryCategory = (categoryId: number | null, body: Record<string, unknown>) =>

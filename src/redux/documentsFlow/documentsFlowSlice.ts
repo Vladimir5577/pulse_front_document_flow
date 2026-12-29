@@ -57,6 +57,7 @@ const initialState: DocumentsFlowState = {
   },
   newIncomingCount: 0,
   inDocuments: {
+    active: false,
     loading: false,
     error: null,
     items: [],
@@ -157,6 +158,10 @@ const documentsFlowSlice = createSlice({
     senderOrganizationsFetchError: (state) => {
       state.senderOrganizations.loading = false;
     },
+    incomingListActiveChanged: (state, action: PayloadAction<boolean>) => {
+      state.inDocuments.active = action.payload;
+      if (!action.payload) state.inDocuments.loading = false;
+    },
     incomingListFetch: (state) => {
       state.inDocuments.loading = true;
       state.inDocuments.error = null;
@@ -171,6 +176,7 @@ const documentsFlowSlice = createSlice({
       }>,
     ) => {
       state.inDocuments.loading = false;
+      state.inDocuments.error = null;
       state.inDocuments.items = action.payload.response.items;
       state.inDocuments.pagination = action.payload.response.pagination;
       state.inDocuments.page = action.payload.page;
@@ -378,6 +384,7 @@ export const {
   senderOrganizationsFetch,
   senderOrganizationsFetched,
   senderOrganizationsFetchError,
+  incomingListActiveChanged,
   incomingListFetch,
   incomingListFetched,
   incomingListFetchError,

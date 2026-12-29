@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
 import { Button, Modal, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { FilePreview } from '@/features/Purchases/PurchaseDetail/FilePreview';
@@ -72,8 +72,7 @@ export function PurchaseDecisionModal({
   const [files, setFiles] = useState<File[]>([]);
   const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [index, setIndex] = useState(0);
-  const didSeek = useRef(false);
+  const [cursor, setCursor] = useState<{ id: number; index: number } | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -87,32 +86,21 @@ export function PurchaseDecisionModal({
   }, [dispatch, isOpen]);
 
   useEffect(() => {
-    didSeek.current = false;
+    setCursor(null);
   }, [initialPurchaseId, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen || didSeek.current) {
-      return;
-    }
-    if (initialPurchaseId == null) {
-      setIndex(0);
-      didSeek.current = true;
-      return;
-    }
-    const found = queue.findIndex((item) => item.id === initialPurchaseId);
-    if (found >= 0) {
-      setIndex(found);
-      didSeek.current = true;
-    }
-  }, [initialPurchaseId, isOpen, queue]);
-
-  useEffect(() => {
-    if (index >= queue.length) {
-      setIndex(Math.max(0, queue.length - 1));
-    }
-  }, [index, queue.length]);
-
+  const selectedId = cursor?.id ?? initialPurchaseId;
+  const found = queue.findIndex((item) => item.id === selectedId);
+  const index = found >= 0 ? found : Math.max(0, Math.min(cursor?.index ?? 0, queue.length - 1));
   const purchase = queue[index];
+
+  useEffect(() => {
+    if (!isOpen || isLoading || !purchase || (!cursor && initialPurchaseId != null && found < 0)) return;
+    if (cursor?.id !== purchase.id || cursor.index !== index) {
+      setCursor({ id: purchase.id, index });
+    }
+  }, [cursor, found, index, initialPurchaseId, isLoading, isOpen, purchase]);
+
   const myTask = purchase?.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.id === purchase.actions.activeTaskId);
@@ -506,7 +494,7 @@ export function PurchaseDecisionModal({
                     isIconOnly
                     aria-label="Предыдущая заявка"
                     isDisabled={index <= 0 || isSaving}
-                    onPress={() => setIndex((current) => Math.max(0, current - 1))}
+                    onPress={() => setCursor({ id: queue[index - 1].id, index: index - 1 })}
                   >
                     <ArrowLeft className="size-4" />
                   </Button>
@@ -519,7 +507,7 @@ export function PurchaseDecisionModal({
                     isIconOnly
                     aria-label="Следующая заявка"
                     isDisabled={index >= queue.length - 1 || isSaving}
-                    onPress={() => setIndex((current) => Math.min(queue.length - 1, current + 1))}
+                    onPress={() => setCursor({ id: queue[index + 1].id, index: index + 1 })}
                   >
                     <ArrowRight className="size-4" />
                   </Button>

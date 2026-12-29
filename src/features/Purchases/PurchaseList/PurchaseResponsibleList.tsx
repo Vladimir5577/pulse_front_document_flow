@@ -123,6 +123,7 @@ export function PurchaseResponsibleList() {
   const [createOpen, setCreateOpen] = useState(false);
 
   const inbox = usePurchaseDecisionInbox({
+    initialDecisionId: searchParams.get('decision') === '1' ? selectedId : null,
     onDecided: (purchaseId) => {
       void dispatch(fetchPurchaseList({ page, filters }));
       if (selectedId === purchaseId) {

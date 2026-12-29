@@ -2,22 +2,18 @@
 
 import { CirclePlus } from '@gravity-ui/icons';
 import { Button, Input, Label, Modal, SearchField, Spinner, TextField } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import {
-  saveInventoryNomenclature,
-  searchInventoryNomenclature,
-} from '@/redux/inventory/inventoryThunk';
+import { saveInventoryNomenclature } from '@/redux/inventory/inventoryThunk';
 import type { InventoryNomenclature } from '@/types/features/inventory';
 
 import { INVENTORY_ADMIN_ROLES, INVENTORY_NO_CATEGORY } from '../../constants';
 import { InventoryCategorySelect } from '../../components/InventoryCategorySelect';
 import { useCategoryPath } from '../../hooks/useCategoryPath';
-
-const SEARCH_DEBOUNCE_MS = 300;
+import { useNomenclatureSearch } from '../../hooks/useNomenclatureSearch';
 
 export type InventoryNomenclatureDraft = {
   id: string;
@@ -69,15 +65,8 @@ export function InventoryNomenclatureMultiPickerModal({
     }
   }
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
+  useNomenclatureSearch(isOpen, search);
 
-    const timer = setTimeout(() => {
-      void dispatch(searchInventoryNomenclature(search));
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timer);
-  }, [dispatch, isOpen, search]);
 
   const toggle = (option: InventoryNomenclature) => {
     const id = String(option.id);

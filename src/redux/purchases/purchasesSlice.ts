@@ -40,6 +40,8 @@ const initialState: PurchasesState = {
   access: null,
   accessLoading: false,
   accessLoaded: false,
+  decisionCount: 0,
+  decisionQueueActive: false,
   decisionQueue: [],
   decisionQueueLoading: false,
   decisionQueueLoaded: false,
@@ -187,6 +189,12 @@ const purchasesSlice = createSlice({
       state.accessLoading = false;
       state.accessLoaded = true;
     },
+    purchaseDecisionCountFetched: (state, action: PayloadAction<number>) => {
+      state.decisionCount = action.payload;
+    },
+    purchaseDecisionQueueActiveChanged: (state, action: PayloadAction<boolean>) => {
+      state.decisionQueueActive = action.payload;
+    },
     /** foreground — спиннер модалки. Фоновое обновление уже загруженной очереди его не включает. */
     purchaseDecisionQueueFetch: (state, action: PayloadAction<boolean>) => {
       if (!state.decisionQueueLoaded || action.payload) {
@@ -233,6 +241,8 @@ export const {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionCountFetched,
+  purchaseDecisionQueueActiveChanged,
   purchaseDecisionQueueFetch,
   purchaseDecisionQueueFetched,
   purchaseDecisionQueueFetchError,

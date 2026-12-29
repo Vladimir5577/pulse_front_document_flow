@@ -22,6 +22,7 @@ const analyticsSlice = createSlice({
   initialState,
   reducers: {
     dashboardDataFetch: (state) => {
+      state.dashboardData = null;
       state.loading = true;
       state.error = null;
     },
@@ -33,7 +34,9 @@ const analyticsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    clearFinanceDashboardData: (state) => {
+    clearFinanceDashboardData: (state, action: PayloadAction<'section' | undefined>) => {
+      if (action.payload === 'section') return initialState;
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

@@ -8,7 +8,7 @@ import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
 import { fetchNewIncomingCount } from '@/redux/documentsFlow/documentsFlowThunk';
-import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount } from '@/redux/purchases/purchasesThunk';
 
 import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
@@ -35,7 +35,7 @@ export function DashboardSidebar({
     if (!accessToken) return;
     void dispatch(fetchAckPendingCount());
     void dispatch(fetchNewIncomingCount());
-    void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+    void dispatch(fetchPurchaseDecisionCount());
   }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {

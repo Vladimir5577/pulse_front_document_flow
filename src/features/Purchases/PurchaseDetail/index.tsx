@@ -40,7 +40,9 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
   const categoriesLoaded = useAppSelector((state) => state.purchases.categoriesLoaded);
   const [memoOpen, setMemoOpen] = useState(false);
 
+  const embedded = onBack != null || detailPanelToggle != null;
   const inbox = usePurchaseDecisionInbox({
+    enabled: !embedded,
     onDecided: () => {
       void dispatch(fetchPurchaseDetail(purchaseId));
     },
@@ -67,7 +69,6 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
     document.getElementById('purchase-files')?.scrollIntoView({ block: 'start' });
   }, [shown]);
 
-  const embedded = onBack != null || detailPanelToggle != null;
   /* .widget__content в HeroUI — flex:1 + overflow:hidden. В колонке панели это
      схлопывает позиции, файлы и остальные секции до шапки. */
   const sections =

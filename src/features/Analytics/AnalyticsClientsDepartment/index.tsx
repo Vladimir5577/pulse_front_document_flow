@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
@@ -13,10 +13,7 @@ import {
   resolveOverviewPeriodWeeks,
 } from '@/features/Analytics/utils/overviewUtils';
 import { setClientsDepartmentOverviewPeriod } from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentSlice';
-import {
-  fetchClientsDepartmentDashboardData,
-  fetchClientsDepartmentOverview,
-} from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentThunk';
+import { fetchClientsDepartmentDashboardData } from '@/redux/analyticsClientsDepartment/analyticsClientsDepartmentThunk';
 import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { ClientsDepartmentRootMetricKey } from '@/types/features/analyticsClientsDepartment';
@@ -28,10 +25,6 @@ export default function AnalyticsClientsDepartment() {
   );
   const { period: overviewPeriod, setPeriod: handlePeriodChange } =
     useAnalyticsOverviewPeriod(setClientsDepartmentOverviewPeriod);
-
-  useEffect(() => {
-    void dispatch(fetchClientsDepartmentOverview());
-  }, [dispatch]);
 
   const metricsByKey = useMemo(
     () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
@@ -14,7 +14,7 @@ import {
 } from '@/features/Analytics/utils/overviewUtils';
 import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { setFinanceOverviewPeriod } from '@/redux/analyticsFinance/analyticsSlice';
-import { fetchDashboardData, fetchFinanceOverview } from '@/redux/analyticsFinance/analyticsThunk';
+import { fetchDashboardData } from '@/redux/analyticsFinance/analyticsThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { FinanceRootMetricKey } from '@/types/features/analytics';
 
@@ -23,10 +23,6 @@ export default function AnalyticsFinance() {
   const { dashboardData, loading, overviewData } = useAppSelector((state) => state.analytics);
   const { period: overviewPeriod, setPeriod: handlePeriodChange } =
     useAnalyticsOverviewPeriod(setFinanceOverviewPeriod);
-
-  useEffect(() => {
-    void dispatch(fetchFinanceOverview());
-  }, [dispatch]);
 
   const metricsByKey = useMemo(
     () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),

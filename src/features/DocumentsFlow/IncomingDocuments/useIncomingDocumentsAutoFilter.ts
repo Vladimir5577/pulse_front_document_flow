@@ -7,7 +7,12 @@ import {
   shouldApplyTextFilter,
 } from '@/features/DocumentsFlow/documentsFlowFilters';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { setIncomingFilters, setIncomingPage, markIncomingDocumentMissing } from '@/redux/documentsFlow/documentsFlowSlice';
+import {
+  incomingListActiveChanged,
+  markIncomingDocumentMissing,
+  setIncomingFilters,
+  setIncomingPage,
+} from '@/redux/documentsFlow/documentsFlowSlice';
 import {
   fetchIncomingDocument,
   fetchIncomingDocuments,
@@ -42,7 +47,11 @@ export function useIncomingDocumentsAutoFilter() {
   }, [filters.creator]);
 
   useEffect(() => {
+    dispatch(incomingListActiveChanged(true));
     void dispatch(fetchIncomingDocuments());
+    return () => {
+      dispatch(incomingListActiveChanged(false));
+    };
   }, [dispatch]);
 
   useEffect(() => {

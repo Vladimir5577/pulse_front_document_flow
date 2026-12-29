@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
@@ -15,10 +15,7 @@ import {
 import { formatValueMillions } from '@/lib/utils';
 import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { setTransportOverviewPeriod } from '@/redux/analyticsTransport/analyticsTransportSlice';
-import {
-  fetchTransportDashboardData,
-  fetchTransportOverview,
-} from '@/redux/analyticsTransport/analyticsTransportThunk';
+import { fetchTransportDashboardData } from '@/redux/analyticsTransport/analyticsTransportThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { TransportRootMetricKey } from '@/types/features/analyticsTransport';
 
@@ -29,10 +26,6 @@ export default function AnalyticsTransport() {
   );
   const { period: overviewPeriod, setPeriod: handlePeriodChange } =
     useAnalyticsOverviewPeriod(setTransportOverviewPeriod);
-
-  useEffect(() => {
-    void dispatch(fetchTransportOverview());
-  }, [dispatch]);
 
   const metricsByKey = useMemo(
     () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),

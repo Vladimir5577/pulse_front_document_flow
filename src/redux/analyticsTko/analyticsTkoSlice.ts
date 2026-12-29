@@ -41,6 +41,7 @@ const analyticsTkoSlice = createSlice({
       state.error = action.payload;
     },
     clearTkoDashboardData: (state) => {
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

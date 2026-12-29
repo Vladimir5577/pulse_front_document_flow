@@ -24,6 +24,7 @@ const analyticsEmployeesSlice = createSlice({
   initialState,
   reducers: {
     employeesDashboardDataFetch: (state) => {
+      state.dashboardData = null;
       state.loading = true;
       state.error = null;
     },
@@ -35,7 +36,9 @@ const analyticsEmployeesSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    clearEmployeesDashboardData: (state) => {
+    clearEmployeesDashboardData: (state, action: PayloadAction<'section' | undefined>) => {
+      if (action.payload === 'section') return initialState;
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

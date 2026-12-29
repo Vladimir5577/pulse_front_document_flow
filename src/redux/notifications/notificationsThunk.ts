@@ -6,8 +6,9 @@ import type {
 } from '@/types/features/notifications';
 
 import type { AppDispatch, RootState } from '../store';
+import { setIncomingPage } from '../documentsFlow/documentsFlowSlice';
 import { fetchIncomingDocuments, fetchNewIncomingCount } from '../documentsFlow/documentsFlowThunk';
-import { fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount, fetchPurchaseDecisionRequired } from '../purchases/purchasesThunk';
 import {
   notificationsLatestFetch,
   notificationsLatestFetched,
@@ -23,8 +24,7 @@ const DEFAULT_NOTIFICATIONS_PAGE = 1;
 const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 30;
 const DEFAULT_LATEST_LIMIT = 20;
 
-/** Первая загрузка колокольчика не трогает очередь закупок: её уже читает меню. */
-let notificationsLatestPrimed = false;
+let latestTicket = 0;
 
 /** Тип собирается из routing key `purchase.notification.*` → `PURCHASE_*`. */
 const isPurchaseNotification = (item: NotificationItem): boolean =>
@@ -83,17 +83,14 @@ export interface FetchNotificationsLatestParams {
 
 export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const { accessToken, user } = getState().auth;
+    if (!accessToken || !user) return;
+    const ticket = ++latestTicket;
+    const isCurrent = () => ticket === latestTicket && getState().auth.user?.id === user.id;
     try {
       dispatch(notificationsLatestFetch());
 
-      const accessToken = getState().auth.accessToken;
       const limit = params.limit ?? DEFAULT_LATEST_LIMIT;
-      const knownIds = new Set(
-        getState().notifications.latest
-          .map((item) => item.id)
-          .filter((id): id is number => id != null),
-      );
-
       const query = new URLSearchParams({
         limit: String(limit),
       });
@@ -108,28 +105,35 @@ export const fetchNotificationsLatest = (params: FetchNotificationsLatestParams 
         },
       );
 
+      if (!isCurrent()) return;
+      const { latest, latestLoaded } = getState().notifications;
+      const knownIds = new Set(latest.map((item) => item.id));
       dispatch(notificationsLatestFetched(responseData));
-
       const isNew = (item: NotificationItem) => item.id == null || !knownIds.has(item.id);
-      const hasNewPurchase = notificationsLatestPrimed && responseData.notifications.some(
+      const hasNewPurchase = latestLoaded && responseData.notifications.some(
         (item) => isPurchaseNotification(item) && isNew(item),
       );
-      const hasNewIncomingDocument = notificationsLatestPrimed && responseData.notifications.some(
+      const hasNewIncomingDocument = latestLoaded && responseData.notifications.some(
         (item) => isIncomingDocumentNotification(item) && isNew(item),
       );
-      notificationsLatestPrimed = true;
       if (hasNewPurchase) {
-        void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+        if (getState().purchases.decisionQueueActive) {
+          void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+        } else {
+          void dispatch(fetchPurchaseDecisionCount());
+        }
       }
-      // Список входящих грузится один раз при открытии. Колокольчик узнаёт о
-      // документе по Mercure, а таблица остаётся со старой страницей.
       if (hasNewIncomingDocument) {
-        void dispatch(fetchIncomingDocuments({ page: 1, silent: true }));
+        dispatch(setIncomingPage(1));
+        if (getState().documentsFlow.inDocuments.active) {
+          void dispatch(fetchIncomingDocuments({ page: 1, silent: true }));
+        }
         void dispatch(fetchNewIncomingCount());
       }
 
       return responseData;
     } catch (e: unknown) {
+      if (!isCurrent()) return;
       if (e instanceof Error) {
         dispatch(notificationsLatestFetchError(e.message));
       } else {
