@@ -212,15 +212,10 @@ export function TkoPeriodPicker({
       >
         <Popover.Dialog aria-label="Выбор периода" className="p-3">
           <I18nProvider locale="ru-RU">
-            <div
-              className={cn(
-                'tko-period-picker-layout',
-                isYearPickerOpen && 'tko-period-picker-layout--year-picker',
-              )}
-            >
+            <div className="@container flex w-full items-start gap-[10px]">
               <Calendar
                 aria-label="Выбор периода: неделя пятница — четверг"
-                className="tko-period-calendar"
+                className="w-auto max-w-none min-w-0 flex-1 [&_tbody_td]:p-0"
                 firstDayOfWeek="fri"
                 focusedValue={focusedDate}
                 isYearPickerOpen={isYearPickerOpen}
@@ -249,45 +244,62 @@ export function TkoPeriodPicker({
                   </Calendar.GridHeader>
                   <Calendar.GridBody>
                     {(date) => {
+                      const isTodayCell = date.compare(todayDate) === 0;
                       const inSelectedWeek =
-                      selectedWeekStart !== null && isDateInTkoWeek(date, selectedWeekStart);
+                        selectedWeekStart !== null && isDateInTkoWeek(date, selectedWeekStart);
                       const inPreviewWeek =
-                      hoveredWeekStart !== null && isDateInTkoWeek(date, hoveredWeekStart);
+                        hoveredWeekStart !== null && isDateInTkoWeek(date, hoveredWeekStart);
                       const isSelectedWeekStart =
-                      inSelectedWeek &&
-                      selectedWeekStart !== null &&
-                      date.compare(selectedWeekStart) === 0;
+                        inSelectedWeek &&
+                        selectedWeekStart !== null &&
+                        date.compare(selectedWeekStart) === 0;
                       const isSelectedWeekEnd =
-                      inSelectedWeek &&
-                      selectedWeekEnd !== null &&
-                      date.compare(selectedWeekEnd) === 0;
+                        inSelectedWeek &&
+                        selectedWeekEnd !== null &&
+                        date.compare(selectedWeekEnd) === 0;
                       const isPreviewWeekStart =
-                      !inSelectedWeek &&
-                      inPreviewWeek &&
-                      hoveredWeekStart !== null &&
-                      date.compare(hoveredWeekStart) === 0;
+                        !inSelectedWeek &&
+                        inPreviewWeek &&
+                        hoveredWeekStart !== null &&
+                        date.compare(hoveredWeekStart) === 0;
                       const isPreviewWeekEnd =
-                      !inSelectedWeek &&
-                      inPreviewWeek &&
-                      hoveredWeekEnd !== null &&
-                      date.compare(hoveredWeekEnd) === 0;
+                        !inSelectedWeek &&
+                        inPreviewWeek &&
+                        hoveredWeekEnd !== null &&
+                        date.compare(hoveredWeekEnd) === 0;
 
                       return (
                         <Calendar.Cell
                           key={date.toString()}
-                          className={(renderProps) =>
+                          className={({ isHovered }) =>
                             cn(
-                              'tko-week-cell',
-                              inSelectedWeek && 'tko-week-cell--selected',
-                              isSelectedWeekStart && 'tko-week-cell--start',
-                              isSelectedWeekEnd && 'tko-week-cell--end',
-                              !inSelectedWeek && inPreviewWeek && 'tko-week-cell--preview',
-                              isPreviewWeekStart && 'tko-week-cell--start',
-                              isPreviewWeekEnd && 'tko-week-cell--end',
-                              (inSelectedWeek || inPreviewWeek) &&
-                              renderProps.isHovered &&
-                              'tko-week-cell--hovered',
-                              renderProps.isOutsideMonth && 'tko-week-cell--outside',
+                              inSelectedWeek && [
+                                'text-foreground transform-none rounded-none opacity-100',
+                                isSelectedWeekStart || isSelectedWeekEnd
+                                  ? 'bg-[color-mix(in_oklab,var(--accent)_26%,var(--surface))] font-semibold'
+                                  : isHovered
+                                    ? 'bg-[color-mix(in_oklab,var(--accent)_24%,var(--surface))]'
+                                    : 'bg-[color-mix(in_oklab,var(--accent)_16%,var(--surface))]',
+                                isSelectedWeekStart && 'rounded-s-full',
+                                isSelectedWeekEnd && 'rounded-e-full',
+                              ],
+                              !inSelectedWeek &&
+                                inPreviewWeek && [
+                                'text-foreground transform-none rounded-none opacity-100',
+                                isHovered
+                                  ? 'bg-[color-mix(in_oklab,var(--accent)_20%,var(--surface))]'
+                                  : isPreviewWeekStart || isPreviewWeekEnd
+                                    ? 'bg-[color-mix(in_oklab,var(--accent)_12%,var(--surface))]'
+                                    : 'bg-[color-mix(in_oklab,var(--accent)_8%,var(--surface))]',
+                                isPreviewWeekStart && 'rounded-s-full',
+                                isPreviewWeekEnd && 'rounded-e-full',
+                              ],
+                              !inSelectedWeek &&
+                                !inPreviewWeek &&
+                                isTodayCell && [
+                                'text-foreground font-bold',
+                                isHovered ? 'bg-default' : 'bg-transparent',
+                              ],
                             )
                           }
                           date={date}
@@ -300,7 +312,7 @@ export function TkoPeriodPicker({
                               {isToday ? (
                                 <span
                                   aria-hidden="true"
-                                  className="tko-period-calendar__today-dot"
+                                  className="bg-accent pointer-events-none absolute bottom-1 left-1/2 size-[3px] -translate-x-1/2 rounded-full"
                                 />
                               ) : null}
                             </>
@@ -319,17 +331,20 @@ export function TkoPeriodPicker({
 
               <div
                 aria-label="Полигоны с данными по неделям"
-                className="tko-week-counts"
+                className={cn(
+                  'border-separator flex w-[72px] min-w-0 shrink-0 flex-col border-s ps-2',
+                  isYearPickerOpen && 'hidden',
+                )}
                 role="group"
               >
-                <div aria-hidden="true" className="tko-week-counts__header-spacer" />
+                <div aria-hidden="true" className="h-10 shrink-0" />
                 <div
-                  className="tko-week-counts__header"
+                  className="text-muted flex h-6 shrink-0 items-center justify-center pb-2 text-[10px] leading-none font-semibold tracking-[0.03em] whitespace-nowrap uppercase"
                   title="Полигонов с данными / всего активных полигонов"
                 >
                   Полигоны
                 </div>
-                <div className="tko-week-counts__body">
+                <div className="flex flex-col pt-1">
                   {visibleWeeks.map((week) => {
                     const key = week.start.toString();
                     const count = weekPolygonCounts[key];
@@ -351,30 +366,30 @@ export function TkoPeriodPicker({
                         key={key}
                         aria-label={title}
                         className={cn(
-                          'tko-week-counts__row',
-                          isSelectedWeek && 'tko-week-counts__row--selected',
-                          !isSelectedWeek && isPreviewWeek && 'tko-week-counts__row--preview',
+                          'text-muted flex h-[calc((100cqw-72px-10px)/7)] shrink-0 items-center justify-center rounded-full font-mono text-[11px] leading-none whitespace-nowrap tabular-nums transition-colors duration-120',
+                          isSelectedWeek &&
+                            'bg-[color-mix(in_oklab,var(--accent)_16%,var(--surface))]',
+                          !isSelectedWeek &&
+                            isPreviewWeek &&
+                            'bg-[color-mix(in_oklab,var(--accent)_8%,var(--surface))]',
                         )}
                         title={title}
                       >
                         {count ? (
                           <>
                             <span
-                              className={cn(
-                                'tko-week-counts__filled',
-                                count.filledPolygons > 0 && 'tko-week-counts__filled--has-data',
-                              )}
+                              className={
+                                count.filledPolygons > 0
+                                  ? 'text-foreground font-semibold'
+                                  : 'text-muted font-medium'
+                              }
                             >
                               {count.filledPolygons}
                             </span>
-                            <span className="tko-week-counts__total">
-                              /{count.totalPolygons}
-                            </span>
+                            <span className="text-muted">/{count.totalPolygons}</span>
                           </>
                         ) : (
-                          <span className="tko-week-counts__placeholder">
-                            {showError ? '—' : '…'}
-                          </span>
+                          <span className="text-muted">{showError ? '—' : '…'}</span>
                         )}
                       </div>
                     );

@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -48,7 +47,7 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     cleanupTestPolygonsByIds(createdPolygonIds);
   });
 
-  test('T1. Пункт меню «Заполнение ТКО», вкладки, inline-панели, групповой ввод по выделенным строкам, вертикальный tabIndex и сохранение', async ({ page }) => {
+  test('T1. Пункт меню «Заполнение ТКО», разделы, inline-панели, Sheet техники, вертикальный tabIndex и сохранение', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
     await page.goto('/');
 
@@ -59,8 +58,8 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await navItem.click();
     await expect(page).toHaveURL(/\/tko-fill/);
 
-    await expect(page.getByRole('tab', { name: 'Заполнение' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Справочник техники' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Заполнение' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Справочник техники на полигонах' })).toBeVisible();
 
     // Выбираем тестовый полигон в левом списке
     const polyOption = page.getByRole('option', { name: testPolygonName });
@@ -72,23 +71,24 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await expect(page.locator('tbody td').filter({ hasText: /^Мусоровозы \(м³\)$/ })).toHaveCount(1);
     await expect(page.locator('tbody td').filter({ hasText: 'Работа техники (часы) (дн.)' })).toHaveCount(0);
 
-    // Проверяем вертикальный tabIndex (день 0: 1..13, день 1: 14..)
-    const monGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]');
-    const monWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]');
-    await expect(monGarbage).toHaveAttribute('tabindex', '1');
-    await expect(monWeight).toHaveAttribute('tabindex', '2');
-    await expect(tueGarbage).toHaveAttribute('tabindex', '14');
+    // Проверяем вертикальный tabIndex для отчётной недели Пт–Чт (день 0 Пт: 1..12, день 1 Сб: 13..)
+    const friGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пт "]');
+    const friWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пт "]');
+    const satGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Сб "]');
+    await expect(friGarbage).toHaveAttribute('tabindex', '1');
+    await expect(friWeight).toHaveAttribute('tabindex', '2');
+    await expect(satGarbage).toHaveAttribute('tabindex', '13');
 
     // Проверяем клиентскую валидацию некорректного числа
-    await monGarbage.fill('abc');
-    await expect(monGarbage).toHaveAttribute('aria-invalid', 'true');
+    await friGarbage.fill('abc');
+    await expect(friGarbage).toHaveAttribute('aria-invalid', 'true');
     await page.getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByRole('alert').filter({ hasText: /Некорректное число/ }).first()).toBeVisible();
 
     // Вводим валидное число с пробелом и запятой (как в Excel/legacy)
-    await monGarbage.fill('1 234,5');
-    await expect(monGarbage).toHaveAttribute('aria-invalid', 'false');
-    await monWeight.fill('318,25');
+    await friGarbage.fill('1 234,5');
+    await expect(friGarbage).toHaveAttribute('aria-invalid', 'false');
+    await friWeight.fill('318,25');
 
     // Inline-панель timed-метрики: chevron, Clock-шорткат и конструктор интервалов без модалки
     await page.getByRole('button', { name: 'Развернуть «Задымление (случаи)»' }).click();
@@ -96,28 +96,29 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
       'aria-expanded',
       'true',
     );
-    await page.locator('button[aria-label^="Конструктор интервалов «Задымление (случаи)» (Пн "]').click();
-    await expect(page.getByRole('tab', { name: /Пн/ })).toHaveAttribute('aria-selected', 'true');
+    await page.locator('button[aria-label^="Конструктор интервалов «Задымление (случаи)» (Пт "]').click();
+    await expect(page.getByRole('tab', { name: /Пт/ })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('textbox', { name: 'Описание', exact: true }).first().fill('Восточный склон');
     await page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first().fill('1015');
     await page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first().fill('1230');
     await expect(page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first()).toHaveValue('10:15');
     await expect(page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first()).toHaveValue('12:30');
     await page.getByRole('button', { name: 'Применить', exact: true }).click();
-    await expect(page.getByRole('tab', { name: /Пн/ })).toBeHidden();
+    await expect(page.getByRole('tab', { name: /Пт/ })).toBeHidden();
 
-    const monSmokeInput = page.locator('input[aria-label^="Задымление (случаи) — Пн "]');
-    await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
+    const friSmokeInput = page.locator('input[aria-label^="Задымление (случаи) — Пт "]');
+    await expect(friSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
-    // Переключение вкладок не теряет черновик и не показывает диалог подтверждения
-    await page.getByRole('tab', { name: 'Справочник техники' }).click();
-    await expect(page).toHaveURL(/tab=machinery/);
-    await expect(page.getByRole('button', { name: 'Добавить вид техники' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Заполнение' }).click();
-    await expect(page).not.toHaveURL(/tab=machinery/);
-    await expect(monGarbage).toHaveValue('1 234,5');
-    await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
+    // Переход на /tko-fill/machinery при несохранённых правках предупреждает и позволяет остаться
+    await page.getByRole('link', { name: 'Справочник техники на полигонах' }).click();
+    const leaveDialog = page.getByRole('dialog');
+    await expect(leaveDialog).toContainText('Есть несохранённые изменения');
+    await leaveDialog.getByRole('button', { name: 'Остаться' }).click();
+    await expect(leaveDialog).toBeHidden();
+    await expect(page).toHaveURL(/\/tko-fill(?:\?|$)/);
+    await expect(friGarbage).toHaveValue('1 234,5');
+    await expect(friSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
     // Sheet состава техники открывается из тулбара; отдельного блока в таблице нет
@@ -154,78 +155,14 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     // Перезагружаем страницу и убеждаемся, что значения сохранились в tko_db
     await page.reload();
     await page.getByRole('option', { name: testPolygonName }).click();
-    await expect(page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]')).toHaveValue('1234.5');
-    await expect(page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]')).toHaveValue('318.25');
-    await expect(page.locator('input[aria-label^="Задымление (случаи) — Пн "]')).toHaveValue(
+    await expect(page.locator('input[aria-label^="Мусоровозы (м³) — Пт "]')).toHaveValue('1234.5');
+    await expect(page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пт "]')).toHaveValue('318.25');
+    await expect(page.locator('input[aria-label^="Задымление (случаи) — Пт "]')).toHaveValue(
       'Восточный склон: 10:15–12:30',
     );
   });
 
-  test('T2. Вкладка «Просмотр»: Детально / Помесячно / Понедельно + drill-down и форматирование дробей', async ({ page }) => {
-    await applyAuthTokens(page, adminTokens);
-    await page.goto('/tko-fill?tab=view');
-
-    await page.getByRole('option', { name: testPolygonName }).click();
-
-    // Детально: дробная часть не округляется (1 234,5 и 318,25), текстовые итоги = 1 день
-    const garbageRow = page.locator('tbody tr').filter({ hasText: 'Мусоровозы' }).first();
-    await expect(garbageRow).toContainText(/1[\s\u00a0]234,5/);
-    const weightRow = page.locator('tbody tr').filter({ hasText: 'Вес ТКО мусоровозы' }).first();
-    await expect(weightRow).toContainText('318,25');
-    const machRow = page.locator('tbody tr').filter({ hasText: 'Работа техники' }).first();
-    await expect(machRow.locator('td').last()).toHaveText('1');
-
-    // Помесячно -> клик по текущему месяцу -> drill-down в Понедельно
-    await page.getByRole('radio', { name: 'Помесячно' }).click();
-    await expect(page.locator('tbody tr').first()).toContainText(/1[\s\u00a0]234,5/);
-
-    const monthHeaderBtn = page.locator('thead th button[title^="Открыть понедельно"]').last();
-    await expect(monthHeaderBtn).toBeVisible();
-    await monthHeaderBtn.click();
-
-    await expect(page.getByRole('radio', { name: 'Понедельно' })).toBeChecked();
-
-    // Клик по неделе -> drill-down в Детально
-    const weekHeaderBtn = page.locator('thead th button[title^="Открыть детально"]').first();
-    await expect(weekHeaderBtn).toBeVisible();
-    await weekHeaderBtn.click();
-    await expect(page.getByRole('radio', { name: 'Детально' })).toBeChecked();
-  });
-
-  test('T3. Вкладка «Сводка за неделю»: строка «Итого по всем» первая, переход к детальному просмотру и Excel .xlsx', async ({ page }) => {
-    await applyAuthTokens(page, adminTokens);
-    await page.goto('/tko-fill?tab=summary');
-
-    const firstRow = page.locator('tbody tr').first();
-    await expect(firstRow).toContainText('Итого по всем');
-
-    const testPolyRow = page.locator('tbody tr').filter({ hasText: testPolygonName });
-    await expect(testPolyRow).toHaveCount(1);
-    await expect(testPolyRow).toContainText(/1[\s\u00a0]234,5/);
-
-    // Выгрузка в Excel (.xlsx) со сводки — проверяем валидный ZIP/XLSX
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Выгрузить в Excel' }).click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^tko_svodka_\d{4}-\d{2}-\d{2}\.xlsx$/);
-
-    const downloadedPath = await download.path();
-    expect(downloadedPath).not.toBeNull();
-    const bytes = fs.readFileSync(downloadedPath!);
-    expect(bytes.length).toBeGreaterThan(2000);
-    // XLSX начинается с ZIP-сигнатуры PK\x03\x04
-    expect(bytes[0]).toBe(0x50);
-    expect(bytes[1]).toBe(0x4b);
-    expect(bytes[2]).toBe(0x03);
-    expect(bytes[3]).toBe(0x04);
-
-    // Кнопка «Детальный просмотр» переводит во вкладку «Просмотр» на уровень «Детально»
-    await page.getByRole('button', { name: 'Детальный просмотр' }).click();
-    await expect(page).toHaveURL(/\/tko-fill\?tab=view/);
-    await expect(page.getByRole('radio', { name: 'Детально' })).toBeChecked();
-  });
-
-  test('T4. Переключение недель, несохранённые правки при смене полигона, обновление и очистка показателя + пересчёт', async ({ page }) => {
+  test('T2. Переключение недель, несохранённые правки при смене полигона, обновление и очистка показателя', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
     await page.goto('/tko-fill');
 
@@ -234,11 +171,10 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await polyOption.click();
     await expect(polyOption).toHaveAttribute('aria-selected', 'true');
 
-    const monGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]');
-    const monWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]');
-    const monMach = page.locator('input[aria-label^="Работа техники (часы) — Пн "]');
-    const monSmoke = page.locator('input[aria-label^="Задымление (случаи) — Пн "]');
-    await expect(monGarbage).toHaveValue('1234.5');
+    const friGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пт "]');
+    const friWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пт "]');
+    const friSmoke = page.locator('input[aria-label^="Задымление (случаи) — Пт "]');
+    await expect(friGarbage).toHaveValue('1234.5');
 
     // Переключение недель назад и вперёд
     const periodBadge = page.locator('span').filter({ hasText: /^Период \d{2}\.\d{2} — \d{2}\.\d{2}$/ });
@@ -251,10 +187,10 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
         res.url().includes('week=') &&
         res.request().method() === 'GET',
     );
-    await page.getByRole('button', { name: 'Предыдущая неделя' }).click();
+    await page.getByRole('link', { name: 'Предыдущая неделя' }).click();
     expect((await prevWeekPromise).status()).toBe(200);
     await expect(periodBadge).not.toHaveText(initialPeriodText);
-    await expect(monGarbage).toHaveValue('');
+    await expect(friGarbage).toHaveValue('');
 
     const nextWeekPromise = page.waitForResponse(
       (res) =>
@@ -262,16 +198,16 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
         res.url().includes('week=') &&
         res.request().method() === 'GET',
     );
-    await page.getByRole('button', { name: 'Следующая неделя' }).click();
+    await page.getByRole('link', { name: 'Следующая неделя' }).click();
     expect((await nextWeekPromise).status()).toBe(200);
     await expect(periodBadge).toHaveText(initialPeriodText);
-    await expect(monGarbage).toHaveValue('1234.5');
+    await expect(friGarbage).toHaveValue('1234.5');
 
     // Предупреждение о несохранённых правках при смене полигона («Остаться» и «Продолжить без сохранения»)
     const otherPolyOption = page.getByRole('option').filter({ hasNotText: testPolygonName }).first();
     await expect(otherPolyOption).toBeVisible();
 
-    await monGarbage.fill('999');
+    await friGarbage.fill('999');
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
     await otherPolyOption.click();
@@ -281,7 +217,7 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await unsavedDialog.getByRole('button', { name: 'Остаться' }).click();
     await expect(unsavedDialog).toBeHidden();
     await expect(polyOption).toHaveAttribute('aria-selected', 'true');
-    await expect(monGarbage).toHaveValue('999');
+    await expect(friGarbage).toHaveValue('999');
 
     const switchOtherPromise = page.waitForResponse(
       (res) => res.url().includes('/spa/api/tko/analytics') && res.request().method() === 'GET',
@@ -304,12 +240,11 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await polyOption.click();
     expect((await switchBackPromise).status()).toBe(200);
     await expect(polyOption).toHaveAttribute('aria-selected', 'true');
-    await expect(monGarbage).toHaveValue('1234.5');
+    await expect(friGarbage).toHaveValue('1234.5');
 
-    // Обновляем один показатель и очищаем два ранее сохранённых показателя
-    await monGarbage.fill('500,5');
-    await monWeight.fill('');
-    await monMach.fill('');
+    // Обновляем один показатель и очищаем ранее сохранённый показатель
+    await friGarbage.fill('500,5');
+    await friWeight.fill('');
 
     const saveUpdatedPromise = page.waitForResponse(
       (res) => res.url().endsWith('/spa/api/tko/analytics') && res.request().method() === 'PUT',
@@ -331,61 +266,12 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await reloadedOption.click();
     expect((await reloadSelectPromise).status()).toBe(200);
 
-    await expect(monGarbage).toHaveValue('500.5');
-    await expect(monWeight).toHaveValue('');
-    await expect(monMach).toHaveValue('');
-    await expect(monSmoke).toHaveValue('Восточный склон: 10:15–12:30');
-
-    // Проверяем пересчёт во вкладке «Просмотр»: ждём реального монтирования TkoViewTab
-    // (у него появляется переключатель «Детально» и URL ?tab=view), иначе клик попадёт в старый сайдбар TkoFillTab
-    const viewInitPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes('/spa/api/tko/analytics') &&
-        res.request().method() === 'GET',
-    );
-    await page.getByRole('radio', { name: 'Просмотр' }).click();
-    await expect(page).toHaveURL(/\/tko-fill\?tab=view/);
-    await expect(page.getByRole('radio', { name: 'Детально' })).toBeVisible();
-    expect((await viewInitPromise).status()).toBe(200);
-
-    const viewPolyOption = page.getByRole('option', { name: testPolygonName });
-    await expect(viewPolyOption).toBeVisible();
-    const viewSelectPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes('/spa/api/tko/analytics') &&
-        res.url().includes(`polygon_id=${testPolygonId}`) &&
-        res.request().method() === 'GET',
-    );
-    await viewPolyOption.click();
-    expect((await viewSelectPromise).status()).toBe(200);
-    await expect(viewPolyOption).toHaveAttribute('aria-selected', 'true');
-
-    const garbageRow = page.locator('tbody tr').filter({ hasText: 'Мусоровозы' }).first();
-    await expect(garbageRow.locator('td').last()).toHaveText('500,5');
-    const weightRow = page.locator('tbody tr').filter({ hasText: 'Вес ТКО мусоровозы' }).first();
-    await expect(weightRow.locator('td').last()).toHaveText('—');
-    const machRow = page.locator('tbody tr').filter({ hasText: 'Работа техники' }).first();
-    await expect(machRow.locator('td').last()).toHaveText('—');
-    const smokeRow = page.locator('tbody tr').filter({ hasText: 'Задымление' }).first();
-    await expect(smokeRow.locator('td').last()).toHaveText('1');
-
-    // Проверяем пересчёт во вкладке «Сводка за неделю»
-    const summaryPromise = page.waitForResponse(
-      (res) => res.url().includes('/spa/api/tko/analytics/week') && res.request().method() === 'GET',
-    );
-    await page.getByRole('radio', { name: 'Сводка за неделю' }).click();
-    expect((await summaryPromise).status()).toBe(200);
-
-    const testPolyRow = page.locator('tbody tr').filter({ hasText: testPolygonName });
-    await expect(testPolyRow).toHaveCount(1);
-    // Порядок колонок соответствует TkoMetrics: 1 — Мусоровозы, 2 — Вес ТКО мусоровозы, 9 — Работа техники, 10 — Задымление
-    await expect(testPolyRow.locator('td').nth(1)).toHaveText('500,5');
-    await expect(testPolyRow.locator('td').nth(2)).toHaveText('—');
-    await expect(testPolyRow.locator('td').nth(9)).toHaveText('—');
-    await expect(testPolyRow.locator('td').nth(10)).toHaveText('1');
+    await expect(friGarbage).toHaveValue('500.5');
+    await expect(friWeight).toHaveValue('');
+    await expect(friSmoke).toHaveValue('Восточный склон: 10:15–12:30');
   });
 
-  test('T5. Ограничения прав пользователя без ролей ТКО/Аналитик на /tko-fill (403 access_denied и скрытие в меню)', async ({ page, request }) => {
+  test('T3. Ограничения прав пользователя без ролей ТКО/Аналитик на /tko-fill (403 access_denied и скрытие в меню)', async ({ page, request }) => {
     test.skip(!nonAdminTokens, 'В .env.tests нет не-админской учётной записи');
 
     const getGridRes = await request.get('/spa/api/tko/analytics', {

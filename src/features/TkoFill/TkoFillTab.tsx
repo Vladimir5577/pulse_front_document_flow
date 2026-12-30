@@ -576,16 +576,27 @@ export function TkoFillTab() {
   });
 
   const handleNavigate = useCallback(
-    (href: string) => {
-      router.push(href, { scroll: false });
+    async (href: string) => {
+      const confirmed = await confirmDiscardIfDirty();
+      if (!confirmed) return;
+      const hasGuard =
+        typeof window !== 'undefined' &&
+        typeof window.history.state === 'object' &&
+        window.history.state !== null &&
+        '__pageLeaveGuard' in window.history.state;
+      if (hasGuard) {
+        router.replace(href, { scroll: false });
+      } else {
+        router.push(href, { scroll: false });
+      }
     },
-    [router],
+    [confirmDiscardIfDirty, router],
   );
 
   const handleSelectWeek = useCallback(
     (weekStart: string) => {
       if (!fillData || fillLoading || fillData.week === weekStart) return;
-      handleNavigate(buildFillHref({ week: weekStart }));
+      void handleNavigate(buildFillHref({ week: weekStart }));
     },
     [buildFillHref, fillData, fillLoading, handleNavigate],
   );
@@ -690,8 +701,8 @@ export function TkoFillTab() {
 
       event.preventDefault();
 
-      const metricUpdates: Array<{ date: string; metricKey: string; value: string }> = [];
-      const machineryUpdates: Array<{ date: string; vehicleId: number; value: string }> = [];
+      const metricUpdates: Array<{ date: string; key: string; value: string }> = [];
+      const machineryUpdates: Array<{ date: string; key: string; value: string }> = [];
       let skippedCount = 0;
 
       for (let r = 0; r < grid.length; r++) {
@@ -707,13 +718,13 @@ export function TkoFillTab() {
           if (targetRow.kind === 'metric') {
             metricUpdates.push({
               date: targetDay.date,
-              metricKey: targetRow.metric.key,
+              key: targetRow.metric.key,
               value: rowValues[c],
             });
           } else {
             machineryUpdates.push({
               date: targetDay.date,
-              vehicleId: targetRow.vehicle.id,
+              key: String(targetRow.vehicle.id),
               value: rowValues[c],
             });
           }
@@ -724,34 +735,16 @@ export function TkoFillTab() {
       if (totalUpdated === 0) return;
 
       const updatedKeys = new Set<string>([
-        ...metricUpdates.map((u) => cellKey(u.date, u.metricKey)),
-        ...machineryUpdates.map((u) => cellKey(u.date, machineryMetricId(u.vehicleId))),
+        ...metricUpdates.map((u) => cellKey(u.date, u.key)),
+        ...machineryUpdates.map((u) => cellKey(u.date, machineryMetricId(Number(u.key)))),
       ]);
 
       if (metricUpdates.length > 0) {
-        setDraft((prev) => {
-          const next: DraftGrid = { ...prev };
-          for (const { date, metricKey, value } of metricUpdates) {
-            if (next[date] === prev[date]) {
-              next[date] = { ...(prev[date] ?? {}) };
-            }
-            next[date][metricKey] = value;
-          }
-          return next;
-        });
+        setDraft((prev) => applyGridUpdates(prev, metricUpdates));
       }
 
       if (machineryUpdates.length > 0) {
-        setMachineryDraft((prev) => {
-          const next: DraftGrid = { ...prev };
-          for (const { date, vehicleId, value } of machineryUpdates) {
-            if (next[date] === prev[date]) {
-              next[date] = { ...(prev[date] ?? {}) };
-            }
-            next[date][String(vehicleId)] = value;
-          }
-          return next;
-        });
+        setMachineryDraft((prev) => applyGridUpdates(prev, machineryUpdates));
       }
 
       setErrorCell((prev) =>
@@ -970,7 +963,7 @@ export function TkoFillTab() {
             {isDirty ? (
               <>
                 <Chip color="warning" size="sm" variant="soft">
-                  <Chip.Label>Есть несохранённые правки</Chip.Label>
+                  <Chip.Label>Несохранённые правки</Chip.Label>
                 </Chip>
                 <Button
                   size="sm"
@@ -979,7 +972,7 @@ export function TkoFillTab() {
                   onPress={() => void handleDiscardDraft()}
                 >
                   <ArrowRotateLeft className="size-4" />
-                  Сбросить правки
+                  Сбросить
                 </Button>
               </>
             ) : null}
@@ -1069,7 +1062,7 @@ export function TkoFillTab() {
           ) : (
             <form
               className={cn(
-                'border-border bg-surface app-scrollbar min-h-0 flex-1 overflow-auto rounded-xl border transition-opacity',
+                '@container border-border bg-surface app-scrollbar min-h-0 flex-1 overflow-auto rounded-xl border transition-opacity',
                 fillLoading && 'pointer-events-none opacity-60',
               )}
               onSubmit={(event) => {
@@ -1147,7 +1140,7 @@ export function TkoFillTab() {
                     const isExpanded = expandedKey === metric.key;
                     const { name: metricName, unit: metricUnit } = splitMetricLabel(metric.label);
 
-                    const metricRowNode = (
+                    return (
                       <tr
                         key={metric.key}
                         className="group border-separator border-b transition-colors last:border-b-0 hover:bg-default/15"
@@ -1318,8 +1311,6 @@ export function TkoFillTab() {
                         })}
                       </tr>
                     );
-
-                    return metricRowNode;
                   })}
                 </tbody>
               </table>

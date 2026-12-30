@@ -14,7 +14,7 @@ export type FillTableRow =
   | { kind: 'metric'; metric: TkoFillMetric }
   | { kind: 'machinery'; vehicle: TkoWeekMachineryRow };
 
-export interface GridUpdate {
+interface GridUpdate {
   date: string;
   key: string;
   value: string;

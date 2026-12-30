@@ -61,6 +61,7 @@ export function ExpandedTimedRow({
 }: ExpandedTimedRowProps) {
   const nextIdRef = useRef(1);
   const lastRequestTokenRef = useRef<number | null>(editorRequest?.token ?? null);
+  const lastEmittedRef = useRef<{ date: string; value: string } | null>(null);
   const firstEditorFieldRef = useRef<HTMLInputElement | null>(null);
   const dayTabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
@@ -102,10 +103,34 @@ export function ExpandedTimedRow({
 
   const startEditor = useCallback(
     (date: string, rawValue: string) => {
+      lastEmittedRef.current = { date, value: rawValue };
       setEditor((prev) => (prev?.date === date ? prev : createEditor(date, rawValue)));
     },
     [createEditor],
   );
+
+  const activeDate = editor?.date ?? null;
+  const activeDraftValue = activeDate ? (draft[activeDate]?.[metric.key] ?? '') : '';
+
+  useEffect(() => {
+    if (!activeDate) return;
+    if (!lastEmittedRef.current) {
+      lastEmittedRef.current = { date: activeDate, value: activeDraftValue };
+      return;
+    }
+    if (
+      lastEmittedRef.current.date === activeDate &&
+      lastEmittedRef.current.value === activeDraftValue
+    ) {
+      return;
+    }
+    lastEmittedRef.current = { date: activeDate, value: activeDraftValue };
+    setEditor((prev) => {
+      if (!prev || prev.date !== activeDate) return prev;
+      if (serializeTimedEvents(prev.rows) === activeDraftValue) return prev;
+      return createEditor(activeDate, activeDraftValue);
+    });
+  }, [activeDate, activeDraftValue, createEditor]);
 
   useEffect(() => {
     if (!editorRequest) return;
@@ -126,8 +151,10 @@ export function ExpandedTimedRow({
   const commitRows = useCallback(
     (nextRows: EditableTimedRow[]) => {
       if (!editor) return;
+      const serialized = serializeTimedEvents(nextRows);
+      lastEmittedRef.current = { date: editor.date, value: serialized };
       setEditor({ ...editor, rows: nextRows, edited: true });
-      onChange(editor.date, serializeTimedEvents(nextRows));
+      onChange(editor.date, serialized);
     },
     [editor, onChange],
   );
@@ -165,6 +192,7 @@ export function ExpandedTimedRow({
   const handleCancel = useCallback(() => {
     if (!editor) return;
     const currentValue = draft[editor.date]?.[metric.key] ?? '';
+    lastEmittedRef.current = { date: editor.date, value: editor.initialValue };
     if (currentValue !== editor.initialValue) {
       onChange(editor.date, editor.initialValue);
     }
@@ -215,7 +243,7 @@ export function ExpandedTimedRow({
   return (
     <tr id={panelId} className="border-separator border-b last:border-b-0">
       <td className="p-0 align-top" colSpan={days.length + 1}>
-        <div className="sticky left-0 w-[calc(100vw-3rem)] max-w-full">
+        <div className="sticky left-0 w-[100cqw] max-w-full">
           <div className="bg-surface border-separator max-h-[55vh] space-y-2.5 overflow-y-auto border-b p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">

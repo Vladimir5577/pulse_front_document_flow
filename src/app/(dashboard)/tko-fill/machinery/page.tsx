@@ -1,26 +1,11 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-type SearchParams = Record<string, string | string[] | undefined>;
+import { TkoMachineryVehiclesTab } from '@/features/TkoFill/TkoMachineryVehiclesTab';
 
-export default async function TkoFillMachineryPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const params = await searchParams;
-  const next = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(params)) {
-    if (key === 'tab') continue;
-    if (typeof value === 'string') {
-      next.set(key, value);
-    } else if (Array.isArray(value)) {
-      for (const item of value) {
-        next.append(key, item);
-      }
-    }
-  }
-
-  next.set('tab', 'machinery');
-  redirect(`/tko-fill?${next.toString()}`);
+export default function TkoFillMachineryPage() {
+  return (
+    <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto pe-1">
+      <TkoMachineryVehiclesTab />
+    </div>
+  );
 }

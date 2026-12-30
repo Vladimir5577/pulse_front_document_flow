@@ -167,16 +167,3 @@ export const deleteTkoMachineryVehicle = (id: number) =>
       headers: authHeaders(getState().auth.accessToken),
     });
   };
-
-export const savePolygonDefaultMachinery = (polygonId: number, vehicleIds: number[]) =>
-  async (_dispatch: AppDispatch, getState: () => RootState) => {
-    await apiFetch<{ ok: boolean }>(`/spa/api/tko/polygons/${polygonId}/default-machinery`, {
-      method: 'PUT',
-      credentials: 'include',
-      headers: {
-        ...authHeaders(getState().auth.accessToken),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ vehicle_ids: vehicleIds }),
-    });
-  };

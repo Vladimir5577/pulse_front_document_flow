@@ -11,7 +11,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { Sheet } from '@heroui-pro/react';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from '@/components/Toast';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -27,7 +27,7 @@ type MachineryVehicleFormDialogProps = {
   vehicle: TkoMachineryVehicleItem | null;
   polygons: PolygonItem[];
   onOpenChange: (open: boolean) => void;
-  onSaved: (vehicle?: TkoMachineryVehicleItem) => void;
+  onSaved: () => void;
 };
 
 type FormState = {
@@ -63,7 +63,6 @@ export function MachineryVehicleFormDialog({
   onSaved,
 }: MachineryVehicleFormDialogProps) {
   const dispatch = useAppDispatch();
-  const formId = useId();
   const { machineryVehicleSaving } = useAppSelector((state) => state.tkoFill);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -136,10 +135,10 @@ export function MachineryVehicleFormDialog({
     };
 
     try {
-      const saved = await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
+      await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
       toast.success(isEdit ? 'Вид техники обновлён' : 'Вид техники добавлен');
       onOpenChange(false);
-      onSaved(saved.data);
+      onSaved();
     } catch {
       // apiFetch уже показал тост с причиной отказа
     }
@@ -186,7 +185,6 @@ export function MachineryVehicleFormDialog({
 
             <Sheet.Body className="app-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
               <form
-                id={formId}
                 className="flex flex-col gap-4"
                 onSubmit={(event) => {
                   event.preventDefault();
