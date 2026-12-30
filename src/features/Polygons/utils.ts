@@ -77,3 +77,7 @@ export function buildWeighGatePostUrl(
   ];
   return `${base}/spa/api/tko/weigh-gate/weighings?${parts.join('&')}`;
 }
+
+export function buildWeighingPhotoUrl(id: number): string {
+  return `/spa/api/tko/polygons/weighings/${id}/photo`;
+}

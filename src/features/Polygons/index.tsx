@@ -1,41 +1,30 @@
 'use client';
 
 import { Shield } from '@gravity-ui/icons';
-import type { Key } from '@heroui/react';
-import { EmptyState, Segment, Widget } from '@heroui-pro/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { buttonVariants } from '@heroui/react';
+import { EmptyState, Widget } from '@heroui-pro/react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { type ReactNode, useEffect, useRef } from 'react';
 
+import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPolygonOrganizations, fetchPolygons } from '@/redux/polygons/polygonsThunk';
 
-import {
-  POLYGONS_ALLOWED_ROLES,
-  POLYGONS_TAB_KEYS,
-  POLYGONS_TABS,
-  type PolygonsTabKey,
-} from './constants';
-import { OrganizationsTab } from './OrganizationsTab';
-import { PolygonsTab } from './PolygonsTab';
-import { VehiclesTab } from './VehiclesTab';
-import { WeighingsTab } from './WeighingsTab';
+import { POLYGONS_ALLOWED_ROLES, POLYGONS_TABS } from './constants';
 
-function resolveTab(raw: string | null): PolygonsTabKey {
-  if (raw === POLYGONS_TAB_KEYS.VEHICLES) return POLYGONS_TAB_KEYS.VEHICLES;
-  if (raw === POLYGONS_TAB_KEYS.POLYGONS) return POLYGONS_TAB_KEYS.POLYGONS;
-  if (raw === POLYGONS_TAB_KEYS.ORGANIZATIONS) return POLYGONS_TAB_KEYS.ORGANIZATIONS;
-  return POLYGONS_TAB_KEYS.WEIGHINGS;
-}
+const WEIGHING_NAV_LINK_CLASS =
+  'rounded-xl bg-surface font-semibold text-accent backdrop-blur-md hover:bg-surface/90 hover:underline underline-offset-2';
 
-function PolygonsContent() {
+const WEIGHING_NAV_ACTIVE_CLASS = 'underline decoration-1';
+
+export function PolygonsLayout({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
 
   const hasAccess = POLYGONS_ALLOWED_ROLES.some((role) => userRoles.includes(role));
-  const activeTab = resolveTab(searchParams.get('tab'));
+  const current = pathname.replace(/\/+$/, '') || '/';
   const loadedOnceRef = useRef(false);
 
   useEffect(() => {
@@ -46,31 +35,13 @@ function PolygonsContent() {
       void dispatch(fetchPolygonOrganizations());
       return;
     }
-    if (activeTab === POLYGONS_TAB_KEYS.POLYGONS) {
+    if (current === '/weighing/polygons') {
       void dispatch(fetchPolygons());
     }
-    if (
-      activeTab === POLYGONS_TAB_KEYS.ORGANIZATIONS ||
-      activeTab === POLYGONS_TAB_KEYS.VEHICLES
-    ) {
+    if (current === '/weighing/organizations' || current === '/weighing/vehicles') {
       void dispatch(fetchPolygonOrganizations());
     }
-  }, [activeTab, dispatch, hasAccess]);
-
-  const handleTabChange = useCallback(
-    (key: Key) => {
-      const next = resolveTab(String(key));
-      const params = new URLSearchParams(searchParams.toString());
-      if (next === POLYGONS_TAB_KEYS.WEIGHINGS) {
-        params.delete('tab');
-      } else {
-        params.set('tab', next);
-      }
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
+  }, [current, dispatch, hasAccess]);
 
   if (!hasAccess) {
     return (
@@ -92,36 +63,34 @@ function PolygonsContent() {
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col overflow-hidden px-2 pt-3 pb-4 md:px-6">
-      <Widget className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <Segment
-            aria-label="Разделы полигонов"
-            className="w-full sm:w-auto"
-            selectedKey={activeTab}
-            size="md"
-            onSelectionChange={handleTabChange}
-          >
-            {POLYGONS_TABS.map((tab) => (
-              <Segment.Item key={tab.value} className="min-w-fit flex-1 sm:flex-initial" id={tab.value}>
-                {tab.label}
-              </Segment.Item>
-            ))}
-          </Segment>
-        </div>
+      <nav aria-label="Разделы взвешиваний" className="mb-3 flex shrink-0 flex-wrap gap-2">
+        {POLYGONS_TABS.map((tab) => {
+          const isActive =
+            tab.href === '/weighing'
+              ? current === '/weighing'
+              : current === tab.href || current.startsWith(`${tab.href}/`);
 
-        {activeTab === POLYGONS_TAB_KEYS.WEIGHINGS ? <WeighingsTab /> : null}
-        {activeTab === POLYGONS_TAB_KEYS.VEHICLES ? <VehiclesTab /> : null}
-        {activeTab === POLYGONS_TAB_KEYS.POLYGONS ? <PolygonsTab /> : null}
-        {activeTab === POLYGONS_TAB_KEYS.ORGANIZATIONS ? <OrganizationsTab /> : null}
+          return (
+            <Link
+              key={tab.href}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(
+                buttonVariants({ size: 'sm', variant: 'ghost' }),
+                WEIGHING_NAV_LINK_CLASS,
+                isActive && WEIGHING_NAV_ACTIVE_CLASS,
+              )}
+              href={tab.href}
+              prefetch={false}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Widget className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-hidden p-4">
+        {children}
       </Widget>
     </div>
-  );
-}
-
-export default function Polygons() {
-  return (
-    <Suspense fallback={null}>
-      <PolygonsContent />
-    </Suspense>
   );
 }

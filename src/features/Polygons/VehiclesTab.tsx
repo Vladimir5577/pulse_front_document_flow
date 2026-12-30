@@ -46,6 +46,8 @@ const COLUMNS = [
   { id: 'plate', name: 'Госномер', className: 'w-[160px]' },
   { id: 'polygons', name: 'Полигоны', className: 'min-w-[220px]' },
   { id: 'model', name: 'Модель / Тип', className: 'min-w-[180px]' },
+  { id: 'volume', name: 'Объём', className: 'w-[110px]' },
+  { id: 'netWeight', name: 'Масса нетто', className: 'w-[130px]' },
   { id: 'orgDriver', name: 'Организация / Водитель', className: 'min-w-[180px]' },
   { id: 'status', name: 'Статус', className: 'w-[130px]' },
   { id: 'actions', name: '', className: 'w-[96px]' },
@@ -373,7 +375,7 @@ export function VehiclesTab() {
         ) : (
           <Table variant="primary" className="p-0">
             <Table.ScrollContainer className="overflow-x-auto">
-              <Table.Content aria-label="Справочник автомобилей" className="w-full min-w-[820px]">
+              <Table.Content aria-label="Справочник автомобилей" className="w-full min-w-[1040px]">
                 <Table.Header
                   className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
                   columns={COLUMNS}
@@ -418,6 +420,32 @@ export function VehiclesTab() {
                           <span className="text-foreground">{v.model || '—'}</span>
                           {v.type ? <span className="text-muted text-xs">{v.type}</span> : null}
                         </div>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <span
+                          className={
+                            v.volume !== null
+                              ? 'text-foreground text-sm whitespace-nowrap tabular-nums'
+                              : 'text-muted text-sm'
+                          }
+                        >
+                          {v.volume !== null
+                            ? `${v.volume.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м³`
+                            : '—'}
+                        </span>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <span
+                          className={
+                            v.net_weight !== null
+                              ? 'text-foreground text-sm whitespace-nowrap tabular-nums'
+                              : 'text-muted text-sm'
+                          }
+                        >
+                          {v.net_weight !== null
+                            ? `${v.net_weight.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} кг`
+                            : '—'}
+                        </span>
                       </Table.Cell>
                       <Table.Cell>
                         <div className="flex flex-col gap-0.5 text-sm">

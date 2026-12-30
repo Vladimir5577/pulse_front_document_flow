@@ -51,6 +51,7 @@ export interface PolygonWeighingVehicleRef {
   license_number: string;
   model: string | null;
   type: string | null;
+  volume: number | null;
   status: PolygonVehicleStatus | string;
 }
 
@@ -60,6 +61,7 @@ export interface PolygonWeighingItem {
   vehicle: PolygonWeighingVehicleRef | null;
   plate: string;
   weight_kg: number;
+  has_photo: boolean;
   weighed_at: string | null;
   created_at: string | null;
 }
@@ -80,6 +82,15 @@ export interface PolygonWeighingsListApiResponse {
   items: PolygonWeighingItem[];
   summary: PolygonWeighingSummary;
   pagination: PolygonPagination;
+}
+
+export interface PolygonWeighingUpdatePayload {
+  plate: string;
+  weight_kg: number;
+}
+
+export interface PolygonWeighingDetailApiResponse {
+  data: PolygonWeighingItem;
 }
 
 export interface PolygonWeighingFilters {
@@ -139,6 +150,7 @@ export interface PolygonVehicleItem {
   model: string | null;
   type: string | null;
   volume: number | null;
+  net_weight: number | null;
   compaction_ratio: number | null;
   fuel_consumption_norm: number | null;
   planned_write_off: string | null;
@@ -180,6 +192,7 @@ export interface PolygonVehicleWritePayload {
   model?: string | null;
   type?: string | null;
   volume?: number | null;
+  net_weight?: number | null;
   compaction_ratio?: number | null;
   fuel_consumption_norm?: number | null;
   planned_write_off?: string | null;

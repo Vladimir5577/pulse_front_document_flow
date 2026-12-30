@@ -13,7 +13,7 @@ import {
   type AuthTokens,
 } from './tko-helpers';
 
-test.describe('Полигоны, ТС, взвешивания и weigh-gate (/polygons)', () => {
+test.describe('Полигоны, ТС, взвешивания и weigh-gate (/weighing)', () => {
   const creds = loadTestCredentials();
   const createdPolygonIds: number[] = [];
   const createdOrganizationIds: number[] = [];
@@ -67,7 +67,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
 
   test('P1. Вкладка «Полигоны»: список, статус, GPS и URL weigh-gate для администратора', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=polygons');
+    await page.goto('/weighing/polygons');
 
     await expect(
       page
@@ -93,7 +93,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
   test('P2. Создание и редактирование полигона через PolygonFormDialog (с валидацией GPS)', async ({ page }) => {
     const uniqueName = `e2e-tko-polygon-${Date.now()}`;
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=polygons');
+    await page.goto('/weighing/polygons');
 
     const table = page.getByRole('table', { name: 'Полигоны и настройки весовых' });
     await expect(table).toBeVisible();
@@ -161,7 +161,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
 
   test('P3. Drag-and-drop сортировка полигонов (PUT /spa/api/tko/polygons/reorder) с откатом порядка', async ({ page, request }) => {
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=polygons');
+    await page.goto('/weighing/polygons');
 
     const table = page.getByRole('table', { name: 'Полигоны и настройки весовых' });
     await expect(table.locator('tbody tr').nth(1)).toBeVisible();
@@ -219,7 +219,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     const plate = `Е${suffix}КХ199`;
 
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=vehicles');
+    await page.goto('/weighing/vehicles');
 
     await page.getByRole('button', { name: 'Добавить автомобиль' }).first().click();
     const dialog = page.getByRole('dialog');
@@ -369,7 +369,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     importedVehiclePlates.push(plate1, plate2);
 
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=vehicles');
+    await page.goto('/weighing/vehicles');
 
     await page.getByRole('button', { name: 'Загрузить из файла' }).first().click();
     const dialog = page.getByRole('dialog');
@@ -562,7 +562,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
 
     // Открываем журнал «Взвешивания» под администратором
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons');
+    await page.goto('/weighing');
 
     const plateSearch = page.getByPlaceholder('Например, Т337ЕХ180');
     const dirFilter = page.getByRole('radiogroup', { name: 'Фильтр по справочнику' });
@@ -654,7 +654,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     const unknownRow = page.locator('tbody tr').filter({ hasText: unknownPlate });
     await expect(unknownRow).toHaveCount(1);
     await expect(unknownRow).toContainText(/18[\s\u00a0]420 кг/);
-    await expect(unknownRow).toContainText('Неизвестный');
+    await expect(unknownRow).toContainText('Нет в справочнике');
 
     await unknownRow.getByRole('button', { name: 'Удалить взвешивание' }).click();
     const confirmUnknownDialog = page.getByRole('dialog');
@@ -716,7 +716,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     expect(await orgPostRes.json()).toEqual({ error: 'access_denied' });
 
     await applyAuthTokens(page, nonAdminTokens!);
-    await page.goto('/polygons');
+    await page.goto('/weighing');
     await expect(page.getByText('Недостаточно прав')).toBeVisible();
     await expect(page.getByRole('treegrid').first()).toBeVisible();
     await expect(page.getByRole('gridcell', { name: 'Полигоны с весами', exact: true })).toHaveCount(0);
@@ -729,7 +729,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     const plate = `К${String(ts).slice(-3)}ОР199`;
 
     await applyAuthTokens(page, adminTokens);
-    await page.goto('/polygons?tab=organizations');
+    await page.goto('/weighing/organizations');
 
     const orgGrid = page.getByRole('grid', { name: 'Справочник организаций полигонов' });
     await expect(orgGrid).toBeVisible();
@@ -796,7 +796,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     await expect(orgRow).toContainText('+7 949 222 33 44');
 
     // Переходим во вкладку «Автомобили», создаём ТС и выбираем нашу организацию в плоском пикере
-    await page.goto('/polygons?tab=vehicles');
+    await page.goto('/weighing/vehicles');
     await page.getByRole('button', { name: 'Добавить автомобиль' }).first().click();
     const vehicleDialog = page.getByRole('dialog');
     await expect(vehicleDialog).toBeVisible();
@@ -843,7 +843,7 @@ test.describe('Полигоны, ТС, взвешивания и weigh-gate (/po
     await expect(vRow).toContainText(orgName);
 
     // Возвращаемся в «Организации»: счётчик ТС = 1, кнопка удаления disabled, API DELETE -> 409
-    await page.goto('/polygons?tab=organizations');
+    await page.goto('/weighing/organizations');
     await expect(orgGrid).toBeVisible();
     await page.getByPlaceholder('Название, ИНН или телефон').fill(orgName);
     await expect(orgRow).toHaveCount(1);

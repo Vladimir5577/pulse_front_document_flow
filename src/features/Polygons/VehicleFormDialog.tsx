@@ -50,6 +50,7 @@ type FormState = {
   model: string;
   type: string;
   volume: string;
+  netWeight: string;
   compactionRatio: string;
   fuelConsumptionNorm: string;
   plannedWriteOff: string;
@@ -66,6 +67,7 @@ const EMPTY_FORM: FormState = {
   model: '',
   type: '',
   volume: '',
+  netWeight: '',
   compactionRatio: '',
   fuelConsumptionNorm: '',
   plannedWriteOff: '',
@@ -118,6 +120,7 @@ export function VehicleFormDialog({
           model: vehicle.model ?? '',
           type: vehicle.type ?? '',
           volume: vehicle.volume !== null ? String(vehicle.volume) : '',
+          netWeight: vehicle.net_weight !== null ? String(vehicle.net_weight) : '',
           compactionRatio:
             vehicle.compaction_ratio !== null ? String(vehicle.compaction_ratio) : '',
           fuelConsumptionNorm:
@@ -143,6 +146,7 @@ export function VehicleFormDialog({
   );
 
   const volumeParsed = useMemo(() => parseOptionalNumber(form.volume), [form.volume]);
+  const netWeightParsed = useMemo(() => parseOptionalNumber(form.netWeight), [form.netWeight]);
   const compactionParsed = useMemo(
     () => parseOptionalNumber(form.compactionRatio),
     [form.compactionRatio],
@@ -156,6 +160,7 @@ export function VehicleFormDialog({
     cleanedPlate.length > 0 &&
     !hasLatin &&
     volumeParsed.valid &&
+    netWeightParsed.valid &&
     compactionParsed.valid &&
     fuelParsed.valid &&
     !vehicleSaveLoading;
@@ -197,6 +202,7 @@ export function VehicleFormDialog({
       model: form.model.trim() || null,
       type: form.type.trim() || null,
       volume: volumeParsed.value,
+      net_weight: netWeightParsed.value,
       compaction_ratio: compactionParsed.value,
       fuel_consumption_norm: fuelParsed.value,
       planned_write_off: form.plannedWriteOff || null,
@@ -226,6 +232,7 @@ export function VehicleFormDialog({
     fuelParsed.value,
     isEdit,
     cleanedPlate,
+    netWeightParsed.value,
     onOpenChange,
     onSaved,
     vehicle,
@@ -444,6 +451,22 @@ export function VehicleFormDialog({
                       onChange={(e) => setForm((prev) => ({ ...prev, volume: e.target.value }))}
                     />
                     {!volumeParsed.valid ? (
+                      <p className="text-danger mt-1 text-xs" role="alert">
+                        Укажите корректное неотрицательное число
+                      </p>
+                    ) : null}
+                  </TextField>
+
+                  <TextField className="w-full" isInvalid={!netWeightParsed.valid}>
+                    <Label>Масса нетто, кг</Label>
+                    <Input
+                      fullWidth
+                      inputMode="decimal"
+                      placeholder="Необязательно"
+                      value={form.netWeight}
+                      onChange={(e) => setForm((prev) => ({ ...prev, netWeight: e.target.value }))}
+                    />
+                    {!netWeightParsed.valid ? (
                       <p className="text-danger mt-1 text-xs" role="alert">
                         Укажите корректное неотрицательное число
                       </p>

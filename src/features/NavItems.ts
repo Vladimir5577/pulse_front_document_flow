@@ -136,7 +136,7 @@ export const NAV_ANALYTICS_GROUP: NavGroup = {
       requiredRoles: ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN']
     },
     {
-      href: '/polygons',
+      href: '/weighing',
       icon: GeoPolygons,
       label: 'Полигоны с весами',
       requiredRoles: ['ROLE_ADMIN'],

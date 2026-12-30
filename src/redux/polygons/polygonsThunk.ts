@@ -9,8 +9,10 @@ import type {
   PolygonVehiclesImportResult,
   PolygonVehiclesListApiResponse,
   PolygonVehicleWritePayload,
+  PolygonWeighingDetailApiResponse,
   PolygonWeighingFilters,
   PolygonWeighingsListApiResponse,
+  PolygonWeighingUpdatePayload,
   PolygonWritePayload,
   TkoOrganizationDetailApiResponse,
   TkoOrganizationsListApiResponse,
@@ -154,6 +156,23 @@ export const fetchPolygonWeighings = (params: {
     return null;
   }
 };
+
+export const updatePolygonWeighing = (id: number, payload: PolygonWeighingUpdatePayload) =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    const res = await apiFetch<PolygonWeighingDetailApiResponse>(
+      `${POLYGONS_API_PREFIX}/weighings/${id}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          ...authHeaders(getState().auth.accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  };
 
 export const deletePolygonWeighing = (id: number) =>
   async (_dispatch: AppDispatch, getState: () => RootState) => {
