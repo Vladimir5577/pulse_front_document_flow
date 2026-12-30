@@ -68,9 +68,9 @@ function dragPosition(event: PointerEvent, slot: number, piece: BlastPiece, boar
   const tile = board.firstElementChild!.getBoundingClientRect().width;
   const pitch = (rect.width - tile) / (BOARD_SIZE - 1);
   const gap = pitch - tile;
+  const touchLift = event.pointerType === 'touch' ? (piece.height * 0.5 + 1) * pitch : 0;
   const left = event.clientX - (pitch * piece.width - gap) / 2;
-  const top = event.clientY - (pitch * piece.height - gap) / 2
-    - (event.pointerType === 'touch' ? pitch : 0);
+  const top = event.clientY - (pitch * piece.height - gap) / 2 - touchLift;
   const centerX = event.clientX;
   const centerY = top + (pitch * piece.height - gap) / 2;
   const overBoard = centerX >= rect.left - tile / 2 && centerX <= rect.right + tile / 2
@@ -87,6 +87,7 @@ function dragPosition(event: PointerEvent, slot: number, piece: BlastPiece, boar
 
 function BlockBlastRound({ storageKey, accountId, visible }: { storageKey?: string; accountId?: number; visible?: boolean }) {
   const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector(state => Boolean(state.auth.accessToken));
   const [state, setState] = useState<RoundState | null>(null);
   const { completed, status: progressStatus, sync } = useCampaignProgress(storageKey, accountId, visible);
   const unlocked = Math.min(CAMPAIGN_LEVELS, completed + 1);
@@ -149,6 +150,10 @@ function BlockBlastRound({ storageKey, accountId, visible }: { storageKey?: stri
   }
 
   async function submit(score: number) {
+    if (!isAuthenticated || score <= 0) {
+      setSave(null);
+      return;
+    }
     setSave('pending');
     try {
       const result = await dispatch(requestLeaderboard({ game: 'block-blast', score })).unwrap();
@@ -283,7 +288,7 @@ function BlockBlastRound({ storageKey, accountId, visible }: { storageKey?: stri
     const options = { signal: listeners.signal };
     window.addEventListener('pointermove', move => {
       if (move.pointerId !== pointerId || !board.current) return;
-      if (move.buttons === 0) { finish(); return; }
+      if (move.pointerType === 'mouse' && move.buttons === 0) { finish(); return; }
       if (!dragged.current) {
         if (Math.hypot(move.clientX - clientX, move.clientY - clientY) < 6) return;
         dragged.current = true;
@@ -409,22 +414,28 @@ function BlockBlastRound({ storageKey, accountId, visible }: { storageKey?: stri
               </button>
             ))}
           </div>
-          {drag && piece && !valid && <Piece piece={piece} drag={drag} />}
+          {drag && piece && <Piece piece={piece} drag={drag} />}
         </div>
         {campaign && <div className={styles.boosters} role="group" aria-label="Бонусы">
-          {bonuses.map(({ id, count, title, label, icon: Icon }) => (
-            <Button key={id} variant={bonus === id ? 'primary' : 'secondary'} aria-pressed={bonus === id} data-blast-bonus={id}
-              isDisabled={!active || campaign[count] === 0 || (id === 'bomb' && campaign.remainingPieces === 0)}
-              aria-label={`${label}, зарядов: ${campaign[count]}`}
-              onPress={event => chooseBonus(id, event.pointerType === 'keyboard')}>
-              <Icon aria-hidden />{title}<span className={styles.charges}>×{campaign[count]}</span>
-            </Button>
-          ))}
+          {bonuses.map(({ id, count, title, label, icon: Icon }) => {
+            const resolvedLabel = id === 'rocket' && campaign.rocketAxis === 'column'
+              ? 'Ракета, очистка столбца'
+              : label;
+            return (
+              <Button key={id} variant={bonus === id ? 'primary' : 'secondary'} aria-pressed={bonus === id} data-blast-bonus={id}
+                isDisabled={!active || campaign[count] === 0 || (id === 'bomb' && campaign.remainingPieces === 0)}
+                aria-label={`${resolvedLabel}, зарядов: ${campaign[count]}`}
+                onPress={event => chooseBonus(id, event.pointerType === 'keyboard')}>
+                <Icon aria-hidden />{title}<span className={styles.charges}>×{campaign[count]}</span>
+              </Button>
+            );
+          })}
           <Button className={styles.retry} isIconOnly variant="ghost" isDisabled={!active || state.move === 0}
             aria-label="Начать уровень заново" onPress={() => start()}><ArrowRotateLeft aria-hidden /></Button>
         </div>}
         <p className={styles.hint}>
-          {bonus === 'bomb' ? 'Укажите центр взрыва.' : bonus === 'rocket' ? 'Укажите ряд для очистки.'
+          {bonus === 'bomb' ? 'Укажите центр взрыва.' : bonus === 'rocket'
+            ? (campaign?.rocketAxis === 'column' ? 'Укажите столбец для очистки.' : 'Укажите ряд для очистки.')
             : 'Перетащите фигуру или выберите её клавишами 1–3.'}
           {active && (selected !== null || bonus) && ' Стрелки и Enter — поставить, Esc или правая кнопка — отменить.'}
         </p>

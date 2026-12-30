@@ -20,14 +20,14 @@ export function SettingsModal({
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const closeModalOnEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', closeModalOnEscapeKey);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', closeModalOnEscapeKey);
     };
   }, [onClose]);
 

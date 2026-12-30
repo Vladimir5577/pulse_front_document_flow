@@ -56,7 +56,7 @@ import {
   recommendNodes,
   resolveStats,
 } from './formulas';
-import { readPulseCanvasPalette } from './renderer';
+import { DEFAULT_PULSE_CANVAS_PALETTE, readPulseCanvasPalette } from './renderer';
 import styles from './SingularityGame.module.css';
 import { sharedCelestialSpriteAtlas } from './spriteAtlas';
 import type {
@@ -95,7 +95,7 @@ interface PurchaseBurstEffect {
 
 type EdgeVisualStatus = 'studied' | 'available' | 'bridge' | 'locked';
 
-interface ConstellationEdgeRenderItem {
+interface ConstellationEdgePath {
   edgeKey: string;
   sourceId: string;
   targetId: string;
@@ -159,7 +159,7 @@ export function ConstellationMap({
   );
   const m9Laws = useMemo(() => getM9LawsStatus(resolvedStats, 9), [resolvedStats]);
 
-  const [palette, setPalette] = useState<PulseCanvasPalette>(() => readPulseCanvasPalette());
+  const [palette, setPalette] = useState<PulseCanvasPalette>(DEFAULT_PULSE_CANVAS_PALETTE);
   const [viewMode, setViewMode] = useState<'map' | 'list' | 'stats'>('map');
   const [selectedId, setSelectedId] = useState<string>(() => recommendedNodes[0]?.id ?? 'E0F1');
   const [hoveredTooltip, setHoveredTooltip] = useState<HoveredNodeTooltipState | null>(null);
@@ -176,7 +176,11 @@ export function ConstellationMap({
   const isDarkCosmicBackdrop = palette.isDark || save.settings.darkArenaBackdrop;
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const farStarsGroupRef = useRef<SVGGElement | null>(null);
+  const nearStarsGroupRef = useRef<SVGGElement | null>(null);
+  const worldGroupRef = useRef<SVGGElement | null>(null);
   const flightAnimationRef = useRef<number | null>(null);
+  const purchaseBurstTimersRef = useRef<Set<number>>(new Set());
   const burstCounterRef = useRef(0);
   const activePointersRef = useRef<Map<number, { clientX: number; clientY: number }>>(new Map());
   const pinchStateRef = useRef<{
@@ -192,6 +196,10 @@ export function ConstellationMap({
     originPanX: number;
     originPanY: number;
     hasMoved: boolean;
+    capturedPointerId: number | null;
+    pendingPanX: number;
+    pendingPanY: number;
+    hasPendingCommit: boolean;
   }>({
     isActive: false,
     startX: 0,
@@ -199,6 +207,10 @@ export function ConstellationMap({
     originPanX: 0,
     originPanY: 0,
     hasMoved: false,
+    capturedPointerId: null,
+    pendingPanX: 0,
+    pendingPanY: 0,
+    hasPendingCommit: false,
   });
 
   const [viewport, setViewport] = useState<ViewportTransform>(() => {
@@ -211,6 +223,53 @@ export function ConstellationMap({
       panY: 325,
     };
   });
+  const viewportTransformRef = useRef<ViewportTransform>(viewport);
+
+  useEffect(() => {
+    viewportTransformRef.current = viewport;
+  }, [viewport]);
+
+  const applyLiveViewportDomTransform = useCallback((nextTransform: ViewportTransform) => {
+    viewportTransformRef.current = nextTransform;
+    farStarsGroupRef.current?.setAttribute(
+      'transform',
+      `translate(${(nextTransform.panX * 0.16).toFixed(1)}, ${(nextTransform.panY * 0.16).toFixed(1)}) scale(${(0.75 + nextTransform.zoom * 0.14).toFixed(3)})`,
+    );
+    nearStarsGroupRef.current?.setAttribute(
+      'transform',
+      `translate(${(nextTransform.panX * 0.34).toFixed(1)}, ${(nextTransform.panY * 0.34).toFixed(1)}) scale(${(0.82 + nextTransform.zoom * 0.22).toFixed(3)})`,
+    );
+    worldGroupRef.current?.setAttribute(
+      'transform',
+      `translate(${nextTransform.panX}, ${nextTransform.panY}) scale(${nextTransform.zoom})`,
+    );
+  }, []);
+
+  const finishPointerDrag = useCallback((viewportElement: HTMLDivElement, pointerId: number) => {
+    if (dragStateRef.current.capturedPointerId === pointerId) {
+      if (
+        typeof viewportElement.hasPointerCapture === 'function' &&
+        viewportElement.hasPointerCapture(pointerId)
+      ) {
+        try {
+          viewportElement.releasePointerCapture(pointerId);
+        } catch {
+          dragStateRef.current.capturedPointerId = null;
+        }
+      }
+      dragStateRef.current.capturedPointerId = null;
+    }
+    if (dragStateRef.current.hasPendingCommit) {
+      const committedPanX = dragStateRef.current.pendingPanX;
+      const committedPanY = dragStateRef.current.pendingPanY;
+      dragStateRef.current.hasPendingCommit = false;
+      setViewport((previous) => ({
+        ...previous,
+        panX: committedPanX,
+        panY: committedPanY,
+      }));
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -249,7 +308,16 @@ export function ConstellationMap({
     }
   }, []);
 
-  useEffect(() => () => cancelCameraFlight(), [cancelCameraFlight]);
+  useEffect(() => {
+    const burstTimers = purchaseBurstTimersRef.current;
+    return () => {
+      cancelCameraFlight();
+      for (const timerId of burstTimers) {
+        window.clearTimeout(timerId);
+      }
+      burstTimers.clear();
+    };
+  }, [cancelCameraFlight]);
 
   const animateCameraToWorldTarget = useCallback(
     (targetWorldX: number, targetWorldY: number, targetZoom?: number) => {
@@ -258,46 +326,47 @@ export function ConstellationMap({
       const containerHeight = viewportRef.current?.clientHeight ?? viewportSize.height;
 
       if (save.settings.reducedEffects || typeof window === 'undefined') {
-        setViewport((previous) => {
-          const finalZoom = clamp(targetZoom ?? previous.zoom, MIN_MAP_ZOOM, MAX_MAP_ZOOM);
-          return {
-            zoom: finalZoom,
-            panX: containerWidth * 0.48 - targetWorldX * finalZoom,
-            panY: containerHeight * 0.56 - targetWorldY * finalZoom,
-          };
-        });
+        const previous = viewportTransformRef.current;
+        const finalZoom = clamp(targetZoom ?? previous.zoom, MIN_MAP_ZOOM, MAX_MAP_ZOOM);
+        const nextTransform: ViewportTransform = {
+          zoom: finalZoom,
+          panX: containerWidth * 0.48 - targetWorldX * finalZoom,
+          panY: containerHeight * 0.56 - targetWorldY * finalZoom,
+        };
+        viewportTransformRef.current = nextTransform;
+        setViewport(nextTransform);
         return;
       }
 
-      setViewport((startTransform) => {
-        const destinationZoom = clamp(
-          targetZoom ?? startTransform.zoom,
-          MIN_MAP_ZOOM,
-          MAX_MAP_ZOOM,
-        );
-        const destinationPanX = containerWidth * 0.48 - targetWorldX * destinationZoom;
-        const destinationPanY = containerHeight * 0.56 - targetWorldY * destinationZoom;
-        const animationStartTime = performance.now();
-        const durationMs = 280;
+      const startTransform = viewportTransformRef.current;
+      const destinationZoom = clamp(
+        targetZoom ?? startTransform.zoom,
+        MIN_MAP_ZOOM,
+        MAX_MAP_ZOOM,
+      );
+      const destinationPanX = containerWidth * 0.48 - targetWorldX * destinationZoom;
+      const destinationPanY = containerHeight * 0.56 - targetWorldY * destinationZoom;
+      const animationStartTime = performance.now();
+      const durationMs = 280;
 
-        const stepCameraAnimation = (timestamp: number) => {
-          const rawProgress = clamp((timestamp - animationStartTime) / durationMs, 0, 1);
-          const easedProgress = 1 - Math.pow(1 - rawProgress, 3);
-          setViewport({
-            zoom: startTransform.zoom + (destinationZoom - startTransform.zoom) * easedProgress,
-            panX: startTransform.panX + (destinationPanX - startTransform.panX) * easedProgress,
-            panY: startTransform.panY + (destinationPanY - startTransform.panY) * easedProgress,
-          });
-          if (rawProgress < 1) {
-            flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
-          } else {
-            flightAnimationRef.current = null;
-          }
+      const stepCameraAnimation = (timestamp: number) => {
+        const rawProgress = clamp((timestamp - animationStartTime) / durationMs, 0, 1);
+        const easedProgress = 1 - Math.pow(1 - rawProgress, 3);
+        const nextTransform: ViewportTransform = {
+          zoom: startTransform.zoom + (destinationZoom - startTransform.zoom) * easedProgress,
+          panX: startTransform.panX + (destinationPanX - startTransform.panX) * easedProgress,
+          panY: startTransform.panY + (destinationPanY - startTransform.panY) * easedProgress,
         };
+        viewportTransformRef.current = nextTransform;
+        setViewport(nextTransform);
+        if (rawProgress < 1) {
+          flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
+        } else {
+          flightAnimationRef.current = null;
+        }
+      };
 
-        flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
-        return startTransform;
-      });
+      flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
     },
     [cancelCameraFlight, save.settings.reducedEffects, viewportSize.height, viewportSize.width],
   );
@@ -420,11 +489,13 @@ export function ConstellationMap({
         },
       ]);
 
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
+        purchaseBurstTimersRef.current.delete(timerId);
         setPurchaseBursts((previous) =>
           previous.filter((candidate) => candidate.burstKey !== burstKey),
         );
       }, 680);
+      purchaseBurstTimersRef.current.add(timerId);
     },
     [isDarkCosmicBackdrop, nodeFamilyById, onPurchaseNode, save],
   );
@@ -435,8 +506,8 @@ export function ConstellationMap({
     [focusTargetId],
   );
 
-  const edgeRenderItems = useMemo<ConstellationEdgeRenderItem[]>(() => {
-    const items: ConstellationEdgeRenderItem[] = [];
+  const constellationEdgePaths = useMemo<ConstellationEdgePath[]>(() => {
+    const edgePaths: ConstellationEdgePath[] = [];
 
     const isRequirementOwned = (requirementId: string): boolean => {
       if (requirementId.startsWith('EC')) {
@@ -476,7 +547,7 @@ export function ConstellationMap({
           status = 'bridge';
         }
 
-        items.push({
+        edgePaths.push({
           edgeKey: `${prerequisiteId}->${node.id}`,
           sourceId: prerequisiteId,
           targetId: node.id,
@@ -493,7 +564,7 @@ export function ConstellationMap({
         });
       }
     }
-    return items;
+    return edgePaths;
   }, [buyEligibilityById, isDarkCosmicBackdrop, litIndex, nodeFamilyById, save.purchasedNodes]);
 
   const studiedCount = useMemo(
@@ -857,10 +928,14 @@ export function ConstellationMap({
                 className={styles.mapViewport}
                 data-cosmic-dark={isDarkCosmicBackdrop}
                 onPointerDown={(pointerEvent) => {
+                  if (pointerEvent.pointerType === 'touch') {
+                    setHoveredTooltip(null);
+                  }
                   if ((pointerEvent.target as HTMLElement).closest('[data-map-ui="true"]')) {
                     return;
                   }
                   cancelCameraFlight();
+                  const currentTransform = viewportTransformRef.current;
                   activePointersRef.current.set(pointerEvent.pointerId, {
                     clientX: pointerEvent.clientX,
                     clientY: pointerEvent.clientY,
@@ -879,12 +954,13 @@ export function ConstellationMap({
                     );
                     pinchStateRef.current = {
                       initialDistance: Math.max(24, distance),
-                      initialZoom: viewport.zoom,
-                      worldMidX: (midScreenX - viewport.panX) / viewport.zoom,
-                      worldMidY: (midScreenY - viewport.panY) / viewport.zoom,
+                      initialZoom: currentTransform.zoom,
+                      worldMidX: (midScreenX - currentTransform.panX) / currentTransform.zoom,
+                      worldMidY: (midScreenY - currentTransform.panY) / currentTransform.zoom,
                     };
                     dragStateRef.current.isActive = false;
                     dragStateRef.current.hasMoved = true;
+                    dragStateRef.current.hasPendingCommit = false;
                     return;
                   }
 
@@ -892,9 +968,13 @@ export function ConstellationMap({
                     isActive: true,
                     startX: pointerEvent.clientX,
                     startY: pointerEvent.clientY,
-                    originPanX: viewport.panX,
-                    originPanY: viewport.panY,
+                    originPanX: currentTransform.panX,
+                    originPanY: currentTransform.panY,
                     hasMoved: false,
+                    capturedPointerId: null,
+                    pendingPanX: currentTransform.panX,
+                    pendingPanY: currentTransform.panY,
+                    hasPendingCommit: false,
                   };
                 }}
                 onPointerMove={(pointerEvent) => {
@@ -934,17 +1014,35 @@ export function ConstellationMap({
                   if (!dragStateRef.current.isActive) return;
                   const deltaX = pointerEvent.clientX - dragStateRef.current.startX;
                   const deltaY = pointerEvent.clientY - dragStateRef.current.startY;
-                  if (Math.hypot(deltaX, deltaY) > 4) {
+                  if (!dragStateRef.current.hasMoved && Math.hypot(deltaX, deltaY) > 4) {
                     dragStateRef.current.hasMoved = true;
+                    if (
+                      typeof pointerEvent.currentTarget.setPointerCapture === 'function' &&
+                      dragStateRef.current.capturedPointerId === null
+                    ) {
+                      try {
+                        pointerEvent.currentTarget.setPointerCapture(pointerEvent.pointerId);
+                        dragStateRef.current.capturedPointerId = pointerEvent.pointerId;
+                      } catch {
+                        dragStateRef.current.capturedPointerId = null;
+                      }
+                    }
                     setHoveredTooltip(null);
                   }
-                  setViewport((previous) => ({
-                    ...previous,
-                    panX: dragStateRef.current.originPanX + deltaX,
-                    panY: dragStateRef.current.originPanY + deltaY,
-                  }));
+                  if (!dragStateRef.current.hasMoved) return;
+                  const nextPanX = dragStateRef.current.originPanX + deltaX;
+                  const nextPanY = dragStateRef.current.originPanY + deltaY;
+                  dragStateRef.current.pendingPanX = nextPanX;
+                  dragStateRef.current.pendingPanY = nextPanY;
+                  dragStateRef.current.hasPendingCommit = true;
+                  applyLiveViewportDomTransform({
+                    zoom: viewportTransformRef.current.zoom,
+                    panX: nextPanX,
+                    panY: nextPanY,
+                  });
                 }}
                 onPointerUp={(pointerEvent) => {
+                  finishPointerDrag(pointerEvent.currentTarget, pointerEvent.pointerId);
                   activePointersRef.current.delete(pointerEvent.pointerId);
                   if (activePointersRef.current.size < 2) {
                     pinchStateRef.current = null;
@@ -954,11 +1052,16 @@ export function ConstellationMap({
                   }
                 }}
                 onPointerCancel={(pointerEvent) => {
+                  finishPointerDrag(pointerEvent.currentTarget, pointerEvent.pointerId);
                   activePointersRef.current.delete(pointerEvent.pointerId);
                   pinchStateRef.current = null;
                   dragStateRef.current.isActive = false;
                 }}
                 onPointerLeave={(pointerEvent) => {
+                  if (dragStateRef.current.capturedPointerId === pointerEvent.pointerId) {
+                    return;
+                  }
+                  finishPointerDrag(pointerEvent.currentTarget, pointerEvent.pointerId);
                   activePointersRef.current.delete(pointerEvent.pointerId);
                   if (activePointersRef.current.size === 0) {
                     pinchStateRef.current = null;
@@ -1035,6 +1138,7 @@ export function ConstellationMap({
                   </defs>
 
                   <g
+                    ref={farStarsGroupRef}
                     transform={`translate(${(viewport.panX * 0.16).toFixed(1)}, ${(viewport.panY * 0.16).toFixed(1)}) scale(${(0.75 + viewport.zoom * 0.14).toFixed(3)})`}
                     pointerEvents="none"
                   >
@@ -1051,6 +1155,7 @@ export function ConstellationMap({
                   </g>
 
                   <g
+                    ref={nearStarsGroupRef}
                     transform={`translate(${(viewport.panX * 0.34).toFixed(1)}, ${(viewport.panY * 0.34).toFixed(1)}) scale(${(0.82 + viewport.zoom * 0.22).toFixed(3)})`}
                     pointerEvents="none"
                   >
@@ -1066,7 +1171,10 @@ export function ConstellationMap({
                     ))}
                   </g>
 
-                  <g transform={`translate(${viewport.panX}, ${viewport.panY}) scale(${viewport.zoom})`}>
+                  <g
+                    ref={worldGroupRef}
+                    transform={`translate(${viewport.panX}, ${viewport.panY}) scale(${viewport.zoom})`}
+                  >
                     {EPOCHS.map((epochMeta) => {
                       const epochIndex = epochMeta.index;
                       const coreLayout =
@@ -1182,7 +1290,7 @@ export function ConstellationMap({
                       );
                     })}
 
-                    {edgeRenderItems.map((edge) => {
+                    {constellationEdgePaths.map((edge) => {
                       if (!edge.isVisible) return null;
                       const isLineageEdge = lineageHighlight.edgeKeys.has(edge.edgeKey);
                       const targetFamily =
@@ -1265,14 +1373,14 @@ export function ConstellationMap({
                       const isActivated = isCoreLit(core.epoch, litIndex);
                       const isSelected = selectedId === core.id;
                       const isInLineage = lineageHighlight.ancestorIds.has(core.id);
-                      const masteryInfo = epochMasteryStats[core.epoch];
+                      const epochMastery = epochMasteryStats[core.epoch];
                       const sectorVisual =
                       EPOCH_SECTOR_VISUALS[core.epoch] ?? EPOCH_SECTOR_VISUALS[0];
                       const ringStroke = isDarkCosmicBackdrop
                         ? sectorVisual.darkRingStroke
                         : sectorVisual.lightRingStroke;
                       const previewDataUrl = epochCorePreviewUrls[core.epoch];
-                      const masteryArcLength = Math.max(2, masteryInfo.masteryRatio * 359.5);
+                      const masteryArcLength = Math.max(2, epochMastery.masteryRatio * 359.5);
 
                       return (
                         <g
@@ -1286,7 +1394,9 @@ export function ConstellationMap({
                             }
                           }}
                           onPointerEnter={(pointerEvent) => {
-                            if (dragStateRef.current.isActive) return;
+                            if (pointerEvent.pointerType === 'touch' || dragStateRef.current.isActive) {
+                              return;
+                            }
                             const bounds = viewportRef.current?.getBoundingClientRect();
                             if (!bounds) return;
                             setHoveredTooltip({
@@ -1296,7 +1406,9 @@ export function ConstellationMap({
                             });
                           }}
                           onPointerMove={(pointerEvent) => {
-                            if (dragStateRef.current.isActive) return;
+                            if (pointerEvent.pointerType === 'touch' || dragStateRef.current.isActive) {
+                              return;
+                            }
                             const bounds = viewportRef.current?.getBoundingClientRect();
                             if (!bounds) return;
                             setHoveredTooltip({
@@ -1344,7 +1456,7 @@ export function ConstellationMap({
                             strokeWidth={2.6}
                           />
 
-                          {masteryInfo.masteryRatio > 0.005 && (
+                          {epochMastery.masteryRatio > 0.005 && (
                             <path
                               d={describeCircularArcPath(
                                 EPOCH_CORE_RADIUS_PX + 4,
@@ -1510,7 +1622,9 @@ export function ConstellationMap({
                             }
                           }}
                           onPointerEnter={(pointerEvent) => {
-                            if (dragStateRef.current.isActive) return;
+                            if (pointerEvent.pointerType === 'touch' || dragStateRef.current.isActive) {
+                              return;
+                            }
                             const bounds = viewportRef.current?.getBoundingClientRect();
                             if (!bounds) return;
                             setHoveredTooltip({
@@ -1520,7 +1634,9 @@ export function ConstellationMap({
                             });
                           }}
                           onPointerMove={(pointerEvent) => {
-                            if (dragStateRef.current.isActive) return;
+                            if (pointerEvent.pointerType === 'touch' || dragStateRef.current.isActive) {
+                              return;
+                            }
                             const bounds = viewportRef.current?.getBoundingClientRect();
                             if (!bounds) return;
                             setHoveredTooltip({

@@ -621,6 +621,7 @@ const STAT_EFFECT_LABELS: Record<
   { label: string; unit: 'percent' | 'flat' | 'seconds' }
 > = {
   impact_power_add: { label: 'Сила удара', unit: 'flat' },
+  impact_power_mult_add: { label: 'Сила удара', unit: 'percent' },
   secondary_damage_add: { label: 'Непрямой урон механик', unit: 'percent' },
   max_speed_add: { label: 'Максимальная скорость', unit: 'percent' },
   accel_add: { label: 'Ускорение', unit: 'percent' },

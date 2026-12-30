@@ -18,6 +18,7 @@ import {
   computeEarnedStardust,
   computeEpochResonanceMultiplier,
   computeGrowthMomentumMultiplier,
+  computeLeaderboardScore,
   computePostImpactSpeed,
   computePulsarParams,
   computeRecoilRatio,
@@ -224,6 +225,7 @@ export class RunSimulation {
     sectorDeg?: number;
   }> = [];
   private cascadeIonizeCooldown = 0;
+  private eruptionIonizeCooldown = 0;
   private diamondState: { remaining: number; debt: number };
   private goldFraction: number;
   private diamondFraction: number;
@@ -334,6 +336,7 @@ export class RunSimulation {
 
   private isOrbitalSystemMember(body: BodyEntity, hadSatellites = false): boolean {
     return (
+      body.isOrbitalCenter ||
       body.satelliteOf !== null ||
       body.affix === 'captured' ||
       body.isGoldenSystem ||
@@ -521,6 +524,7 @@ export class RunSimulation {
     isStreamMember?: boolean;
     isFutureProjection?: boolean;
     isAnchorPart?: boolean;
+    isOrbitalCenter?: boolean;
     isGoldenSystem?: boolean;
     isEventDebris?: boolean;
     satelliteOf?: number | null;
@@ -581,6 +585,7 @@ export class RunSimulation {
       isStreamMember: Boolean(params.isStreamMember),
       isFutureProjection: Boolean(params.isFutureProjection),
       isAnchorPart: Boolean(params.isAnchorPart),
+      isOrbitalCenter: Boolean(params.isOrbitalCenter),
       isGoldenSystem: Boolean(params.isGoldenSystem),
       isEventDebris: Boolean(params.isEventDebris),
       satelliteOf: params.satelliteOf ?? null,
@@ -595,9 +600,6 @@ export class RunSimulation {
       scorchedUntil: 0,
       scorchedTickTimer: 0,
       scorchedTickDmg: 0,
-      fusingUntil: 0,
-      fusingTickTimer: 0,
-      fusingDmgPerSec: 0,
       pullSeconds: 0,
       pulledNow: false,
       shapePoints:
@@ -666,6 +668,7 @@ export class RunSimulation {
       x: centerPos.x,
       y: centerPos.y,
       affix: hostAffix,
+      isOrbitalCenter: true,
       isGoldenSystem: goldenSystem,
     });
     this.bodies.push(host);
@@ -917,6 +920,7 @@ export class RunSimulation {
     this.elapsedRunning += safeDt;
     this.timeLeft = Math.max(0, this.timeLeft - safeDt);
     this.cascadeIonizeCooldown = Math.max(0, this.cascadeIonizeCooldown - safeDt);
+    this.eruptionIonizeCooldown = Math.max(0, this.eruptionIonizeCooldown - safeDt);
 
     if (this.chainWindowLeft > 0) {
       this.chainWindowLeft -= safeDt;
@@ -975,7 +979,7 @@ export class RunSimulation {
     this.gravitySystemBuffLeft = Math.max(0, this.gravitySystemBuffLeft - dt);
   }
 
-  private getEffectiveMaxSpeed(): number {
+  getEffectiveMaxSpeed(): number {
     const potency = 1 + getFamParam(this.stats, 'capture', 'capture_buff_potency_add', 0);
     const captureSpeedBonus =
       this.captureStacks * TUNING.captureBuff.speedPerStack * potency * 4;
@@ -1293,15 +1297,6 @@ export class RunSimulation {
           if (b.hp <= 0) continue;
         }
       }
-
-      if (b.fusingUntil > this.elapsedRunning) {
-        b.fusingTickTimer -= dt;
-        if (b.fusingTickTimer <= 0) {
-          b.fusingTickTimer += 0.35;
-          this.applySecondaryDamage(b, b.fusingDmgPerSec * 0.35, 'eruption', false);
-          if (b.hp <= 0) continue;
-        }
-      }
     }
   }
 
@@ -1444,15 +1439,6 @@ export class RunSimulation {
   }
 
   private handleDirectImpactProcs(b: BodyEntity, nx: number, ny: number): void {
-    const ionizedHitRatio = getFamParam(this.stats, 'em_anomaly', 'ionized_hit_arc_ratio', 0);
-    if (
-      b.ionizedUntil > this.elapsedRunning &&
-      ionizedHitRatio > 0 &&
-      this.isEventActive('em_anomaly')
-    ) {
-      this.triggerEmArcs(b.x, b.y, b.id, ionizedHitRatio);
-    }
-
     if (this.isEventActive('eruption')) {
       const chance = ERUPTION_CONSTANTS.baseChance + (b.isGoldenSystem ? 0.35 : 0);
       if (Math.random() < chance) {
@@ -1660,29 +1646,51 @@ export class RunSimulation {
       if (host) {
         host.hp = Math.max(1, host.hp - host.maxHp * 0.25);
       }
-      if (getFamParam(this.stats, 'capture', 'k_harvest_comet', 0) > 0 && this.milestoneIndex < 9) {
-        const dur = 5 + getFamParam(this.stats, 'misc', 'comet_buff_duration_add', 0);
-        this.whiteCometLeft = Math.max(this.whiteCometLeft, dur);
-      }
     }
 
+    const isOrbitalCenterBody = b.isOrbitalCenter || b.affix === 'captured' || b.isGoldenSystem;
     if (
-      (b.affix === 'captured' || b.isGoldenSystem) &&
+      isOrbitalCenterBody &&
       !isM9FamilyDisabled(this.stats, this.milestoneIndex, 'capture')
     ) {
-      const stackCap =
-        TUNING.captureBuff.stackCap +
-        Math.round(getFamParam(this.stats, 'capture', 'capture_buff_cap_add', 0));
-      const buffDur =
-        TUNING.captureBuff.duration +
-        getFamParam(this.stats, 'capture', 'capture_buff_duration_add', 0);
-      this.captureStacks = Math.min(stackCap, this.captureStacks + 1);
-      this.captureTimeLeft = buffDur;
-      if (getFamParam(this.stats, 'capture', 'eruption_center_stack_add', 0) > 0 && this.isEventActive('eruption')) {
-        this.fireEruptionWithEcho(b.x, b.y, randomRange(0, Math.PI * 2));
+      const gravityCenterStackAdd =
+        source === 'gravity'
+          ? Math.round(getFamParam(this.stats, 'capture', 'gravity_center_stack_add', 0))
+          : 0;
+      const eruptionCenterStackAdd =
+        source === 'eruption'
+          ? Math.round(getFamParam(this.stats, 'capture', 'eruption_center_stack_add', 0))
+          : 0;
+      if (
+        this.milestoneIndex >= 5 ||
+        b.affix === 'captured' ||
+        b.isGoldenSystem ||
+        gravityCenterStackAdd > 0 ||
+        eruptionCenterStackAdd > 0
+      ) {
+        const stackCap =
+          TUNING.captureBuff.stackCap +
+          Math.round(getFamParam(this.stats, 'capture', 'capture_buff_cap_add', 0));
+        const buffDur =
+          TUNING.captureBuff.duration +
+          getFamParam(this.stats, 'capture', 'capture_buff_duration_add', 0);
+        this.captureStacks = Math.min(
+          stackCap,
+          this.captureStacks +
+            1 +
+            Math.max(0, gravityCenterStackAdd) +
+            Math.max(0, eruptionCenterStackAdd),
+        );
+        this.captureTimeLeft = buffDur;
       }
-      if (getFamParam(this.stats, 'capture', 'gravity_center_stack_add', 0) > 0 && this.isEventActive('gravity_anomaly')) {
-        this.triggerGravityWave(b.x, b.y, GRAVITY_WAVE_CONSTANTS.baseRadius, GRAVITY_WAVE_CONSTANTS.baseDamage);
+
+      const harvestCometChance = getFamParam(this.stats, 'capture', 'k_harvest_comet', 0);
+      if (harvestCometChance > 0 && Math.random() < harvestCometChance) {
+        const allowBlueComet =
+          (this.stats.coreGrants.magnetic_comets ?? 0) > 0 ||
+          this.milestoneIndex >= 3;
+        const cometKind = allowBlueComet && Math.random() < 0.48 ? 'blue' : 'white';
+        this.spawnComet(cometKind);
       }
     }
 
@@ -1739,9 +1747,9 @@ export class RunSimulation {
 
     const indChance = getFamParam(this.stats, 'gold_diamond', 'induction_charge_chance', 0);
     if ((b.affix === 'rare_gold' || b.affix === 'rare_diamond') && indChance > 0) {
-      const indRad =
-        getFamParam(this.stats, 'gold_diamond', 'induction_wave_radius', 250) +
-        getFamParam(this.stats, 'gold_diamond', 'induction_wave_radius_add', 0);
+      const baseInductionRadius = getFamParam(this.stats, 'gold_diamond', 'induction_wave_radius', 250);
+      const inductionRadiusAdd = getFamParam(this.stats, 'gold_diamond', 'induction_wave_radius_add', 0);
+      const indRad = baseInductionRadius * (1 + inductionRadiusAdd);
       const chargeCap = Math.max(
         1,
         Math.round(getFamParam(this.stats, 'gold_diamond', 'induction_charge_cap', 1)),
@@ -1878,10 +1886,9 @@ export class RunSimulation {
       this.growthGainBuffLeft > 0
         ? 1 + getFamParam(this.stats, 'misc', 'growth_gain_add', 0)
         : 1;
-    const centerDustBonus =
-      b.satelliteOf === null && this.bodies.some((x) => x.satelliteOf === b.id)
-        ? 1 + getFamParam(this.stats, 'capture', 'center_stardust_add', 0)
-        : 1;
+    const centerDustBonus = b.isOrbitalCenter
+      ? 1 + getFamParam(this.stats, 'capture', 'center_stardust_add', 0)
+      : 1;
     const goldMassMult =
       b.affix === 'rare_gold' ? 1 + getFamParam(this.stats, 'gold_diamond', 'gold_mass_add', 0) : 1;
 
@@ -1914,7 +1921,7 @@ export class RunSimulation {
       colorKind = 'gold';
       const goldValueAdd = getFamParam(this.stats, 'gold_diamond', 'gold_value_add', 0);
       const goldGravAdd =
-        b.pulledNow || b.gravityCharged
+        source === 'gravity'
           ? getFamParam(this.stats, 'gold_diamond', 'gold_in_gravity_reward_add', 0)
           : 0;
       goldBudget = count * (this.stats.goldRewardMult + goldValueAdd + goldGravAdd);
@@ -1922,7 +1929,7 @@ export class RunSimulation {
     } else if (b.affix === 'rare_diamond') {
       colorKind = 'diamond';
       const diamGravAdd =
-        b.pulledNow || b.gravityCharged
+        source === 'gravity'
           ? getFamParam(this.stats, 'gold_diamond', 'diamond_in_gravity_reward_add', 0)
           : 0;
       diamondBudget = this.stats.diamondRewardMult / 4 + diamGravAdd;
@@ -1930,6 +1937,7 @@ export class RunSimulation {
         b.stardustValue *
         this.stageStardustScale *
         this.stats.diamondRewardMult *
+        (1 + diamGravAdd) *
         0.45 *
         growthGainMult;
     } else {
@@ -2175,7 +2183,7 @@ export class RunSimulation {
           if (s.bouncesLeft > 0) {
             s.bouncesLeft -= 1;
             s.bouncesDone += 1;
-            s.damage *= Math.max(0.15, 1 - decaySet);
+            s.damage *= Math.max(0.15, decaySet);
             const nextTarget = this.bodies.find(
               (cand) =>
                 cand.collisionScale > 0 &&
@@ -2209,13 +2217,15 @@ export class RunSimulation {
     originY: number,
     excludeId: number,
     damageRatio: number,
+    maxInitialTargets?: number,
   ): void {
     if (this.arcs.length >= TUNING.spawn.effectHardCap) return;
     this.callbacks.onSound?.('arc', 1.15);
 
     const targetsCount =
-      ARC_CONSTANTS.baseTargets +
-      Math.round(getFamParam(this.stats, 'em_anomaly', 'arc_targets_add', 0));
+      maxInitialTargets ??
+      (ARC_CONSTANTS.baseTargets +
+        Math.round(getFamParam(this.stats, 'em_anomaly', 'arc_targets_add', 0)));
     const baseHopsCount =
       ARC_CONSTANTS.baseHops + Math.round(getFamParam(this.stats, 'em_anomaly', 'hop_add', 0));
     const goldExtraHops = Math.round(
@@ -2228,7 +2238,7 @@ export class RunSimulation {
       baseArcDmg *
       (1 + getFamParam(this.stats, 'em_anomaly', 'arc_damage_add', 0)) *
       damageRatio;
-    const ionizeSec = 3 + getFamParam(this.stats, 'em_anomaly', 'ionize_sec', 0);
+    const ionizeSec = getFamParam(this.stats, 'em_anomaly', 'ionize_sec', 0);
     const lastHopBonus = 1 + getFamParam(this.stats, 'em_anomaly', 'last_hop_damage_add', 0);
 
     const visited = new Set<number>([excludeId]);
@@ -2265,11 +2275,13 @@ export class RunSimulation {
           life: 0.24,
           maxLife: 0.24,
         });
-        cur.ionizedUntil = Math.max(cur.ionizedUntil, this.elapsedRunning + ionizeSec);
-        cur.ionizedExtraTaken = Math.max(
-          cur.ionizedExtraTaken,
-          getFamParam(this.stats, 'em_anomaly', 'ionize_taken_add', 0.15),
-        );
+        if (ionizeSec > 0) {
+          cur.ionizedUntil = Math.max(cur.ionizedUntil, this.elapsedRunning + ionizeSec);
+          cur.ionizedExtraTaken = Math.max(
+            cur.ionizedExtraTaken,
+            getFamParam(this.stats, 'em_anomaly', 'ionize_taken_add', 0.15),
+          );
+        }
         const appliedDmg = h === remainingHops - 1 ? hopDmg * lastHopBonus : hopDmg;
         this.applySecondaryDamage(cur, appliedDmg, 'em');
 
@@ -2311,7 +2323,8 @@ export class RunSimulation {
       (b) => b.collisionScale > 0 && Math.hypot(b.x - x, b.y - y) <= radius,
     );
     const perBodyBonus =
-      inRange.length * getFamParam(this.stats, 'gravity_anomaly', 'per_body_damage_add', 0);
+      Math.min(10, inRange.length) *
+      getFamParam(this.stats, 'gravity_anomaly', 'per_body_damage_add', 0);
     const crowd6Bonus =
       inRange.length >= 6 ? getFamParam(this.stats, 'gravity_anomaly', 'crowd6_damage_add', 0) : 0;
     const systemBuffMult =
@@ -2385,7 +2398,8 @@ export class RunSimulation {
       Math.random() < getFamParam(this.stats, 'eruption', 'ring_chance', 0);
     const reach =
       ERUPTION_CONSTANTS.reach * (1 + getFamParam(this.stats, 'eruption', 'reach_add', 0));
-    const goldMult = this.goldEruptionBuffLeft > 0 ? 1.5 : 1;
+    const hitGoldDamageAdd = getFamParam(this.stats, 'eruption', 'hit_gold_damage_add', 0);
+    const goldMult = this.goldEruptionBuffLeft > 0 ? 1 + hitGoldDamageAdd : 1;
     const diamondMult = this.diamondEruptionBuffLeft > 0 ? 2.0 : 1;
     const baseEruptionDmg = Math.max(ERUPTION_CONSTANTS.baseDamage, this.stats.impactPower * 0.5);
     const dmg =
@@ -2473,8 +2487,7 @@ export class RunSimulation {
     const halfSector = sectorRad * 0.5;
     const radEnabled = getFamParam(this.stats, 'eruption', 'radiation_enabled', 0) > 0;
     const scorchChance = getFamParam(this.stats, 'eruption', 'scorch_chance', 0);
-    const fusionChance =
-      (this.saveSnapshot.purchasedNodes['X21'] ?? 0) > 0 ? 0.3 : 0;
+    const ionizedHitArcRatio = getFamParam(this.stats, 'em_anomaly', 'ionized_hit_arc_ratio', 0);
 
     for (const b of [...this.bodies]) {
       if (b.hp <= 0 || b.collisionScale <= 0) continue;
@@ -2500,19 +2513,25 @@ export class RunSimulation {
         this.diamondEruptionBuffLeft = ERUPTION_CONSTANTS.diamondDamageBuffSec;
       }
 
+      const wasIonized = b.ionizedUntil > this.elapsedRunning;
+
       if (scorchChance > 0 && Math.random() < scorchChance) {
         b.scorchedUntil =
           this.elapsedRunning + getFamParam(this.stats, 'eruption', 'scorch_duration', 2.4);
         b.scorchedTickDmg = damage * getFamParam(this.stats, 'eruption', 'scorch_tick_ratio', 0.3);
       }
 
-      if (fusionChance > 0 && Math.random() < fusionChance) {
-        b.fusingUntil = this.elapsedRunning + 3.0;
-        b.fusingDmgPerSec = damage * 0.2;
-      }
-
       const prevHp = b.hp;
       this.applySecondaryDamage(b, damage, 'eruption');
+      if (
+        wasIonized &&
+        ionizedHitArcRatio > 0 &&
+        this.eruptionIonizeCooldown <= 0 &&
+        this.isEventActive('em_anomaly')
+      ) {
+        this.eruptionIonizeCooldown = 0.5;
+        this.triggerEmArcs(b.x, b.y, b.id, ionizedHitArcRatio, 1);
+      }
       if (prevHp > 0 && b.hp <= 0 && radEnabled && this.radZones.length < ERUPTION_CONSTANTS.radZoneCap) {
         const radRadius =
           ERUPTION_CONSTANTS.radZoneRadius *
@@ -2521,8 +2540,8 @@ export class RunSimulation {
           ERUPTION_CONSTANTS.radiationBaseDamage *
           (1 + getFamParam(this.stats, 'eruption', 'radiation_damage_add', 0));
         const radDur =
-          ERUPTION_CONSTANTS.radZoneSec +
-          getFamParam(this.stats, 'eruption', 'radiation_duration_add', 0);
+          ERUPTION_CONSTANTS.radZoneSec *
+          (1 + getFamParam(this.stats, 'eruption', 'radiation_duration_add', 0));
         this.radZones.push({
           id: this.allocId(),
           x: b.x,
@@ -3029,7 +3048,7 @@ export class RunSimulation {
     const diamondCredited = creditCurrency(this.runDiamondRaw, this.diamondFraction, diamMult);
 
     const milestone = MILESTONES[this.milestoneIndex];
-    const totalScore = Math.max(0, Math.min(2_147_483_647, Math.floor(this.peakMass)));
+    const totalScore = computeLeaderboardScore(this.peakMass);
 
     const summary: RunSummarySnapshot = {
       milestoneId: milestone.id,

@@ -92,8 +92,9 @@
   isolation: isolate;
   display: grid;
   grid-template-rows: minmax(0, 1fr) var(--midline) minmax(0, 1fr);
-  width: 100%;
-  aspect-ratio: 1.7;
+  width: min(100%, calc((100dvh - 15.5rem) * 1.78));
+  margin-inline: auto;
+  aspect-ratio: 1.78;
   overflow: hidden;
   border-radius: .3rem;
   background-color: #153c32;
@@ -399,6 +400,15 @@ button.point[data-origin='true']:active { cursor: grabbing; }
     white-space: normal;
   }
   .lobbyModes svg { flex-shrink: 0; }
+}
+
+@media (any-pointer: coarse), (max-width: 640px) {
+  .bearOff,
+  .resign,
+  .turnPanel button,
+  .actions button {
+    min-height: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

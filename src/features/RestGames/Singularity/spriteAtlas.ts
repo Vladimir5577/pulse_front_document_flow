@@ -11,9 +11,16 @@ interface RgbColor {
 
 const TARGET_SPRITE_SIZE = 128;
 const TARGET_SPRITE_RADIUS = 46;
+const HIDPI_SPRITE_SIZE = 256;
+const HIDPI_TARGET_SPRITE_RADIUS = 92;
 const PLAYER_SPRITE_SIZE = 160;
 const PLAYER_SPRITE_RADIUS = 56;
+const HIDPI_PLAYER_SPRITE_RADIUS = 89.6;
 const NEBULA_TILE_SIZE = 512;
+
+function shouldUseHiDpiSprites(): boolean {
+  return typeof window !== 'undefined' && (window.devicePixelRatio || 1) > 1.25;
+}
 
 const MAX_SPRITE_CACHE_ENTRIES = 160;
 
@@ -235,9 +242,20 @@ function renderProceduralCelestialSprite(
   isPlayer: boolean,
   growthStage: number,
   isDarkArena: boolean,
+  useHiDpi = false,
 ): HTMLCanvasElement | null {
-  const size = isPlayer ? PLAYER_SPRITE_SIZE : TARGET_SPRITE_SIZE;
-  const baseRadiusPx = isPlayer ? PLAYER_SPRITE_RADIUS : TARGET_SPRITE_RADIUS;
+  const size = useHiDpi
+    ? HIDPI_SPRITE_SIZE
+    : isPlayer
+      ? PLAYER_SPRITE_SIZE
+      : TARGET_SPRITE_SIZE;
+  const baseRadiusPx = useHiDpi
+    ? isPlayer
+      ? HIDPI_PLAYER_SPRITE_RADIUS
+      : HIDPI_TARGET_SPRITE_RADIUS
+    : isPlayer
+      ? PLAYER_SPRITE_RADIUS
+      : TARGET_SPRITE_RADIUS;
   const canvas = createOffscreenCanvas(size, size);
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
@@ -424,44 +442,44 @@ function renderProceduralCelestialSprite(
       } else if (epoch === 2) {
         const rockFbm = fbm2d(sx * 4.0 + seed, sy * 4.0, seed + 3.1, 3);
         const crackNoise = ridgeNoise2d(sx * 5.2, sy * 5.2, seed + 17.5, 2);
-        const craterInfo = evaluateCraterField(sx, sy, craters);
-        normalX += craterInfo.slopeX + (rockFbm - 0.5) * 0.36;
-        normalY += craterInfo.slopeY + (crackNoise - 0.5) * 0.3;
+        const craterSample = evaluateCraterField(sx, sy, craters);
+        normalX += craterSample.slopeX + (rockFbm - 0.5) * 0.36;
+        normalY += craterSample.slopeY + (crackNoise - 0.5) * 0.3;
         const nLen = Math.hypot(normalX, normalY, normalZ) || 1;
         const ndl = clamp((normalX * LIGHT_DIR_X + normalY * LIGHT_DIR_Y + normalZ * LIGHT_DIR_Z) / nLen, 0, 1);
         const shadowTone: RgbColor = isStream ? { r: 30, g: 92, b: 88 } : { r: 78, g: 71, b: 62 };
         const litTone: RgbColor = isStream ? { r: 96, g: 216, b: 184 } : { r: 184, g: 171, b: 152 };
         const rimTone: RgbColor = { r: 216, g: 204, b: 186 };
         finalColor = mixRgb(shadowTone, litTone, clamp(0.16 + ndl * 0.88, 0, 1));
-        finalColor = scaleRgb(finalColor, 1 - craterInfo.depression * 0.36);
-        finalColor = mixRgb(finalColor, rimTone, clamp(craterInfo.rim * ndl * 0.65, 0, 0.6));
+        finalColor = scaleRgb(finalColor, 1 - craterSample.depression * 0.36);
+        finalColor = mixRgb(finalColor, rimTone, clamp(craterSample.rim * ndl * 0.65, 0, 0.6));
         if (crackNoise > 0.83) {
           finalColor = scaleRgb(finalColor, 0.66);
         }
       } else if (epoch === 3) {
         const maria = fbm2d(lon * 2.1 + seed, lat * 2.1, seed + 6.4, 3);
         const micro = fbm2d(lon * 6.5, lat * 6.5, seed + 14.1, 2);
-        const craterInfo = evaluateCraterField(sx, sy, craters);
-        normalX += craterInfo.slopeX + (micro - 0.5) * 0.16;
-        normalY += craterInfo.slopeY + (maria - 0.5) * 0.14;
+        const craterSample = evaluateCraterField(sx, sy, craters);
+        normalX += craterSample.slopeX + (micro - 0.5) * 0.16;
+        normalY += craterSample.slopeY + (maria - 0.5) * 0.14;
         const nLen = Math.hypot(normalX, normalY, normalZ) || 1;
         const ndl = clamp((normalX * LIGHT_DIR_X + normalY * LIGHT_DIR_Y + normalZ * LIGHT_DIR_Z) / nLen, 0, 1);
         const terminator = smoothstep(0.02, 0.72, ndl);
         const mariaColor: RgbColor = { r: 108, g: 108, b: 114 };
         const regolithColor: RgbColor = { r: 196, g: 194, b: 190 };
         const albedo = mixRgb(mariaColor, regolithColor, smoothstep(0.36, 0.66, maria));
-        const litScale = mixNumber(0.18, 1.12, terminator) * (1 - craterInfo.depression * 0.28);
+        const litScale = mixNumber(0.18, 1.12, terminator) * (1 - craterSample.depression * 0.28);
         finalColor = scaleRgb(albedo, litScale);
-        finalColor = addRgb(finalColor, { r: 235, g: 238, b: 245 }, craterInfo.rim * ndl * 0.28 + fresnel * 0.18);
+        finalColor = addRgb(finalColor, { r: 235, g: 238, b: 245 }, craterSample.rim * ndl * 0.28 + fresnel * 0.18);
       } else if (epoch === 4) {
         const terrain = fbm2d(lon * 2.4 + seed, lat * 2.4, seed + 2.7, 3);
         const frostField =
           fbm2d(lon * 2.0 + seed * 0.5, lat * 2.0, seed + 18.2, 3) * 0.68 +
           Math.abs(sy) * 0.55;
         const isFrost = smoothstep(1.02 - e4FrostLevel, 1.12 - e4FrostLevel, frostField);
-        const craterInfo = evaluateCraterField(sx, sy, craters);
-        normalX += craterInfo.slopeX * (1 - isFrost * 0.7) + (terrain - 0.5) * 0.14;
-        normalY += craterInfo.slopeY * (1 - isFrost * 0.7);
+        const craterSample = evaluateCraterField(sx, sy, craters);
+        normalX += craterSample.slopeX * (1 - isFrost * 0.7) + (terrain - 0.5) * 0.14;
+        normalY += craterSample.slopeY * (1 - isFrost * 0.7);
         const nLen = Math.hypot(normalX, normalY, normalZ) || 1;
         const ndl = clamp((normalX * LIGHT_DIR_X + normalY * LIGHT_DIR_Y + normalZ * LIGHT_DIR_Z) / nLen, 0, 1);
         const terminator = smoothstep(0.02, 0.7, ndl);
@@ -469,7 +487,7 @@ function renderProceduralCelestialSprite(
         const iceColor = mixRgb({ r: 178, g: 214, b: 232 }, { r: 236, g: 248, b: 255 }, terrain * 0.5 + 0.5);
         const albedo = mixRgb(rockColor, iceColor, isFrost);
         const spec = Math.pow(clamp(ndl, 0, 1), 10) * isFrost * 0.45;
-        finalColor = scaleRgb(albedo, mixNumber(0.2, 1.08, terminator) * (1 - craterInfo.depression * 0.22 * (1 - isFrost)));
+        finalColor = scaleRgb(albedo, mixNumber(0.2, 1.08, terminator) * (1 - craterSample.depression * 0.22 * (1 - isFrost)));
         finalColor = addRgb(finalColor, { r: 224, g: 244, b: 255 }, spec + fresnel * 0.26);
       } else if (epoch === 5) {
         const elevation = fbm2d(lon * 2.1 + seed, lat * 2.1, seed + 9.2, 4);
@@ -679,7 +697,8 @@ export class CelestialSpriteAtlas {
   ): { canvas: HTMLCanvasElement; drawScale: number } | null {
     const clampedEpoch = clamp(Math.floor(epoch), 0, 9);
     const variant = Math.abs(Math.floor(seed * 7)) % 4;
-    const key = `t:${clampedEpoch}:${variant}:${affix}:${isDarkArena ? 1 : 0}`;
+    const useHiDpi = shouldUseHiDpiSprites();
+    const key = `t:${clampedEpoch}:${variant}:${affix}:${isDarkArena ? 1 : 0}:${useHiDpi ? 2 : 1}`;
     let cached = this.spriteCache.get(key);
     if (!cached) {
       this.enforceCacheLimit();
@@ -690,14 +709,17 @@ export class CelestialSpriteAtlas {
         false,
         0,
         isDarkArena,
+        useHiDpi,
       );
       if (!created) return null;
       this.spriteCache.set(key, created);
       cached = created;
     }
+    const spriteSize = useHiDpi ? HIDPI_SPRITE_SIZE : TARGET_SPRITE_SIZE;
+    const spriteRadius = useHiDpi ? HIDPI_TARGET_SPRITE_RADIUS : TARGET_SPRITE_RADIUS;
     return {
       canvas: cached,
-      drawScale: TARGET_SPRITE_SIZE / (TARGET_SPRITE_RADIUS * 2),
+      drawScale: spriteSize / (spriteRadius * 2),
     };
   }
 
@@ -708,7 +730,8 @@ export class CelestialSpriteAtlas {
   ): { canvas: HTMLCanvasElement; drawScale: number } | null {
     const clampedEpoch = clamp(Math.floor(epoch), 0, 9);
     const clampedStage = clamp(Math.floor(growthIndex), 0, 5);
-    const key = `p:${clampedEpoch}:${clampedStage}:${isDarkArena ? 1 : 0}`;
+    const useHiDpi = shouldUseHiDpiSprites();
+    const key = `p:${clampedEpoch}:${clampedStage}:${isDarkArena ? 1 : 0}:${useHiDpi ? 2 : 1}`;
     let cached = this.spriteCache.get(key);
     if (!cached) {
       this.enforceCacheLimit();
@@ -719,14 +742,17 @@ export class CelestialSpriteAtlas {
         true,
         clampedStage,
         isDarkArena,
+        useHiDpi,
       );
       if (!created) return null;
       this.spriteCache.set(key, created);
       cached = created;
     }
+    const spriteSize = useHiDpi ? HIDPI_SPRITE_SIZE : PLAYER_SPRITE_SIZE;
+    const spriteRadius = useHiDpi ? HIDPI_PLAYER_SPRITE_RADIUS : PLAYER_SPRITE_RADIUS;
     return {
       canvas: cached,
-      drawScale: PLAYER_SPRITE_SIZE / (PLAYER_SPRITE_RADIUS * 2),
+      drawScale: spriteSize / (spriteRadius * 2),
     };
   }
 

@@ -34,6 +34,7 @@ import {
   resolveStats,
 } from './formulas';
 import {
+  DEFAULT_PULSE_CANVAS_PALETTE,
   computeCanvasScale,
   readPulseCanvasPalette,
   renderIdlePreview,
@@ -53,6 +54,7 @@ import {
 import type {
   HudSnapshot,
   PulseCanvasPalette,
+  RunPhase,
   RunSummarySnapshot,
   SingularitySaveData,
   SingularitySettings,
@@ -129,6 +131,7 @@ export function SingularityGame() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
+  const [isDocumentHidden, setIsDocumentHidden] = useState(false);
   const [lastSummary, setLastSummary] = useState<RunSummarySnapshot | null>(null);
   const [leaderboardSaveState, setLeaderboardSaveState] = useState<
     'idle' | 'pending' | 'saved' | 'record' | 'error'
@@ -136,13 +139,14 @@ export function SingularityGame() {
   const [hud, setHud] = useState<HudSnapshot>(() => createIdleHudSnapshot(createDefaultSave()));
 
   const stageContainerRef = useRef<HTMLElement | null>(null);
+  const activeFullscreenElementRef = useRef<HTMLElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 960, height: 540 });
   const simRef = useRef<RunSimulation | null>(null);
   const saveRef = useRef<SingularitySaveData>(save);
   const accountKeyRef = useRef<string | null>(accountKey);
-  const paletteRef = useRef<PulseCanvasPalette>(readPulseCanvasPalette());
+  const paletteRef = useRef<PulseCanvasPalette>(DEFAULT_PULSE_CANVAS_PALETTE);
   const audioRef = useRef<SingularityAudio | null>(null);
   const pointerRef = useRef<{
     active: boolean;
@@ -155,8 +159,13 @@ export function SingularityGame() {
   const isFullscreen = isNativeFullscreen || isFallbackFullscreen;
 
   useEffect(() => {
-    audioRef.current = new SingularityAudio();
+    const audio = new SingularityAudio();
+    audioRef.current = audio;
     paletteRef.current = readPulseCanvasPalette();
+    return () => {
+      audio.dispose();
+      audioRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -193,16 +202,25 @@ export function SingularityGame() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const initialStageElement = stageContainerRef.current;
     const syncNativeFullscreen = () => {
       const stageElement = stageContainerRef.current;
       const active = Boolean(stageElement && document.fullscreenElement === stageElement);
+      activeFullscreenElementRef.current = active ? stageElement : null;
       setIsNativeFullscreen(active);
       if (active) {
         setIsFallbackFullscreen(false);
       }
     };
     document.addEventListener('fullscreenchange', syncNativeFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncNativeFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncNativeFullscreen);
+      const activeElement = activeFullscreenElementRef.current ?? initialStageElement;
+      if (activeElement && document.fullscreenElement === activeElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+      activeFullscreenElementRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -232,18 +250,69 @@ export function SingularityGame() {
     }
   }, []);
 
+  const drawStaticArenaFrame = useCallback((timestampMs: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { width: logicalWidth, height: logicalHeight } = canvasSizeRef.current;
+    if (logicalWidth <= 0 || logicalHeight <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.max(1, Math.round(logicalWidth * dpr));
+    const pixelHeight = Math.max(1, Math.round(logicalHeight * dpr));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const currentSave = saveRef.current;
+    const sim = simRef.current;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    if (sim) {
+      renderSimulation(
+        ctx,
+        logicalWidth,
+        logicalHeight,
+        sim,
+        paletteRef.current,
+        currentSave.settings,
+      );
+    } else {
+      renderIdlePreview(
+        ctx,
+        logicalWidth,
+        logicalHeight,
+        currentSave.selectedMilestoneIndex,
+        paletteRef.current,
+        currentSave.settings.reducedEffects,
+        timestampMs * 0.001,
+        currentSave.settings.darkArenaBackdrop,
+      );
+    }
+    ctx.restore();
+  }, []);
+
   useEffect(() => {
     if (!isHydrated) return;
     const wrap = canvasWrapRef.current;
     if (!wrap) return;
     syncCanvasDimensions();
+    drawStaticArenaFrame(performance.now());
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       syncCanvasDimensions();
+      drawStaticArenaFrame(performance.now());
     });
     observer.observe(wrap);
     return () => observer.disconnect();
-  }, [isHydrated, isFullscreen, isSidebarCollapsed, isConstellationOpen, syncCanvasDimensions]);
+  }, [
+    isHydrated,
+    isFullscreen,
+    isSidebarCollapsed,
+    isConstellationOpen,
+    syncCanvasDimensions,
+    drawStaticArenaFrame,
+  ]);
 
   const affordableCount = useMemo(() => recommendNodes(save, 99).length, [save]);
   const litIndex = useMemo(() => getLitIndex(save.purchasedCores), [save.purchasedCores]);
@@ -299,6 +368,8 @@ export function SingularityGame() {
     }
     if (document.fullscreenElement !== stageElement) {
       setIsFallbackFullscreen(true);
+    } else {
+      activeFullscreenElementRef.current = stageElement;
     }
   }, []);
 
@@ -356,7 +427,7 @@ export function SingularityGame() {
             );
             return nextSave;
           });
-          if (summary.totalScore > 0) {
+          if (isAuthenticated && summary.totalScore > 0) {
             void submitScoreToLeaderboard(summary.totalScore);
           }
         },
@@ -364,7 +435,7 @@ export function SingularityGame() {
       simRef.current = sim;
       setHud(sim.getSnapshot());
     },
-    [submitScoreToLeaderboard],
+    [isAuthenticated, submitScoreToLeaderboard],
   );
 
   const toggleRunPause = useCallback(() => {
@@ -453,13 +524,29 @@ export function SingularityGame() {
   }, [pauseActiveRun, isFullscreen]);
 
   useEffect(() => {
+    const clearActiveInputs = () => {
+      keysRef.current.clear();
+      pointerRef.current.active = false;
+      pointerRef.current.down = false;
+    };
     const onVisibilityChange = () => {
-      if (document.hidden) {
+      const hidden = document.hidden;
+      setIsDocumentHidden(hidden);
+      if (hidden) {
+        clearActiveInputs();
         pauseActiveRun();
       }
     };
+    setIsDocumentHidden(document.hidden);
+    const onWindowBlur = () => {
+      clearActiveInputs();
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
+    };
   }, [pauseActiveRun]);
 
   useEffect(() => {
@@ -534,25 +621,38 @@ export function SingularityGame() {
     toggleRunPause,
   ]);
 
-  const shouldRenderArenaLoop = isHydrated && (!isConstellationOpen || isFullscreen);
+  const isSimulationStaticPhase = hud.phase === 'paused' || hud.phase === 'finished';
+  const shouldRunArenaAnimationLoop =
+    isHydrated &&
+    !isDocumentHidden &&
+    !isSettingsOpen &&
+    !isConstellationOpen &&
+    !isSimulationStaticPhase;
 
   useEffect(() => {
-    if (!shouldRenderArenaLoop) return;
+    if (!isHydrated || isDocumentHidden || isConstellationOpen) return;
+    if (!shouldRunArenaAnimationLoop) {
+      drawStaticArenaFrame(performance.now());
+      return;
+    }
+
     let animationFrameId = 0;
+    let isCancelled = false;
     let lastTimestamp = performance.now();
     let hudSyncAccumulator = 0;
 
     const renderFrame = (timestamp: number) => {
-      animationFrameId = window.requestAnimationFrame(renderFrame);
+      if (isCancelled || document.hidden) return;
       const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
       lastTimestamp = timestamp;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const measured = canvasSizeRef.current;
-      const rect = canvas.getBoundingClientRect();
-      const logicalWidth = rect.width > 0 ? rect.width : measured.width;
-      const logicalHeight = rect.height > 0 ? rect.height : measured.height;
+      const { width: logicalWidth, height: logicalHeight } = canvasSizeRef.current;
+      if (logicalWidth <= 0 || logicalHeight <= 0) {
+        animationFrameId = window.requestAnimationFrame(renderFrame);
+        return;
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.max(1, Math.round(logicalWidth * dpr));
       const pixelHeight = Math.max(1, Math.round(logicalHeight * dpr));
@@ -568,6 +668,21 @@ export function SingularityGame() {
       const currentSave = saveRef.current;
 
       if (sim) {
+        if (sim.phase === 'paused' || sim.phase === 'finished') {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          renderSimulation(
+            ctx,
+            logicalWidth,
+            logicalHeight,
+            sim,
+            paletteRef.current,
+            currentSave.settings,
+          );
+          ctx.restore();
+          return;
+        }
+
         const scale = computeCanvasScale(logicalWidth, logicalHeight);
         const pointer = pointerRef.current;
         const isFollowActive =
@@ -594,8 +709,10 @@ export function SingularityGame() {
           moveY,
         });
 
+        const nextPhase = sim.phase as RunPhase;
+        const reachedStaticPhase = nextPhase === 'paused' || nextPhase === 'finished';
         hudSyncAccumulator += dt;
-        if (hudSyncAccumulator >= 0.065 || sim.phase !== previousPhase) {
+        if (hudSyncAccumulator >= 0.065 || nextPhase !== previousPhase) {
           hudSyncAccumulator = 0;
           setHud(sim.getSnapshot());
         }
@@ -611,6 +728,10 @@ export function SingularityGame() {
           currentSave.settings,
         );
         ctx.restore();
+
+        if (reachedStaticPhase) {
+          return;
+        }
       } else {
         ctx.save();
         ctx.scale(dpr, dpr);
@@ -626,11 +747,24 @@ export function SingularityGame() {
         );
         ctx.restore();
       }
+
+      if (!isCancelled && !document.hidden) {
+        animationFrameId = window.requestAnimationFrame(renderFrame);
+      }
     };
 
     animationFrameId = window.requestAnimationFrame(renderFrame);
-    return () => window.cancelAnimationFrame(animationFrameId);
-  }, [shouldRenderArenaLoop]);
+    return () => {
+      isCancelled = true;
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, [
+    isHydrated,
+    isDocumentHidden,
+    isConstellationOpen,
+    shouldRunArenaAnimationLoop,
+    drawStaticArenaFrame,
+  ]);
 
   const currentMilestone = MILESTONES[save.selectedMilestoneIndex] ?? MILESTONES[0];
   const progressDenominator = Math.max(1, hud.nextThreshold - hud.prevThreshold);

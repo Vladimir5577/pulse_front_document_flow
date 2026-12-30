@@ -17,6 +17,14 @@ interface AnvilViewProps {
 
 const CRAFT_HOLD_MS = 2400;
 
+function resolveValidSkinIndex(rawSkinIndex: number | undefined, skinCount: number): number {
+  if (skinCount <= 0 || typeof rawSkinIndex !== 'number' || !Number.isFinite(rawSkinIndex)) {
+    return 0;
+  }
+  const truncatedIndex = Math.trunc(rawSkinIndex);
+  return Math.max(0, Math.min(skinCount - 1, truncatedIndex));
+}
+
 function formatDelta(delta: number, lowerIsBetter: boolean, suffix = ''): {
   text: string;
   color: string;
@@ -40,44 +48,68 @@ export function AnvilView({
   onStartCraftSound,
 }: AnvilViewProps) {
   const [selectedId, setSelectedId] = useState<number>(save.equippedPickaxeId);
-  const [holdProgress, setHoldProgress] = useState(0);
   const rafRef = useRef<number | null>(null);
   const holdingRef = useRef(false);
   const soundTickRef = useRef(0);
+  const craftFillRef = useRef<HTMLSpanElement | null>(null);
+  const craftLabelRef = useRef<HTMLSpanElement | null>(null);
 
-  const selected = PICKAXE_BY_ID[selectedId] ?? PICKAXES[0];
-  const equipped = PICKAXE_BY_ID[save.equippedPickaxeId] ?? PICKAXES[0];
-  const isCrafted = save.craftedPickaxes.includes(selected.id);
-  const isEquipped = save.equippedPickaxeId === selected.id;
-  const costs = computePickaxeCost(selected, save);
+  const selectedPickaxe = PICKAXE_BY_ID[selectedId] ?? PICKAXES[0];
+  const equippedPickaxe = PICKAXE_BY_ID[save.equippedPickaxeId] ?? PICKAXES[0];
+  const isCrafted = save.craftedPickaxes.includes(selectedPickaxe.id);
+  const isEquipped = save.equippedPickaxeId === selectedPickaxe.id;
+  const costs = computePickaxeCost(selectedPickaxe, save);
   const canAfford =
     !isCrafted &&
-    !selected.isDiamondReward &&
+    !selectedPickaxe.isDiamondReward &&
     costs.every((entry) => save.bars[entry.ore] >= entry.amount);
-  const skinIndex = save.pickaxeSkins[selected.id] ?? 0;
-  const currentSprite = selected.skinSprites[skinIndex] ?? selected.skinSprites[0];
+  const canAffordRef = useRef(canAfford);
+
+  const skinIndex = resolveValidSkinIndex(
+    save.pickaxeSkins[selectedPickaxe.id],
+    selectedPickaxe.skinSprites.length,
+  );
+  const currentSprite = selectedPickaxe.skinSprites[skinIndex] ?? selectedPickaxe.skinSprites[0];
   const hasBlacksmithDiscount = hasTalent(save, 'efficientBlacksmith');
 
-  const stopHold = useCallback(() => {
+  const stopCraftHold = useCallback(() => {
     holdingRef.current = false;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    setHoldProgress(0);
+    if (craftFillRef.current) {
+      craftFillRef.current.style.width = '0%';
+    }
+    if (craftLabelRef.current) {
+      craftLabelRef.current.textContent = canAffordRef.current
+        ? 'Удерживайте, чтобы выковать кирку'
+        : 'Недостаточно слитков';
+    }
   }, []);
 
   useEffect(() => {
-    stopHold();
-  }, [selectedId, stopHold]);
+    canAffordRef.current = canAfford;
+    if (!canAfford && holdingRef.current) {
+      stopCraftHold();
+    } else if (!holdingRef.current && craftLabelRef.current) {
+      craftLabelRef.current.textContent = canAfford
+        ? 'Удерживайте, чтобы выковать кирку'
+        : 'Недостаточно слитков';
+    }
+  }, [canAfford, stopCraftHold]);
+
+  useEffect(() => {
+    stopCraftHold();
+  }, [selectedId, stopCraftHold]);
 
   useEffect(() => {
     return () => {
-      stopHold();
+      stopCraftHold();
     };
-  }, [stopHold]);
+  }, [stopCraftHold]);
 
-  const startHold = () => {
+  const startCraftHold = () => {
     if (!canAfford || holdingRef.current) {
       return;
     }
@@ -86,7 +118,7 @@ export function AnvilView({
     soundTickRef.current = startedAt;
     onStartCraftSound();
 
-    const tick = (now: number) => {
+    const advanceCraftHold = (now: number) => {
       if (!holdingRef.current) {
         return;
       }
@@ -96,22 +128,28 @@ export function AnvilView({
         onStartCraftSound();
       }
       const ratio = Math.min(1, elapsed / CRAFT_HOLD_MS);
-      setHoldProgress(ratio);
+      const percent = Math.round(ratio * 100);
+      if (craftFillRef.current) {
+        craftFillRef.current.style.width = `${percent}%`;
+      }
+      if (craftLabelRef.current) {
+        craftLabelRef.current.textContent = `Ковка... ${percent}%`;
+      }
       if (ratio >= 1) {
-        stopHold();
-        onCraftPickaxe(selected.id);
+        stopCraftHold();
+        onCraftPickaxe(selectedPickaxe.id);
         return;
       }
-      rafRef.current = requestAnimationFrame(tick);
+      rafRef.current = requestAnimationFrame(advanceCraftHold);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
+    rafRef.current = requestAnimationFrame(advanceCraftHold);
   };
 
-  const mineTimeDelta = formatDelta(selected.mineTime - equipped.mineTime, true, ' с');
-  const powerDelta = formatDelta(selected.minePower - equipped.minePower, false);
-  const doubleDelta = formatDelta(selected.doubleChance - equipped.doubleChance, false, '%');
-  const areaDelta = formatDelta(selected.miningAreaSize - equipped.miningAreaSize, false, '×');
+  const mineTimeDelta = formatDelta(selectedPickaxe.mineTime - equippedPickaxe.mineTime, true, ' с');
+  const powerDelta = formatDelta(selectedPickaxe.minePower - equippedPickaxe.minePower, false);
+  const doubleDelta = formatDelta(selectedPickaxe.doubleChance - equippedPickaxe.doubleChance, false, '%');
+  const areaDelta = formatDelta(selectedPickaxe.miningAreaSize - equippedPickaxe.miningAreaSize, false, '×');
 
   return (
     <div className={styles.tabScrollArea}>
@@ -134,10 +172,13 @@ export function AnvilView({
           <div className={styles.anvilPickaxeStrip}>
             {PICKAXES.map((pickaxe) => {
               const owned = save.craftedPickaxes.includes(pickaxe.id);
-              const active = selected.id === pickaxe.id;
+              const active = selectedPickaxe.id === pickaxe.id;
               const isCurEquipped = save.equippedPickaxeId === pickaxe.id;
-              const pSkinIdx = save.pickaxeSkins[pickaxe.id] ?? 0;
-              const sprite = pickaxe.skinSprites[pSkinIdx] ?? pickaxe.skinSprites[0];
+              const slotSkinIndex = resolveValidSkinIndex(
+                save.pickaxeSkins[pickaxe.id],
+                pickaxe.skinSprites.length,
+              );
+              const sprite = pickaxe.skinSprites[slotSkinIndex] ?? pickaxe.skinSprites[0];
               return (
                 <button
                   key={pickaxe.id}
@@ -172,31 +213,31 @@ export function AnvilView({
             <GameSprite
               spriteKey={currentSprite}
               size={104}
-              alt={selected.ruName}
+              alt={selectedPickaxe.ruName}
               className={isCrafted ? undefined : styles.artifactSilhouette}
             />
-            <h3 className={styles.panelTitle}>{selected.ruName}</h3>
+            <h3 className={styles.panelTitle}>{selectedPickaxe.ruName}</h3>
             <span className={styles.menuStatPill}>
               {isEquipped ? 'Экипировано' : isCrafted ? 'В коллекции' : 'Не выковано'}
             </span>
-            {isCrafted && selected.skinSprites.length > 1 && (
+            {isCrafted && selectedPickaxe.skinSprites.length > 1 && (
               <div className={styles.skinRow}>
                 <button
                   type="button"
                   className={styles.secondaryBtn}
                   style={{ padding: '0.32rem 0.65rem' }}
-                  onClick={() => onCyclePickaxeSkin(selected.id, -1)}
+                  onClick={() => onCyclePickaxeSkin(selectedPickaxe.id, -1)}
                 >
                   ←
                 </button>
                 <span>
-                  Скин {skinIndex + 1} / {selected.skinSprites.length}
+                  Скин {skinIndex + 1} / {selectedPickaxe.skinSprites.length}
                 </span>
                 <button
                   type="button"
                   className={styles.secondaryBtn}
                   style={{ padding: '0.32rem 0.65rem' }}
-                  onClick={() => onCyclePickaxeSkin(selected.id, 1)}
+                  onClick={() => onCyclePickaxeSkin(selectedPickaxe.id, 1)}
                 >
                   →
                 </button>
@@ -210,28 +251,28 @@ export function AnvilView({
             <div className={styles.statsCompareGrid}>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Время удара</span>
-                <span className={styles.statCompareValue}>{selected.mineTime.toFixed(3)} с</span>
+                <span className={styles.statCompareValue}>{selectedPickaxe.mineTime.toFixed(3)} с</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: mineTimeDelta.color }}>
                   {mineTimeDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Сила добычи</span>
-                <span className={styles.statCompareValue}>{selected.minePower.toFixed(1)}</span>
+                <span className={styles.statCompareValue}>{selectedPickaxe.minePower.toFixed(1)}</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: powerDelta.color }}>
                   {powerDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Шанс 2X силы</span>
-                <span className={styles.statCompareValue}>{selected.doubleChance.toFixed(1)}%</span>
+                <span className={styles.statCompareValue}>{selectedPickaxe.doubleChance.toFixed(1)}%</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: doubleDelta.color }}>
                   {doubleDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Размер области</span>
-                <span className={styles.statCompareValue}>×{selected.miningAreaSize.toFixed(2)}</span>
+                <span className={styles.statCompareValue}>×{selectedPickaxe.miningAreaSize.toFixed(2)}</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: areaDelta.color }}>
                   {areaDelta.text}
                 </span>
@@ -243,11 +284,11 @@ export function AnvilView({
                 type="button"
                 className={styles.primaryActionBtn}
                 disabled={isEquipped}
-                onClick={() => onEquipPickaxe(selected.id)}
+                onClick={() => onEquipPickaxe(selectedPickaxe.id)}
               >
                 {isEquipped ? 'Кирка экипирована' : 'Экипировать кирку'}
               </button>
-            ) : selected.isDiamondReward ? (
+            ) : selectedPickaxe.isDiamondReward ? (
               <div className={styles.skillCostRow}>
                 <span style={{ color: '#bae6fd' }}>
                   Откройте финальное улучшение в Древе навыков и разбейте Большой Камень.
@@ -278,33 +319,32 @@ export function AnvilView({
                   type="button"
                   className={styles.craftHoldBtn}
                   disabled={!canAfford}
-                  onPointerDown={startHold}
-                  onPointerUp={stopHold}
-                  onPointerLeave={stopHold}
-                  onPointerCancel={stopHold}
+                  onPointerDown={startCraftHold}
+                  onPointerUp={stopCraftHold}
+                  onPointerLeave={stopCraftHold}
+                  onPointerCancel={stopCraftHold}
                   onKeyDown={(event) => {
                     if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
                       event.preventDefault();
-                      startHold();
+                      startCraftHold();
                     }
                   }}
                   onKeyUp={(event) => {
                     if (event.key === ' ' || event.key === 'Enter') {
                       event.preventDefault();
-                      stopHold();
+                      stopCraftHold();
                     }
                   }}
                 >
                   <span
+                    ref={craftFillRef}
                     className={styles.craftHoldFill}
-                    style={{ width: `${Math.round(holdProgress * 100)}%` }}
+                    style={{ width: '0%' }}
                   />
-                  <span className={styles.craftHoldLabel}>
-                    {holdProgress > 0
-                      ? `Ковка... ${Math.round(holdProgress * 100)}%`
-                      : canAfford
-                        ? 'Удерживайте, чтобы выковать кирку'
-                        : 'Недостаточно слитков'}
+                  <span ref={craftLabelRef} className={styles.craftHoldLabel}>
+                    {canAfford
+                      ? 'Удерживайте, чтобы выковать кирку'
+                      : 'Недостаточно слитков'}
                   </span>
                 </button>
               </div>

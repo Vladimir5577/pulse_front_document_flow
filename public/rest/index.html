@@ -3,61 +3,83 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Отдых</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
+    <title>Лягуш — Отдых</title>
     <link rel="stylesheet" href="index.css" />
   </head>
   <body>
-    <div id="leaderboard" class="leaderboard">
-      <div class="title">Таблица лидеров</div>
-      <ol id="leaderboard-list"></ol>
-    </div>
-    <div id="score" class="score">
-      <div class="title">Счёт</div>
-      <div class="num">0</div>
-    </div>
+    <header class="hud-top">
+      <div class="hud-metrics">
+        <div id="score" class="metric-box">
+          <span class="metric-label">Счёт</span>
+          <span id="score-value" class="metric-value">0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Уровень</span>
+          <span id="level-value" class="metric-value">1</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Осталось</span>
+          <span id="remaining-value" class="metric-value">0</span>
+        </div>
+        <div id="combo-pill" class="combo-pill" hidden>Серия ×2</div>
+      </div>
+
+      <details id="leaderboard" class="leaderboard">
+        <summary>Рекорды</summary>
+        <div class="leaderboard-panel">
+          <div id="personal-record" class="personal-record" hidden></div>
+          <ol id="leaderboard-list"></ol>
+          <p id="leaderboard-empty" class="leaderboard-empty">Загрузка…</p>
+        </div>
+      </details>
+    </header>
+
     <div id="game-controls" class="game-controls" hidden>
-      <button type="button" id="swap-btn">Сменить цвет</button>
+      <button type="button" id="swap-btn">Сменить шар</button>
+      <button type="button" id="sound-btn" aria-pressed="false">Звук: Вкл</button>
       <button type="button" id="pause-btn">Пауза</button>
     </div>
+
     <div class="popup-container">
       <div id="start" class="popup active" role="dialog" aria-labelledby="start-title">
         <h1 id="start-title" class="title">Лягуш</h1>
-        <div class="info">
-          <p>Собирайте цепочки из трёх или более шариков одного цвета.</p>
+        <div class="popup-details">
+          <p>Не дайте цепочке дойти до водоворота. Собирайте по три и более шаров одного цвета.</p>
           <ul>
-            <li>Прицел — мышь или стрелки влево и вправо</li>
-            <li>Выстрел — клик, касание поля или Enter</li>
-            <li>Смена цвета — правая кнопка или пробел</li>
+            <li>Прицел — мышь, ведение пальцем или стрелки</li>
+            <li>Выстрел — клик, отпускание пальца или Enter</li>
+            <li>Смена шара — правая кнопка, пробел или кнопка внизу</li>
             <li>Пауза — Esc</li>
           </ul>
         </div>
         <div class="button-container">
-          <button type="button" class="button">Играть</button>
+          <button type="button" id="play-start-btn" class="button">Играть</button>
         </div>
       </div>
+
       <div id="stop" class="popup" role="dialog" aria-labelledby="pause-title" inert>
         <h2 id="pause-title" class="title">Пауза</h2>
         <div class="button-container">
-          <button type="button" id="start-btn" class="button">Продолжить</button>
-          <button type="button" id="reset-btn" class="button button-2">Заново</button>
+          <button type="button" id="resume-btn" class="button">Продолжить</button>
+          <button type="button" id="reset-btn" class="button button-secondary">Начать с 1 уровня</button>
         </div>
       </div>
+
       <div id="final" class="popup" role="dialog" aria-labelledby="final-title" inert>
         <h2 id="final-title" class="title">Игра окончена</h2>
-        <div class="info">Очки <span class="num"></span></div>
-        <div class="record" hidden>Новый рекорд!</div>
+        <div class="popup-details">
+          <p id="final-subtitle">Цепочка достигла водоворота.</p>
+          <p class="final-score-line">Очки: <span id="final-score-num" class="num">0</span></p>
+        </div>
+        <div id="final-record" class="record" hidden>Новый личный рекорд!</div>
         <div class="button-container">
-          <button type="button" class="button">Заново</button>
+          <button type="button" id="final-primary-btn" class="button">Заново</button>
+          <button type="button" id="final-restart-btn" class="button button-secondary" hidden>С 1 уровня</button>
         </div>
       </div>
       <div class="mask"></div>
     </div>
+
     <script src="index.js"></script>
   </body>
 </html>

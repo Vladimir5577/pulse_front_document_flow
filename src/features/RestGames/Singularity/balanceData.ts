@@ -186,30 +186,30 @@ export const SPAWN_BUDGET = {
 
 export const LATE_FIELD_MIX: Record<number, Record<number, number>> = {
   '6': {
-    '6': 0.25,
-    '5': 0.55,
-    '4': 0.2
+    '6': 0.4,
+    '5': 0.45,
+    '4': 0.15
   },
   '7': {
-    '7': 0.15,
-    '6': 0.15,
-    '5': 0.5,
-    '4': 0.2
+    '7': 0.38,
+    '6': 0.38,
+    '5': 0.16,
+    '4': 0.08
   },
   '8': {
-    '8': 0.1,
-    '7': 0.1,
+    '8': 0.38,
+    '7': 0.37,
     '6': 0.15,
-    '5': 0.45,
-    '4': 0.2
+    '5': 0.06,
+    '4': 0.04
   },
   '9': {
-    '9': 0.05,
-    '8': 0.05,
-    '7': 0.1,
-    '6': 0.15,
-    '5': 0.45,
-    '4': 0.2
+    '9': 0.15,
+    '8': 0.22,
+    '7': 0.2,
+    '6': 0.18,
+    '5': 0.15,
+    '4': 0.1
   }
 };
 
@@ -1748,6 +1748,12 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
         'type': 'param',
         'family': 'matter_stream',
         'key': 'value_add',
+        'value': 0.25
+      },
+      {
+        'type': 'param',
+        'family': 'matter_stream',
+        'key': 'stream_mass_value_add',
         'value': 0.25
       }
     ]
@@ -8817,9 +8823,18 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
     ],
     'effects': [
       {
-        'type': 'param',
-        'family': 'misc',
-        'key': 'post_breakthrough_first_run_add',
+        'type': 'stat',
+        'key': 'impact_power_mult_add',
+        'value': 0.15
+      },
+      {
+        'type': 'stat',
+        'key': 'stardust_gain_add',
+        'value': 0.15
+      },
+      {
+        'type': 'stat',
+        'key': 'mass_gain_add',
         'value': 0.15
       }
     ]
@@ -9460,6 +9475,12 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
         'family': 'gold_diamond',
         'key': 'gold_value_add',
         'value': 0.35
+      },
+      {
+        'type': 'param',
+        'family': 'gold_diamond',
+        'key': 'gold_mass_add',
+        'value': 0.35
       }
     ]
   },
@@ -10074,7 +10095,7 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
     'id': 'X22',
     'epoch': 7,
     'displayName': 'Золотая орбитальная система',
-    'desc': 'Вероятность появления золотой орбитальной системы — {gold_chance}%',
+    'desc': 'Вероятность появления золотой орбитальной системы — 28%',
     'category': 'big_node',
     'slot': 'X',
     'cost': 1100000,

@@ -3,6 +3,7 @@
 import { ORE_BY_KIND, ORE_ORDER } from './catalogData';
 import {
   computeMineChances,
+  computeNextMineBarsMined,
   formatGameNumber,
   hasArtifact,
   hasTalent,
@@ -26,6 +27,7 @@ interface TheMineViewProps {
 }
 
 const MINE_UNLOCK_GOLD_COST = 500;
+const MINE_MIN_CYCLE_SECONDS = 0.5;
 
 function describeSignBuff(buff: ActiveSignBuff): string {
   switch (buff.kind) {
@@ -92,11 +94,26 @@ export function TheMineView({
 
   const chances = computeMineChances(stats);
   const progressPct = Math.min(100, Math.max(0, (save.mine.elapsed / Math.max(0.1, effectiveCycleTime)) * 100));
-  const canUpgradeTime = save.bars.gold >= save.mine.mineTimePrice;
+  const isMineSpeedMaxed = save.mine.miningTime <= MINE_MIN_CYCLE_SECONDS;
+  const nextBaseMiningTime = Math.max(
+    MINE_MIN_CYCLE_SECONDS,
+    save.mine.miningTime - save.mine.miningTime / 18,
+  );
+  const canUpgradeTime = !isMineSpeedMaxed && save.bars.gold >= save.mine.mineTimePrice;
   const canUpgradeBars = save.bars.gold >= save.mine.mineMaterialsPrice;
   const hasSignTalent = hasTalent(save, 'itsASign');
   const hasSkilledMiners = hasTalent(save, 'skilledMiners');
   const hasAncientDevice = hasArtifact(save, 'ancientDevice');
+  const nextBaseBarsPerCycle = computeNextMineBarsMined(save.mine.barsMined);
+  const signExtraBars =
+    hasSignTalent && activeSignBuff?.kind === 'moreMaterials'
+      ? Math.round(activeSignBuff.amount)
+      : 0;
+  const worthMultiplier = Math.max(1, Math.floor(stats.materialsTotalWorth));
+  const nextEffectiveBarsPerCycle = Math.max(
+    1,
+    Math.round((nextBaseBarsPerCycle + signExtraBars) * worthMultiplier),
+  );
 
   const signMin = Math.floor(signRemainingSec / 60);
   const signSec = Math.floor(signRemainingSec % 60);
@@ -159,7 +176,9 @@ export function TheMineView({
                 <div>
                   <div style={{ fontWeight: 800, color: '#f8fafc' }}>Ускорить добычу</div>
                   <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                    Базовое время: {save.mine.miningTime.toFixed(2)} с → {(Math.max(0.5, save.mine.miningTime - save.mine.miningTime / 18)).toFixed(2)} с
+                    {isMineSpeedMaxed
+                      ? 'Базовое время достигло предела: 0.50 с'
+                      : `Базовое время: ${save.mine.miningTime.toFixed(2)} с → ${nextBaseMiningTime.toFixed(2)} с`}
                   </div>
                 </div>
                 <button
@@ -169,8 +188,14 @@ export function TheMineView({
                   disabled={!canUpgradeTime}
                   onClick={onUpgradeMineTime}
                 >
-                  <GameSprite spriteKey={goldOre.barSprite} size={18} />
-                  {formatGameNumber(save.mine.mineTimePrice)}
+                  {isMineSpeedMaxed ? (
+                    'Максимум (0.50 с)'
+                  ) : (
+                    <>
+                      <GameSprite spriteKey={goldOre.barSprite} size={18} />
+                      {formatGameNumber(save.mine.mineTimePrice)}
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -180,7 +205,11 @@ export function TheMineView({
                 <div>
                   <div style={{ fontWeight: 800, color: '#f8fafc' }}>Больше слитков</div>
                   <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                    Базово за цикл: {save.mine.barsMined} → {save.mine.barsMined + 2} слитков
+                    Базово за цикл: {formatGameNumber(save.mine.barsMined)} →{' '}
+                    {formatGameNumber(nextBaseBarsPerCycle)} слитков
+                    {nextEffectiveBarsPerCycle !== nextBaseBarsPerCycle
+                      ? ` (выход: ${formatGameNumber(effectiveBarsPerCycle)} → ${formatGameNumber(nextEffectiveBarsPerCycle)})`
+                      : ''}
                   </div>
                 </div>
                 <button
@@ -221,12 +250,12 @@ export function TheMineView({
           <h3 className={styles.panelTitle}>Шансы выпадения слитков</h3>
           <div className={styles.chanceGrid}>
             {ORE_ORDER.filter((ore) => stats.unlockedOres.includes(ore)).map((ore) => {
-              const def = ORE_BY_KIND[ore];
+              const oreDefinition = ORE_BY_KIND[ore];
               return (
                 <div key={ore} className={styles.chanceChip}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <GameSprite spriteKey={def.barSprite} size={20} alt={def.ruName} />
-                    <span style={{ color: def.color }}>{def.ruName}</span>
+                    <GameSprite spriteKey={oreDefinition.barSprite} size={20} alt={oreDefinition.ruName} />
+                    <span style={{ color: oreDefinition.color }}>{oreDefinition.ruName}</span>
                   </span>
                   <span>{chances[ore].toFixed(1)}%</span>
                 </div>
