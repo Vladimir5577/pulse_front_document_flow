@@ -10,6 +10,7 @@ import {
   hasArtifact,
   hasTalent,
   rollArtifactDrop,
+  rollRockOreSpawn,
   rollSessionPotions,
   smeltOresToBars,
 } from './formulas';
@@ -28,9 +29,24 @@ export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 720;
 export const FIELD_LEFT = 150;
 export const FIELD_RIGHT = 1130;
-export const FIELD_TOP = 112;
-export const FIELD_BOTTOM = 656;
+export const FIELD_TOP = 126;
+export const FIELD_BOTTOM = 670;
 export const TILE_ROW_COUNT = 14;
+export const PORTRAIT_VISIBLE_WORLD_WIDTH = FIELD_RIGHT - FIELD_LEFT + 52;
+
+export function computeWorldViewportTransform(
+  canvasWidth: number,
+  canvasHeight: number,
+): { scale: number; offsetX: number; offsetY: number } {
+  const visibleWorldWidth =
+    canvasWidth < canvasHeight ? PORTRAIT_VISIBLE_WORLD_WIDTH : WORLD_WIDTH;
+  const scale = Math.min(canvasWidth / visibleWorldWidth, canvasHeight / WORLD_HEIGHT);
+  return {
+    scale,
+    offsetX: (canvasWidth - WORLD_WIDTH * scale) / 2,
+    offsetY: (canvasHeight - WORLD_HEIGHT * scale) / 2,
+  };
+}
 
 export type RockEntity = {
   id: number;
@@ -263,8 +279,12 @@ export class MiningSessionSimulation {
   artifactCollectedInSession: ArtifactId | null = null;
   goldenChestShouldSpawn = false;
   goldenChestSpawned = false;
+  goldenChestRockIndex = -1;
 
   private nextEntityId = 1;
+  private initialRocksSpawnedCount = 0;
+  private readonly rockByIdLookup = new Map<number, RockEntity>();
+  private readonly prefersReducedMotion: boolean;
   private introWaveRowTriggered = 0;
   private introWaveClock = 0;
   private introRocksDistributed = 0;
@@ -293,6 +313,9 @@ export class MiningSessionSimulation {
       : rollSessionPotions(save);
     this.stats = computeDerivedStats(save, this.potions);
     this.timeLimit = isBigRockMode ? 9999 : this.stats.mineSessionTime;
+    this.prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
     if (!isBigRockMode) {
       this.save.stats.miningSessions += 1;
@@ -311,6 +334,9 @@ export class MiningSessionSimulation {
       }
       if (hasTalent(save, 'goldenChests') && Math.random() < 0.5) {
         this.goldenChestShouldSpawn = true;
+        this.goldenChestRockIndex = Math.floor(
+          Math.random() * Math.max(1, this.stats.totalRocksToSpawn),
+        );
       }
       if (hasTalent(save, 'springSeason')) {
         const count = 2 + Math.floor(Math.random() * 16);
@@ -344,10 +370,24 @@ export class MiningSessionSimulation {
     return pickaxe.skinSprites[skinIdx] ?? pickaxe.skinSprites[0];
   }
 
+  private insertRockSortedByY(rock: RockEntity): void {
+    let low = 0;
+    let high = this.rocks.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (this.rocks[mid].y <= rock.y) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    this.rocks.splice(low, 0, rock);
+  }
+
   private spawnInitialRocks(): void {
     if (this.isBigRockMode) {
       this.introTimer = 0.65;
-      this.rocks.push({
+      this.insertRockSortedByY({
         id: this.nextEntityId++,
         x: WORLD_WIDTH / 2,
         y: WORLD_HEIGHT / 2 + 14,
@@ -376,6 +416,7 @@ export class MiningSessionSimulation {
     this.introWaveRowTriggered = 0;
     this.introWaveClock = 0;
     this.introRocksDistributed = 0;
+    this.initialRocksSpawnedCount = 0;
     this.triggerIntroWaveRow(0);
     this.introWaveRowTriggered = 1;
   }
@@ -426,47 +467,23 @@ export class MiningSessionSimulation {
       this.spawnImpactRing(x, y + 8, '#e2e8f0', 28);
     }
 
-    let oreKind: OreKind = 'gold';
-    let tier: RockEntity['tier'] = 'normal';
-
-    let remaining = 100;
-    let rolled = false;
-
-    for (let i = ORE_ORDER.length - 1; i >= 0; i -= 1) {
-      const ore = ORE_ORDER[i];
-      if (!this.stats.unlockedOres.includes(ore)) {
-        continue;
-      }
-      const chunkC = this.stats.chunkChance[ore];
-      if (!rolled && Math.random() * Math.max(1, remaining) < chunkC) {
-        oreKind = ore;
-        tier = 'chunk';
-        rolled = true;
-      }
-      remaining = Math.max(1, remaining - chunkC);
-
-      const fullC = this.stats.fullChance[ore];
-      if (!rolled && Math.random() * Math.max(1, remaining) < fullC) {
-        oreKind = ore;
-        tier = 'full';
-        rolled = true;
-      }
-      remaining = Math.max(1, remaining - fullC);
-    }
+    const currentInitialRockIndex = isInitial ? this.initialRocksSpawnedCount++ : -1;
+    const rolledSpawn = rollRockOreSpawn(this.stats);
+    const oreKind: OreKind = rolledSpawn.oreKind;
+    let tier: RockEntity['tier'] = rolledSpawn.tier;
 
     if (hasTalent(this.save, 'chests') && Math.random() * 100 < 0.6) {
       tier = 'chest';
     }
     if (
+      isInitial &&
       hasTalent(this.save, 'goldenChests') &&
       this.goldenChestShouldSpawn &&
-      !this.goldenChestSpawned
+      !this.goldenChestSpawned &&
+      currentInitialRockIndex === this.goldenChestRockIndex
     ) {
-      const goldenOdds = 100 / Math.max(2, this.stats.totalRocksToSpawn / 2);
-      if (Math.random() * 95 < goldenOdds) {
-        tier = 'goldenChest';
-        this.goldenChestSpawned = true;
-      }
+      tier = 'goldenChest';
+      this.goldenChestSpawned = true;
     }
 
     let artifactId: ArtifactId | null = null;
@@ -479,7 +496,7 @@ export class MiningSessionSimulation {
     }
 
     const baseScale = 0.86 + Math.random() * 0.26;
-    this.rocks.push({
+    this.insertRockSortedByY({
       id: this.nextEntityId++,
       x,
       y,
@@ -576,6 +593,14 @@ export class MiningSessionSimulation {
 
   isBigRockBroken(): boolean {
     return this.pendingBigRockVictory;
+  }
+
+  isInflateActive(): boolean {
+    return this.inflateTimeLeft > 0;
+  }
+
+  isEnergyActive(): boolean {
+    return this.energyTimeLeft > 0;
   }
 
   step(dt: number): void {
@@ -735,7 +760,7 @@ export class MiningSessionSimulation {
       Math.random() * 100 < this.stats.chanceToAdd1SecEverySec
     ) {
       this.timeElapsed = Math.max(0, this.timeElapsed - 1);
-      this.spawnFloatingText(WORLD_WIDTH - 130, 62, '+1 сек', '#86efac', 1.05);
+      this.spawnFloatingText(FIELD_RIGHT - 40, 62, '+1 сек', '#86efac', 1.05);
     }
 
     if (
@@ -886,24 +911,27 @@ export class MiningSessionSimulation {
   }
 
   private updateSwings(delta: number): void {
-    const rockById = new Map<number, RockEntity>();
-    for (const r of this.rocks) {
-      rockById.set(r.id, r);
+    if (this.swings.length === 0) {
+      return;
+    }
+    this.rockByIdLookup.clear();
+    for (const rock of this.rocks) {
+      this.rockByIdLookup.set(rock.id, rock);
     }
 
-    for (let i = this.swings.length - 1; i >= 0; i -= 1) {
-      const swing = this.swings[i];
+    for (let index = this.swings.length - 1; index >= 0; index -= 1) {
+      const swing = this.swings[index];
       swing.elapsed += delta;
       if (!swing.hitDone && swing.elapsed >= swing.hitTime) {
         swing.hitDone = true;
-        const rock = rockById.get(swing.targetRockId);
-        if (rock && rock.hp > 0) {
+        const targetRock = this.rockByIdLookup.get(swing.targetRockId);
+        if (targetRock && targetRock.hp > 0) {
           this.spawnHitSparks(swing.impactX, swing.impactY, swing.isHammer ? '#fbbf24' : '#f8fafc');
-          this.applyPickaxeHit(rock, swing.isHammer);
+          this.applyPickaxeHit(targetRock, swing.isHammer);
         }
       }
       if (swing.elapsed >= swing.duration) {
-        this.swings.splice(i, 1);
+        this.swings.splice(index, 1);
       }
     }
   }
@@ -1047,7 +1075,7 @@ export class MiningSessionSimulation {
       this.save.stats.fullMined[rock.oreKind] += 1;
     }
 
-    if (this.save.settings.screenShakeEnabled) {
+    if (this.save.settings.screenShakeEnabled && !this.prefersReducedMotion) {
       this.shakeMagnitude = Math.min(7, this.shakeMagnitude + (rock.tier === 'bigRock' ? 6 : 2.1));
     }
 
@@ -1243,7 +1271,7 @@ export class MiningSessionSimulation {
       let pointsAdded = 1;
       this.save.totalTalentPoints += 1;
 
-      if (this.stats.extraTalentPointPerLevel < 7) {
+      if (this.stats.extraTalentPointPerLevel <= 7) {
         this.save.extraTalentPointCounter += 1;
         if (this.save.extraTalentPointCounter >= this.stats.extraTalentPointPerLevel) {
           this.save.extraTalentPointCounter = 0;
@@ -1412,7 +1440,7 @@ export class MiningSessionSimulation {
   private detonateDynamite(dyn: DynamiteEntity): void {
     this.save.stats.dynamiteExplosions += 1;
     this.audio.play('dynamite', { minGapMs: 75, pitchSpread: 0.1, volume: 0.72 });
-    if (this.save.settings.screenShakeEnabled) {
+    if (this.save.settings.screenShakeEnabled && !this.prefersReducedMotion) {
       this.shakeMagnitude = Math.min(8, this.shakeMagnitude + 3.2);
     }
 

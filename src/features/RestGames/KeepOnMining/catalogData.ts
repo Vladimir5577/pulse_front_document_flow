@@ -557,7 +557,7 @@ export const ARTIFACTS: readonly ArtifactDefinition[] = [
     id: 'wolfClaw',
     ruName: 'Волчий Коготь',
     ruDesc: 'Увеличивает силу удара кирки на 6%',
-    baseSpawnChance: 0.000035,
+    baseSpawnChance: 0.00014,
     iconSprite: 't_icon_wolfclaw_01_01',
     stuckSprite: 't_icon_wolfclaw_01_01_copy_stuck_2',
   },
@@ -573,7 +573,7 @@ export const ARTIFACTS: readonly ArtifactDefinition[] = [
     id: 'rune',
     ruName: 'Рунический Камень',
     ruDesc: 'Усиливает бонусы всех артефактов на 5%',
-    baseSpawnChance: 0.00001,
+    baseSpawnChance: 0.00008,
     iconSprite: 't_icon_runestone_01_01',
     stuckSprite: 't_icon_runestone_01_01_copy_stuck_2',
   },
@@ -646,6 +646,10 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { id: 'beatGame', ruTitle: 'Победа!', ruDesc: 'Разбейте Большой Камень и создайте Алмазную Кирку' },
   { id: 'equipDiamondPickaxe', ruTitle: 'Алмазный блеск', ruDesc: 'Экипируйте Алмазную Кирку' },
 ];
+
+export const ACHIEVEMENT_BY_ID: Record<string, AchievementDefinition> = Object.fromEntries(
+  ACHIEVEMENTS.map((achievement) => [achievement.id, achievement]),
+);
 
 export const CORE_PRELOAD_SPRITES: readonly string[] = [
   'logo',

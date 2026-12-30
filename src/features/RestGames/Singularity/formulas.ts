@@ -50,6 +50,7 @@ export const STAT_KEYS = [
   'chain_window_add',
   'horizon_radius_add',
   'impact_power_add',
+  'impact_power_mult_add',
   'crit_chance_add',
   'size_cap_add',
 ] as const;
@@ -66,10 +67,10 @@ export const M9_LAWS: ReadonlyArray<{
 }> = [
   {
     id: 'law_cascade',
-    label: 'Закон сохранения массы (Осколки)',
+    label: 'Закон сохранения импульса (Осколки)',
     family: 'cascade',
     parameter: '',
-    reasonNodeId: 'E1M1',
+    reasonNodeId: 'EC9',
   },
   {
     id: 'law_em',
@@ -81,34 +82,34 @@ export const M9_LAWS: ReadonlyArray<{
   },
   {
     id: 'law_gravity',
-    label: 'Законы Кеплера (Гравиволны)',
+    label: 'Гравитационное излучение (Гравиволны)',
     family: 'gravity_anomaly',
     parameter: 'm9_disable_gravity',
     impliedBy: 'm9_disable_em',
-    reasonNodeId: 'X24',
+    reasonNodeId: 'E9V0',
   },
   {
     id: 'law_capture',
-    label: 'Закон орбитального захвата',
+    label: 'Законы Кеплера (Орбитальный захват)',
     family: 'capture',
     parameter: 'm9_disable_capture',
-    reasonNodeId: 'E5M1',
+    reasonNodeId: 'X24',
   },
   {
     id: 'law_eruption',
-    label: 'Предел Чандрасекара (Звёздные выбросы)',
+    label: 'Магнитное пересоединение (Звёздные выбросы)',
     family: 'eruption',
     parameter: 'm9_disable_eruption',
     impliedBy: 'm9_disable_capture',
-    reasonNodeId: 'E9A1',
+    reasonNodeId: 'E9D2',
   },
   {
     id: 'law_cataclysm',
-    label: 'Гравитационное излучение (Пульсары)',
+    label: 'Предел Чандрасекара (Пульсары)',
     family: 'cataclysm',
     parameter: 'm9_disable_pulsar',
     impliedBy: 'm9_disable_gravity',
-    reasonNodeId: 'E9V0',
+    reasonNodeId: 'E9A1',
   },
 ];
 
@@ -567,7 +568,9 @@ export function resolveStats(
     unlockedEvents,
     unlockedAffixes,
     startMass,
-    impactPower: TUNING.impact.baseImpactPower + (adds.impact_power_add ?? 0),
+    impactPower:
+      (TUNING.impact.baseImpactPower + (adds.impact_power_add ?? 0)) *
+      (1 + (adds.impact_power_mult_add ?? 0)),
     secondaryDamageMult: 1 + (adds.secondary_damage_add ?? 0),
     maxSpeed: TUNING.player.baseMaxSpeed * (1 + (adds.max_speed_add ?? 0)),
     acceleration: TUNING.player.baseAcceleration * (1 + (adds.accel_add ?? 0)),
@@ -632,7 +635,7 @@ export function getM9LawsStatus(
       } else if ((misc[law.parameter] ?? 0) > 0) {
         disabled = true;
       } else if (law.impliedBy) {
-        if ((misc[law.impliedBy] ?? 0) > 0 || (misc.m9_disable_capture ?? 0) > 0) {
+        if ((misc[law.impliedBy] ?? 0) > 0) {
           disabled = true;
         }
         if (law.family === 'cataclysm' && ((misc.m9_disable_em ?? 0) > 0 || (misc.m9_disable_gravity ?? 0) > 0)) {
@@ -726,11 +729,11 @@ export function relativeScaleFor(nativeEpoch: number, currentEpoch: number): Rel
 }
 
 export const STAGE_MASS_SCALE = [
-  1.55, 1.22, 0.86, 0.78, 0.62, 0.54, 0.72, 0.52, 1.22, 2.95,
+  1.55, 1.22, 0.86, 0.78, 0.62, 1.15, 1.55, 1.48, 2.45, 2.95,
 ] as const;
 
 export const STAGE_STARDUST_SCALE = [
-  1.1, 0.78, 0.78, 0.48, 0.44, 0.48, 0.5, 0.46, 1.25, 1.35,
+  1.1, 0.78, 0.78, 0.48, 0.44, 0.48, 0.85, 0.9, 1.25, 1.35,
 ] as const;
 
 export function computeStageMassScale(milestoneIndex: number): number {
@@ -771,7 +774,7 @@ export function computeEpochResonanceMultiplier(
   if (epoch === 0) {
     return 0.85 + 0.35 * mastery;
   }
-  return 0.36 + 1.44 * Math.pow(mastery, 1.35);
+  return 0.64 + 1.44 * Math.pow(mastery, 1.35);
 }
 
 export function computeTargetValues(
@@ -895,6 +898,17 @@ export function dropParticleCount(
 ): number {
   if (isFutureProjection) return 12;
   return 3 + Math.floor(nativeEpoch / 3) + Math.max(sizeTier - 1, 0);
+}
+
+export function computeLeaderboardScore(peakMass: number): number {
+  if (!Number.isFinite(peakMass) || peakMass <= 0) return 0;
+  if (peakMass <= 1_000_000_000) {
+    return Math.max(0, Math.floor(peakMass));
+  }
+  return Math.min(
+    2_147_483_647,
+    1_000_000_000 + Math.floor((peakMass - 1_000_000_000) / 80),
+  );
 }
 
 export function computePulsarParams(stats: ResolvedStats) {

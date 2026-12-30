@@ -6,6 +6,15 @@ import { Copy, Dice5, Person, Persons } from '@gravity-ui/icons';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { requestLeaderboard, requestNarde } from '@/redux/restGames/restGamesSlice';
 import { Leaderboard } from './Leaderboard';
+import {
+  applyLocalNardeMove,
+  computeLocalLegalMoves,
+  createLocalBotNardeState,
+  rollLocalNardeDice,
+  runLocalComputerTurn,
+  toLocalNardeMatchView,
+  type LocalNardeInternalState,
+} from './longNardeEngine';
 import type { Move, NardeAction, NardeMatch } from './types';
 import shared from './RestGames.module.css';
 import styles from './BackgammonGame.module.css';
@@ -21,9 +30,10 @@ const errors: Record<string, string> = {
 const dicePips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 
 function Die({ value }: { value: number }) {
+  const pips = dicePips[value - 1] ?? [];
   return (
     <span className={styles.die} role="img" aria-label={String(value)}>
-      {dicePips[value - 1].map(cell => <i key={cell} style={{ gridArea: `${Math.ceil(cell / 3)} / ${(cell - 1) % 3 + 1}` }} />)}
+      {pips.map(cell => <i key={cell} style={{ gridArea: `${Math.ceil(cell / 3)} / ${(cell - 1) % 3 + 1}` }} />)}
     </span>
   );
 }
@@ -263,9 +273,10 @@ function Board({ match, pending, onMove, onRoll }: {
 
 export function BackgammonGame() {
   const dispatch = useAppDispatch();
-  const match = useAppSelector(state => state.restGames.match);
-  const authenticated = useAppSelector(state => Boolean(state.auth.accessToken));
-  const [ready, setReady] = useState(false);
+  const serverMatch = useAppSelector(state => state.restGames.match);
+  const isAuthenticated = useAppSelector(state => Boolean(state.auth.accessToken));
+  const [localBotState, setLocalBotState] = useState<LocalNardeInternalState | null>(null);
+  const [ready, setReady] = useState(!isAuthenticated);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [connectionLost, setConnectionLost] = useState(false);
@@ -276,15 +287,31 @@ export function BackgammonGame() {
   const roomInput = useRef<HTMLInputElement>(null);
   const polling = useRef<ReturnType<ReturnType<typeof requestNarde>> | undefined>(undefined);
   const command = useRef(false);
-  const watching = !ready || match?.status === 'active' || match?.status === 'waiting';
-  const ratedFinish = match?.status === 'finished' && match.mode === 'queue' ? match.code : undefined;
+  const localMatch = localBotState ? toLocalNardeMatchView(localBotState) : null;
+  const match = localMatch ?? serverMatch;
+  const shouldPollServer =
+    isAuthenticated &&
+    !localBotState &&
+    (!ready ||
+      serverMatch?.status === 'waiting' ||
+      (serverMatch?.status === 'active' && serverMatch.mode !== 'bot'));
+  const ratedFinish = serverMatch?.status === 'finished' && serverMatch.mode === 'queue' ? serverMatch.code : undefined;
 
   useEffect(() => {
-    if (ratedFinish) void dispatch(requestLeaderboard({ game: 'backgammon' }));
-  }, [dispatch, ratedFinish]);
+    if (!isAuthenticated) {
+      setReady(true);
+      setConnectionLost(false);
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!authenticated || !watching) return;
+    if (ratedFinish && isAuthenticated) {
+      void dispatch(requestLeaderboard({ game: 'backgammon' }));
+    }
+  }, [dispatch, isAuthenticated, ratedFinish]);
+
+  useEffect(() => {
+    if (!shouldPollServer) return;
     let mounted = true;
     const load = async () => {
       if (command.current || polling.current) return;
@@ -297,20 +324,47 @@ export function BackgammonGame() {
         setReady(true);
         setConnectionLost(false);
       } else if (!result.meta.aborted) {
+        setReady(true);
         setConnectionLost(true);
       }
     };
-    void load();
-    const timer = window.setInterval(() => void load(), 1800);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void load();
+    };
+    if (!document.hidden) void load();
+    const isQueueWaiting = serverMatch?.status === 'waiting' && serverMatch.mode === 'queue';
+    const pollIntervalMs = serverMatch?.status === 'active' && serverMatch.turn === serverMatch.side ? 4200 : 1800;
+    const timer = window.setInterval(() => {
+      if (!document.hidden || isQueueWaiting) {
+        void load();
+      }
+    }, document.hidden && isQueueWaiting ? 24_000 : pollIntervalMs);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       mounted = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       polling.current?.abort();
       polling.current = undefined;
     };
-  }, [authenticated, dispatch, watching]);
+  }, [dispatch, serverMatch?.mode, serverMatch?.side, serverMatch?.status, serverMatch?.turn, shouldPollServer]);
+
+  const startLocalBotGame = () => {
+    setError('');
+    setConfirmResign(false);
+    setLocalBotState(createLocalBotNardeState());
+    setReady(true);
+  };
 
   const act = async (action: NardeAction) => {
+    if (action.action === 'bot' && (!isAuthenticated || connectionLost)) {
+      startLocalBotGame();
+      return;
+    }
+    if (!isAuthenticated) {
+      setError('Для сетевой игры с коллегами войдите в аккаунт портала. Режим «С компьютером» доступен сразу.');
+      return;
+    }
     if (command.current) return;
     command.current = true;
     setBusy(true);
@@ -319,10 +373,15 @@ export function BackgammonGame() {
     polling.current = undefined;
     try {
       const result = await dispatch(requestNarde(action)).unwrap();
+      setLocalBotState(null);
       setConnectionLost(false);
       if (result.match?.status === 'waiting') setCopied(false);
       if (result.match?.status === 'finished') setConfirmResign(false);
     } catch (reason) {
+      if (action.action === 'bot') {
+        startLocalBotGame();
+        return;
+      }
       const message = (reason as { message?: string }).message ?? '';
       setError(errors[message] ?? 'Не удалось выполнить действие. Попробуйте ещё раз.');
     } finally {
@@ -332,7 +391,47 @@ export function BackgammonGame() {
   };
 
   const play = (action: 'cancel' | 'roll' | 'resign' | 'timeout') => {
+    if (localBotState) {
+      if (action === 'roll' && localBotState.turn === 0 && localBotState.dice.length === 0) {
+        const rolled = rollLocalNardeDice({ ...localBotState, botRolled: [], botMoves: [] });
+        setLocalBotState(rolled.turn === 1 && rolled.winner === null ? runLocalComputerTurn(rolled) : rolled);
+      } else if (action === 'resign') {
+        setLocalBotState({
+          ...localBotState,
+          winner: 1,
+          reason: 'resigned',
+          pointsWon: 1,
+          dice: [],
+          version: localBotState.version + 1,
+        });
+        setConfirmResign(false);
+      }
+      return;
+    }
     if (match) void act({ action, code: match.code, version: match.version });
+  };
+
+  const performMove = (selectedMove: Move) => {
+    if (localBotState) {
+      const legal = computeLocalLegalMoves(localBotState);
+      const isLegal = legal.some(
+        candidate =>
+          candidate.from === selectedMove.from &&
+          candidate.to === selectedMove.to &&
+          candidate.die === selectedMove.die,
+      );
+      if (!isLegal) return;
+      const afterHuman = applyLocalNardeMove(localBotState, selectedMove);
+      setLocalBotState(
+        afterHuman.turn === 1 && afterHuman.winner === null
+          ? runLocalComputerTurn(afterHuman)
+          : afterHuman,
+      );
+      return;
+    }
+    if (visibleMatch) {
+      void act({ action: 'move', code: visibleMatch.code, version: visibleMatch.version, ...selectedMove });
+    }
   };
   const copy = async () => {
     if (!match) return;
@@ -345,9 +444,15 @@ export function BackgammonGame() {
       setError('Скопируйте код из поля комнаты.');
     }
   };
-  const visibleMatch = ready && match && match.code !== dismissed ? match : null;
-  const myTurn = match?.status === 'active' && match.turn === match.side;
-  const feedback = error || (connectionLost ? 'Связь прервалась. Восстанавливаем…' : '');
+  const visibleMatch = localMatch ?? (ready && serverMatch && serverMatch.code !== dismissed ? serverMatch : null);
+  const myTurn = visibleMatch?.status === 'active' && visibleMatch.turn === visibleMatch.side;
+  const feedback = error || (!localBotState && connectionLost ? 'Связь с сервером недоступна. Доступна игра с компьютером.' : '');
+  const botSummary =
+    visibleMatch?.mode === 'bot' && visibleMatch.botRolled && visibleMatch.botRolled.length === 2
+      ? `Компьютер выбросил ${visibleMatch.botRolled[0]}:${visibleMatch.botRolled[1]}${
+        visibleMatch.botMoves && visibleMatch.botMoves.length === 0 ? ' (ход закрыт)' : ''
+      }`
+      : null;
 
   return (
     <section className={`${shared.shell} ${styles.shell}`}>
@@ -378,10 +483,8 @@ export function BackgammonGame() {
             </div>
           ) : visibleMatch ? (
             <>
-              <Board key={visibleMatch.code} match={visibleMatch} pending={busy || connectionLost}
-                onRoll={() => play('roll')} onMove={move => {
-                  void act({ action: 'move', code: visibleMatch.code, version: visibleMatch.version, ...move });
-                }} />
+              <Board key={visibleMatch.code} match={visibleMatch} pending={!localBotState && (busy || connectionLost)}
+                onRoll={() => play('roll')} onMove={performMove} />
               <div className={styles.turnPanel}>
                 {visibleMatch.status === 'finished' ? (
                   <>
@@ -396,18 +499,23 @@ export function BackgammonGame() {
                     </div>
                     <Button onPress={() => {
                       setConfirmResign(false);
-                      setDismissed(visibleMatch.code);
+                      if (localBotState) {
+                        setLocalBotState(null);
+                      } else {
+                        setDismissed(visibleMatch.code);
+                      }
                     }}>В лобби</Button>
                   </>
                 ) : (
                   <>
                     <div className={styles.turn} role="status">
                       <strong>{myTurn ? 'Ваш ход' : 'Ход соперника'}</strong>
+                      {botSummary && <p>{botSummary}</p>}
                     </div>
                     {visibleMatch.canClaim && <Button isDisabled={busy} onPress={() => play('timeout')}>Завершить по тайм-ауту</Button>}
                     {confirmResign ? (
                       <div className={styles.actions}>
-                        <Button variant="danger" isDisabled={busy || connectionLost} onPress={() => play('resign')}>Подтвердить сдачу</Button>
+                        <Button variant="danger" isDisabled={!localBotState && (busy || connectionLost)} onPress={() => play('resign')}>Подтвердить сдачу</Button>
                         <Button variant="secondary" onPress={() => setConfirmResign(false)}>Отмена</Button>
                       </div>
                     ) : <Button className={styles.resign} variant="ghost" size="sm" onPress={() => setConfirmResign(true)}>Сдаться</Button>}

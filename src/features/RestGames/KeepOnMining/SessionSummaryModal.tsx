@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { ARTIFACT_BY_ID, ORE_BY_KIND, ORE_ORDER } from './catalogData';
 import { formatGameNumber } from './formulas';
 import { GameSprite } from './GameSprite';
@@ -21,6 +22,18 @@ export function SessionSummaryModal({
   onOpenHub,
   onMineAgain,
 }: SessionSummaryModalProps) {
+  useEffect(() => {
+    const closeSummaryOnEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onOpenHub();
+      }
+    };
+    window.addEventListener('keydown', closeSummaryOnEscapeKey);
+    return () => {
+      window.removeEventListener('keydown', closeSummaryOnEscapeKey);
+    };
+  }, [onOpenHub]);
+
   const artifact = summary.artifactFound ? ARTIFACT_BY_ID[summary.artifactFound] : null;
   const visibleOres = ORE_ORDER.filter(
     (ore) =>

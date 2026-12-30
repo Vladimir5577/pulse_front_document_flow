@@ -1,4 +1,11 @@
-export type Game = 'tetris' | 'backgammon' | 'block-blast' | 'singularity' | 'kopatel' | 'bastion';
+export type Game =
+  | 'tetris'
+  | 'backgammon'
+  | 'block-blast'
+  | 'singularity'
+  | 'kopatel'
+  | 'zuma';
+
 export type Score = { name: string; score: number };
 export type Move = { from: number; to: number; die: number };
 export type Side = 0 | 1;
@@ -17,6 +24,8 @@ export type NardeMatch = {
   rolled: number[];
   legal: Move[];
   lastMoves: Move[];
+  botRolled?: number[];
+  botMoves?: Move[];
   winner: Side | null;
   reason: 'resigned' | 'timeout' | 'borne_off' | null;
   pointsWon: number | null;

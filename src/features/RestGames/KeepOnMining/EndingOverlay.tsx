@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatGameNumber } from './formulas';
 import { GameSprite } from './GameSprite';
 import type { GameSaveData } from './types';
@@ -8,18 +8,36 @@ import styles from './KeepOnMiningGame.module.css';
 
 interface EndingOverlayProps {
   save: GameSaveData;
+  initialCeremonyPending?: boolean;
   onForgeDiamondPickaxe: () => void;
   onContinueEndless: () => void;
 }
 
 export function EndingOverlay({
   save,
+  initialCeremonyPending,
   onForgeDiamondPickaxe,
   onContinueEndless,
 }: EndingOverlayProps) {
-  const [isForged, setIsForged] = useState(save.craftedPickaxes.includes(14));
+  const [isForged, setIsForged] = useState(
+    initialCeremonyPending !== undefined
+      ? !initialCeremonyPending
+      : save.craftedPickaxes.includes(14),
+  );
 
-  const handleForge = () => {
+  useEffect(() => {
+    const closeEndingOnEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onContinueEndless();
+      }
+    };
+    window.addEventListener('keydown', closeEndingOnEscapeKey);
+    return () => {
+      window.removeEventListener('keydown', closeEndingOnEscapeKey);
+    };
+  }, [onContinueEndless]);
+
+  const completeDiamondPickaxeForge = () => {
     onForgeDiamondPickaxe();
     setIsForged(true);
   };
@@ -40,7 +58,7 @@ export function EndingOverlay({
               <GameSprite spriteKey="diamond" size={92} alt="Алмаз 2" />
               <GameSprite spriteKey="diamond" size={76} alt="Алмаз 3" />
             </div>
-            <button type="button" className={styles.diamondActionBtn} style={{ padding: '0.85rem 1.8rem', fontSize: '1rem' }} onClick={handleForge}>
+            <button type="button" className={styles.diamondActionBtn} style={{ padding: '0.85rem 1.8rem', fontSize: '1rem' }} onClick={completeDiamondPickaxeForge}>
               Выковать Алмазную Кирку!
             </button>
           </>

@@ -1,5 +1,5 @@
-import { BackgammonGame } from '@/features/RestGames/BackgammonGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function BackgammonPage() {
-  return <BackgammonGame />;
+  return <GameRouteLoader gameId="backgammon" />;
 }

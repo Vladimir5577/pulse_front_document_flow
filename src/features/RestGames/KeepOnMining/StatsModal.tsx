@@ -42,14 +42,14 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
   }, [dispatch, isAuthenticated, tab]);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const closeModalOnEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', closeModalOnEscapeKey);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', closeModalOnEscapeKey);
     };
   }, [onClose]);
 
@@ -186,50 +186,64 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
             <p className={styles.panelSubtext}>
               Рекорд портала Пульс учитывает общее количество добытых камней в «ГУП ДНР КОПАТЕЛЬ».
             </p>
-            {leaderboard.personal != null && (
+            {!isAuthenticated ? (
               <div className={styles.skillCostRow}>
-                <span>Ваш рекорд на портале</span>
-                <strong style={{ color: '#f3f5f8' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
-              </div>
-            )}
-            {leaderboard.items.length > 0 ? (
-              <table className={styles.summaryTable}>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Сотрудник</th>
-                    <th>Добыто камней</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leaderboard.items.map((entry, idx) => (
-                    <tr key={`${entry.name}-${idx}`}>
-                      <td>{idx + 1}</td>
-                      <td>{entry.name}</td>
-                      <td style={{ fontWeight: 650, color: '#f3f5f8' }}>
-                        {entry.score.toLocaleString('ru-RU')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : leaderboard.status === 'error' ? (
-              <div className={styles.skillCostRow}>
-                <span>Рейтинг временно недоступен</span>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  onClick={() => void dispatch(requestLeaderboard({ game: 'kopatel' }))}
-                >
-                  Обновить
-                </button>
+                <span>
+                  Войдите в аккаунт портала Пульс, чтобы сохранять свои рекорды и просматривать общий рейтинг сотрудников.
+                </span>
               </div>
             ) : (
-              <p className={styles.panelSubtext}>
-                {leaderboard.status === 'loaded'
-                  ? 'Пока нет сохранённых рекордов. Проведите первую сессию добычи!'
-                  : 'Загрузка рейтинга...'}
-              </p>
+              <>
+                {leaderboard.personal != null && (
+                  <div className={styles.skillCostRow}>
+                    <span>Ваш рекорд на портале</span>
+                    <strong style={{ color: '#f3f5f8' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
+                  </div>
+                )}
+                {leaderboard.items.length > 0 ? (
+                  <table className={styles.summaryTable}>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Сотрудник</th>
+                        <th>Добыто камней</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {leaderboard.items.map((entry, rowIndex) => (
+                        <tr key={`${entry.name}-${rowIndex}`}>
+                          <td>{rowIndex + 1}</td>
+                          <td>{entry.name}</td>
+                          <td style={{ fontWeight: 650, color: '#f3f5f8' }}>
+                            {entry.score.toLocaleString('ru-RU')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : leaderboard.status === 'error' ? (
+                  <div className={styles.skillCostRow}>
+                    <span>Рейтинг временно недоступен</span>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() => {
+                        if (isAuthenticated) {
+                          void dispatch(requestLeaderboard({ game: 'kopatel' }));
+                        }
+                      }}
+                    >
+                      Обновить
+                    </button>
+                  </div>
+                ) : (
+                  <p className={styles.panelSubtext}>
+                    {leaderboard.status === 'loaded'
+                      ? 'Пока нет сохранённых рекордов. Проведите первую сессию добычи!'
+                      : 'Загрузка рейтинга...'}
+                  </p>
+                )}
+              </>
             )}
           </div>
         )}

@@ -1,5 +1,5 @@
-import { BastionGame } from '@/features/RestGames/Bastion/BastionGame';
+import { redirect } from 'next/navigation';
 
-export default function BastionPage() {
-  return <BastionGame />;
+export default function BastionRedirectPage() {
+  redirect('/rest');
 }

@@ -16,6 +16,8 @@ export const SINGULARITY_SAVE_VERSION = 2;
 
 export type SingularityAccountKey = string | number | null | undefined;
 
+const VALID_EPOCH_CORE_IDS = new Set<string>(EPOCH_CORES.map((core) => core.id));
+
 function normalizeAccountSuffix(accountKey?: SingularityAccountKey): string {
   if (typeof accountKey === 'number' && Number.isFinite(accountKey)) {
     return String(accountKey);
@@ -25,6 +27,18 @@ function normalizeAccountSuffix(accountKey?: SingularityAccountKey): string {
     if (trimmed.length > 0) return trimmed;
   }
   return 'guest';
+}
+
+function sanitizeNonNegativeInteger(candidate: unknown, fallbackValue = 0): number {
+  const parsedNumber = Number(candidate);
+  if (!Number.isFinite(parsedNumber)) return fallbackValue;
+  return Math.max(0, Math.floor(parsedNumber));
+}
+
+function sanitizeNonNegativeNumber(candidate: unknown, fallbackValue = 0): number {
+  const parsedNumber = Number(candidate);
+  if (!Number.isFinite(parsedNumber)) return fallbackValue;
+  return Math.max(0, parsedNumber);
 }
 
 export function getSaveStorageKey(accountKey?: SingularityAccountKey): string {
@@ -77,77 +91,121 @@ export function sanitizeSave(raw: Partial<SingularitySaveData> | null | undefine
   if (!raw || typeof raw !== 'object') return base;
 
   const purchasedCores = Array.isArray(raw.purchasedCores)
-    ? Array.from(new Set(['EC0', ...raw.purchasedCores.filter((id) => typeof id === 'string')]))
+    ? Array.from(
+      new Set([
+        'EC0',
+        ...raw.purchasedCores.filter(
+          (coreId): coreId is string => typeof coreId === 'string' && VALID_EPOCH_CORE_IDS.has(coreId),
+        ),
+      ]),
+    )
     : ['EC0'];
 
   const completedMilestones = Array.isArray(raw.completedMilestones)
     ? Array.from(
       new Set(
         raw.completedMilestones
-          .map((m) => Math.floor(Number(m)))
-          .filter((m) => Number.isFinite(m) && m >= 0 && m < MILESTONES.length),
+          .map((milestoneValue) => Number(milestoneValue))
+          .filter((milestoneNumber) => Number.isFinite(milestoneNumber))
+          .map((milestoneNumber) => Math.floor(milestoneNumber))
+          .filter((milestoneIndex) => milestoneIndex >= 0 && milestoneIndex < MILESTONES.length),
       ),
     )
     : [];
 
   const maxLit = Math.max(
     getLitIndex(purchasedCores),
-    ...completedMilestones.map((m) => Math.min(EPOCHS.length - 1, m + 1)),
+    ...completedMilestones.map((milestoneIndex) => Math.min(EPOCHS.length - 1, milestoneIndex + 1)),
     0,
   );
-  const syncedCores = EPOCH_CORES.filter((c) => c.epoch <= maxLit).map((c) => c.id);
+  const syncedCores = EPOCH_CORES.filter((core) => core.epoch <= maxLit).map((core) => core.id);
 
   const bestMilestoneIndex = clamp(
-    Math.max(Math.floor(Number(raw.bestMilestoneIndex ?? maxLit)), maxLit),
+    Math.max(sanitizeNonNegativeInteger(raw.bestMilestoneIndex, maxLit), maxLit),
     0,
     MILESTONES.length - 1,
   );
 
   const selectedMilestoneIndex = clamp(
-    Math.floor(Number(raw.selectedMilestoneIndex ?? bestMilestoneIndex)),
+    sanitizeNonNegativeInteger(raw.selectedMilestoneIndex, bestMilestoneIndex),
     0,
     bestMilestoneIndex,
   );
 
   const purchasedNodes: Record<string, number> = {};
-  if (raw.purchasedNodes && typeof raw.purchasedNodes === 'object') {
-    for (const [k, v] of Object.entries(raw.purchasedNodes)) {
-      const rank = Math.floor(Number(v));
-      if (rank > 0) purchasedNodes[k] = rank;
+  if (raw.purchasedNodes && typeof raw.purchasedNodes === 'object' && !Array.isArray(raw.purchasedNodes)) {
+    for (const [nodeId, rawRank] of Object.entries(raw.purchasedNodes)) {
+      const constellationNode = CONSTELLATION_NODE_BY_ID[nodeId];
+      if (!constellationNode) continue;
+      const parsedRank = Number(rawRank);
+      if (!Number.isFinite(parsedRank)) continue;
+      const clampedRank = Math.min(Math.max(1, constellationNode.maxRank), Math.floor(parsedRank));
+      if (clampedRank > 0) {
+        purchasedNodes[nodeId] = clampedRank;
+      }
     }
   }
 
-  const totalRuns = Math.max(0, Math.floor(Number(raw.totalRuns ?? 0)));
+  const totalRuns = sanitizeNonNegativeInteger(raw.totalRuns, 0);
+  const rawSettings: Partial<SingularitySettings> =
+    raw.settings && typeof raw.settings === 'object' && !Array.isArray(raw.settings)
+      ? raw.settings
+      : {};
 
   return {
     version: SINGULARITY_SAVE_VERSION,
-    stardust: Math.max(0, Math.floor(Number(raw.stardust ?? 0))),
-    gold: Math.max(0, Math.floor(Number(raw.gold ?? 0))),
-    diamond: Math.max(0, Math.floor(Number(raw.diamond ?? 0))),
-    goldFraction: clamp(Number(raw.goldFraction ?? 0) || 0, 0, 0.999999),
-    diamondFraction: clamp(Number(raw.diamondFraction ?? 0) || 0, 0, 0.999999),
+    stardust: sanitizeNonNegativeInteger(raw.stardust, 0),
+    gold: sanitizeNonNegativeInteger(raw.gold, 0),
+    diamond: sanitizeNonNegativeInteger(raw.diamond, 0),
+    goldFraction: clamp(sanitizeNonNegativeNumber(raw.goldFraction, 0), 0, 0.999999),
+    diamondFraction: clamp(sanitizeNonNegativeNumber(raw.diamondFraction, 0), 0, 0.999999),
     purchasedCores: Array.from(new Set([...purchasedCores, ...syncedCores])),
     purchasedNodes,
     bestMilestoneIndex,
     selectedMilestoneIndex,
     completedMilestones,
-    bestScore: Math.max(0, Math.floor(Number(raw.bestScore ?? 0))),
-    bestRunMass: Math.max(0, Number(raw.bestRunMass ?? 0)),
+    bestScore: Math.min(2_147_483_647, sanitizeNonNegativeInteger(raw.bestScore, 0)),
+    bestRunMass: sanitizeNonNegativeNumber(raw.bestRunMass, 0),
     totalRuns,
-    runsAtCurrentMilestone: Math.max(0, Math.floor(Number(raw.runsAtCurrentMilestone ?? 0))),
-    prevFinalMass: Math.max(0, Number(raw.prevFinalMass ?? 0)),
+    runsAtCurrentMilestone: sanitizeNonNegativeInteger(raw.runsAtCurrentMilestone, 0),
+    prevFinalMass: sanitizeNonNegativeNumber(raw.prevFinalMass, 0),
     diamondSpawnState: {
-      remaining: Math.max(0, Math.floor(Number(raw.diamondSpawnState?.remaining ?? base.diamondSpawnState.remaining))),
-      debt: Math.max(0, Math.floor(Number(raw.diamondSpawnState?.debt ?? 0))),
+      remaining: sanitizeNonNegativeInteger(
+        raw.diamondSpawnState?.remaining,
+        base.diamondSpawnState.remaining,
+      ),
+      debt: sanitizeNonNegativeInteger(raw.diamondSpawnState?.debt, 0),
     },
-    postBreakthroughBonusRuns: Math.max(0, Math.floor(Number(raw.postBreakthroughBonusRuns ?? 0))),
+    postBreakthroughBonusRuns: sanitizeNonNegativeInteger(raw.postBreakthroughBonusRuns, 0),
     hasCompletedOnboarding:
       typeof raw.hasCompletedOnboarding === 'boolean'
         ? raw.hasCompletedOnboarding
         : totalRuns > 0,
     settings: {
-      ...base.settings,
-      ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}),
+      soundEnabled:
+        typeof rawSettings.soundEnabled === 'boolean'
+          ? rawSettings.soundEnabled
+          : base.settings.soundEnabled,
+      screenShake:
+        typeof rawSettings.screenShake === 'boolean'
+          ? rawSettings.screenShake
+          : base.settings.screenShake,
+      reducedEffects:
+        typeof rawSettings.reducedEffects === 'boolean'
+          ? rawSettings.reducedEffects
+          : base.settings.reducedEffects,
+      showDamageNumbers:
+        typeof rawSettings.showDamageNumbers === 'boolean'
+          ? rawSettings.showDamageNumbers
+          : base.settings.showDamageNumbers,
+      darkArenaBackdrop:
+        typeof rawSettings.darkArenaBackdrop === 'boolean'
+          ? rawSettings.darkArenaBackdrop
+          : base.settings.darkArenaBackdrop,
+      pointerControl:
+        rawSettings.pointerControl === 'drag' || rawSettings.pointerControl === 'follow'
+          ? rawSettings.pointerControl
+          : base.settings.pointerControl,
     },
   };
 }

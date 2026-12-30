@@ -1,5 +1,5 @@
-import { SingularityGame } from '@/features/RestGames/Singularity/SingularityGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function SingularityPage() {
-  return <SingularityGame />;
+  return <GameRouteLoader gameId="singularity" />;
 }

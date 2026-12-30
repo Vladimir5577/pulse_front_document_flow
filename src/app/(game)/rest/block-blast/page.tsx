@@ -1,5 +1,5 @@
-import { BlockBlastGame } from '@/features/RestGames/BlockBlastGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function BlockBlastPage() {
-  return <BlockBlastGame />;
+  return <GameRouteLoader gameId="block-blast" />;
 }

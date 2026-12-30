@@ -68,8 +68,6 @@ const appReducer = combineReducers({
   fileGroups: fileGroupsSlice,
 });
 
-// при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».
-// Каждый slice на это отвечает своим initialState, и в Redux попадает уже он.
 const rootReducer: typeof appReducer = (state, action) =>
   appReducer(clearUser.match(action) ? undefined : state, action);
 

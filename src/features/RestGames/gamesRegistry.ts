@@ -1,24 +1,40 @@
 export type PortalGameId =
   | 'kopatel'
-  | 'bastion'
   | 'singularity'
   | 'block-blast'
   | 'tetris'
   | 'backgammon'
   | 'frog';
 
+export type PortalGameCategory = 'clicker' | 'puzzle' | 'arcade';
+
 export type PortalGameEntry = {
   id: PortalGameId;
   href: string;
   title: string;
   genre: string;
-  badge?: string;
+  category: PortalGameCategory;
+  categoryLabel: string;
   description: string;
+  previewImage: string;
   accentColor: string;
   fullBleed: boolean;
+  badge?: string;
   isFeatured?: boolean;
   tags: readonly string[];
 };
+
+export type PortalGameCategoryFilter = {
+  id: 'all' | PortalGameCategory;
+  label: string;
+};
+
+export const PORTAL_GAME_CATEGORIES: readonly PortalGameCategoryFilter[] = [
+  { id: 'all', label: 'Все игры' },
+  { id: 'clicker', label: 'Кликеры' },
+  { id: 'puzzle', label: 'Головоломки' },
+  { id: 'arcade', label: 'Аркады и настольные' },
+];
 
 export const PORTAL_GAMES: readonly PortalGameEntry[] = [
   {
@@ -26,33 +42,27 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     href: '/rest/kopatel',
     title: 'ГУП ДНР КОПАТЕЛЬ',
     genre: 'Кликер / Добыча',
+    category: 'clicker',
+    categoryLabel: 'Кликеры',
     badge: 'Полная версия',
     description:
-      'Добывайте 8 видов руды на время, плавьте слитки, открывайте 154 узла древа навыков, куйте 14 кирок со скинами, собирайте артефакты и разбейте Большой Камень.',
+      'Добывайте руду на время, плавьте слитки, куйте кирки и прокачивайте древо навыков до Большого Камня.',
+    previewImage: '/games/previews/kopatel.webp',
     accentColor: '#f59e0b',
     fullBleed: true,
     isFeatured: true,
     tags: ['Автосохранение', 'Таблица рекордов', 'Русский язык'],
   },
   {
-    id: 'bastion',
-    href: '/rest/bastion',
-    title: 'ГУП ДНР Бастион',
-    genre: 'Осада / Артиллерия',
-    badge: 'Кампания и 2×2',
-    description:
-      'Пошаговая осада разрушаемых замков: 100 уровней кампании, 36 видов оружия, 20 укреплений, бои с ботом, 1×1 и кооператив 2×2.',
-    accentColor: '#eab308',
-    fullBleed: false,
-    tags: ['Кампания 100 уровней', 'Онлайн 1×1 и 2×2', 'Рейтинг Elo'],
-  },
-  {
     id: 'singularity',
     href: '/rest/singularity',
     title: 'Сингулярность',
     genre: 'Космический кликер',
+    category: 'clicker',
+    categoryLabel: 'Кликеры',
     description:
       'Развивайте космическую инфраструктуру от орбитальных станций до технологической сингулярности.',
+    previewImage: '/games/previews/singularity.webp',
     accentColor: '#8b5cf6',
     fullBleed: false,
     tags: ['Эпохи', 'Улучшения', 'Рейтинг'],
@@ -62,8 +72,11 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     href: '/rest/block-blast',
     title: 'Block Blast',
     genre: 'Головоломка / Кампания',
+    category: 'puzzle',
+    categoryLabel: 'Головоломки',
     description:
-      'Размещайте блоки на поле 8×8, очищайте ряды сериями и проходите уровни кампании.',
+      'Размещайте фигуры на поле 8×8, очищайте линии сериями и проходите уровни кампании.',
+    previewImage: '/games/previews/block-blast.webp',
     accentColor: '#0ea5e9',
     fullBleed: false,
     tags: ['Кампания', 'Комбо', 'Рейтинг'],
@@ -72,9 +85,12 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     id: 'tetris',
     href: '/rest/tetris',
     title: 'Тетрис',
-    genre: 'Классическая аркада',
+    genre: 'Классическая головоломка',
+    category: 'puzzle',
+    categoryLabel: 'Головоломки',
     description:
-      'Классические фигуры с ускоряющимся темпом, предпросмотром и корпоративной таблицей рекордов.',
+      'Классические фигуры с растущей скоростью, предпросмотром хода и общей таблицей рекордов.',
+    previewImage: '/games/previews/tetris.webp',
     accentColor: '#22c55e',
     fullBleed: false,
     tags: ['Клавиатура и сенсор', 'Рейтинг'],
@@ -84,8 +100,11 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     href: '/rest/backgammon',
     title: 'Длинные нарды',
     genre: 'Настольная / PvP и бот',
+    category: 'arcade',
+    categoryLabel: 'Аркады и настольные',
     description:
       'Сетевые партии с коллегами, приватные комнаты по коду, игра против бота и рейтинг Elo.',
+    previewImage: '/games/previews/backgammon.webp',
     accentColor: '#d97706',
     fullBleed: false,
     tags: ['Онлайн PvP', 'Бот', 'Рейтинг Elo'],
@@ -95,8 +114,11 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     href: '/rest/frog',
     title: 'Лягуш',
     genre: 'Аркада / Zuma',
+    category: 'arcade',
+    categoryLabel: 'Аркады и настольные',
     description:
-      'Стреляйте разноцветными шарами по движущейся цепочке и собирайте серии из трёх одинаковых цветов.',
+      'Стреляйте цветными шарами по движущейся цепочке и собирайте серии из трёх одинаковых.',
+    previewImage: '/games/previews/frog.webp',
     accentColor: '#10b981',
     fullBleed: true,
     tags: ['Аркада', 'Быстрые раунды'],
@@ -107,5 +129,11 @@ export function findPortalGameByPath(pathname: string | null): PortalGameEntry |
   if (!pathname) {
     return undefined;
   }
-  return PORTAL_GAMES.find((game) => pathname === game.href || pathname.startsWith(`${game.href}/`));
+  return PORTAL_GAMES.find(
+    (game) => pathname === game.href || pathname.startsWith(`${game.href}/`),
+  );
+}
+
+export function findPortalGameById(id: PortalGameId): PortalGameEntry | undefined {
+  return PORTAL_GAMES.find((game) => game.id === id);
 }
