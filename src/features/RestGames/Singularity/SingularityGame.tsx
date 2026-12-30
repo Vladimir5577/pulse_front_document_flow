@@ -34,6 +34,7 @@ import {
   resolveStats,
 } from './formulas';
 import {
+  DEFAULT_PULSE_CANVAS_PALETTE,
   computeCanvasScale,
   readPulseCanvasPalette,
   renderIdlePreview,
@@ -136,13 +137,14 @@ export function SingularityGame() {
   const [hud, setHud] = useState<HudSnapshot>(() => createIdleHudSnapshot(createDefaultSave()));
 
   const stageContainerRef = useRef<HTMLElement | null>(null);
+  const activeFullscreenElementRef = useRef<HTMLElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 960, height: 540 });
   const simRef = useRef<RunSimulation | null>(null);
   const saveRef = useRef<SingularitySaveData>(save);
   const accountKeyRef = useRef<string | null>(accountKey);
-  const paletteRef = useRef<PulseCanvasPalette>(readPulseCanvasPalette());
+  const paletteRef = useRef<PulseCanvasPalette>(DEFAULT_PULSE_CANVAS_PALETTE);
   const audioRef = useRef<SingularityAudio | null>(null);
   const pointerRef = useRef<{
     active: boolean;
@@ -155,8 +157,13 @@ export function SingularityGame() {
   const isFullscreen = isNativeFullscreen || isFallbackFullscreen;
 
   useEffect(() => {
-    audioRef.current = new SingularityAudio();
+    const audio = new SingularityAudio();
+    audioRef.current = audio;
     paletteRef.current = readPulseCanvasPalette();
+    return () => {
+      audio.dispose();
+      audioRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -193,16 +200,25 @@ export function SingularityGame() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const initialStageElement = stageContainerRef.current;
     const syncNativeFullscreen = () => {
       const stageElement = stageContainerRef.current;
       const active = Boolean(stageElement && document.fullscreenElement === stageElement);
+      activeFullscreenElementRef.current = active ? stageElement : null;
       setIsNativeFullscreen(active);
       if (active) {
         setIsFallbackFullscreen(false);
       }
     };
     document.addEventListener('fullscreenchange', syncNativeFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncNativeFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncNativeFullscreen);
+      const activeElement = activeFullscreenElementRef.current ?? initialStageElement;
+      if (activeElement && document.fullscreenElement === activeElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+      activeFullscreenElementRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -299,6 +315,8 @@ export function SingularityGame() {
     }
     if (document.fullscreenElement !== stageElement) {
       setIsFallbackFullscreen(true);
+    } else {
+      activeFullscreenElementRef.current = stageElement;
     }
   }, []);
 
@@ -453,13 +471,26 @@ export function SingularityGame() {
   }, [pauseActiveRun, isFullscreen]);
 
   useEffect(() => {
+    const clearActiveInputs = () => {
+      keysRef.current.clear();
+      pointerRef.current.active = false;
+      pointerRef.current.down = false;
+    };
     const onVisibilityChange = () => {
       if (document.hidden) {
+        clearActiveInputs();
         pauseActiveRun();
       }
     };
+    const onWindowBlur = () => {
+      clearActiveInputs();
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
+    };
   }, [pauseActiveRun]);
 
   useEffect(() => {
@@ -549,10 +580,8 @@ export function SingularityGame() {
 
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const measured = canvasSizeRef.current;
-      const rect = canvas.getBoundingClientRect();
-      const logicalWidth = rect.width > 0 ? rect.width : measured.width;
-      const logicalHeight = rect.height > 0 ? rect.height : measured.height;
+      const { width: logicalWidth, height: logicalHeight } = canvasSizeRef.current;
+      if (logicalWidth <= 0 || logicalHeight <= 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.max(1, Math.round(logicalWidth * dpr));
       const pixelHeight = Math.max(1, Math.round(logicalHeight * dpr));

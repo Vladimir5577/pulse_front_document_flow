@@ -1,5 +1,5 @@
-import { KeepOnMiningGame } from '@/features/RestGames/KeepOnMining/KeepOnMiningGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function KopatelPage() {
-  return <KeepOnMiningGame />;
+  return <GameRouteLoader gameId="kopatel" />;
 }

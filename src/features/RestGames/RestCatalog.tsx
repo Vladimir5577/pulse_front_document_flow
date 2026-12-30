@@ -1,164 +1,330 @@
 'use client';
 
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { PORTAL_GAMES, type PortalGameEntry, type PortalGameId } from './gamesRegistry';
+import { ReactReduxContext } from 'react-redux';
+import {
+  PORTAL_GAME_CATEGORIES,
+  PORTAL_GAMES,
+  findPortalGameById,
+  type PortalGameCategory,
+  type PortalGameEntry,
+  type PortalGameId,
+} from './gamesRegistry';
+import {
+  openGameInDedicatedWindow,
+  readRecentGames,
+  readSavedProgressMap,
+  type RecentGameEntry,
+  type SavedGameProgressSummary,
+} from './restProgress';
 import styles from './RestCatalog.module.css';
 
-function renderGameGlyph(id: PortalGameId) {
-  switch (id) {
-    case 'bastion':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <path d="M4 20V8h3V5h3v3h4V5h3v3h3v12H4Z" />
-          <path d="M10 20v-5a2 2 0 0 1 4 0v5" />
-        </svg>
-      );
-    case 'singularity':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="4" />
-          <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-24 12 12)" />
-          <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(24 12 12)" />
-        </svg>
-      );
-    case 'block-blast':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
-          <rect x="3" y="3" width="8" height="8" rx="2" />
-          <rect x="13" y="3" width="8" height="8" rx="2" opacity="0.7" />
-          <rect x="3" y="13" width="8" height="8" rx="2" opacity="0.7" />
-          <rect x="13" y="13" width="8" height="8" rx="2" />
-        </svg>
-      );
-    case 'tetris':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
-          <rect x="4" y="14" width="5" height="5" rx="1" />
-          <rect x="9.5" y="14" width="5" height="5" rx="1" />
-          <rect x="15" y="14" width="5" height="5" rx="1" />
-          <rect x="9.5" y="8.5" width="5" height="5" rx="1" />
-        </svg>
-      );
-    case 'backgammon':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="12" y1="4" x2="12" y2="20" />
-          <circle cx="7.5" cy="9" r="2" fill="currentColor" />
-          <circle cx="16.5" cy="15" r="2" fill="currentColor" />
-        </svg>
-      );
-    case 'frog':
-      return (
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="7" cy="12" r="3" fill="currentColor" />
-          <circle cx="13" cy="9" r="3" />
-          <circle cx="17" cy="15" r="3" fill="currentColor" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+type ActiveCategoryId = 'all' | PortalGameCategory;
+
+type AuthStateSlice = {
+  auth?: {
+    user?: {
+      id?: number | string | null;
+    } | null;
+  };
+};
+
+type ResolvedRecentGame = {
+  entry: RecentGameEntry;
+  game: PortalGameEntry;
+  progress: SavedGameProgressSummary | null;
+};
+
+const MAX_RECENT_STRIP_GAMES = 3;
+const COVER_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw';
+
+function getServerAccountSnapshot(): string | number | null {
+  return null;
 }
 
-function getBannerBackground(game: PortalGameEntry): string {
-  switch (game.id) {
-    case 'bastion':
-      return 'radial-gradient(circle at 20% 25%, rgba(234, 179, 8, 0.28), #0d1017 72%)';
-    case 'singularity':
-      return 'radial-gradient(circle at 20% 25%, rgba(139, 92, 246, 0.28), #0d1017 72%)';
-    case 'block-blast':
-      return 'radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.26), #0d1017 72%)';
-    case 'tetris':
-      return 'radial-gradient(circle at 20% 25%, rgba(52, 211, 153, 0.26), #0d1017 72%)';
-    case 'backgammon':
-      return 'radial-gradient(circle at 20% 25%, rgba(251, 191, 36, 0.24), #0d1017 72%)';
-    case 'frog':
-      return 'radial-gradient(circle at 20% 25%, rgba(16, 185, 129, 0.26), #0d1017 72%)';
-    default:
-      return '#0d1017';
-  }
+function useOptionalAccountId(): string | number | null {
+  const reduxContext = useContext(ReactReduxContext);
+  const store = reduxContext?.store ?? null;
+
+  const subscribeToStore = useCallback(
+    (onStoreChange: () => void) => {
+      if (!store) {
+        return () => undefined;
+      }
+      return store.subscribe(onStoreChange);
+    },
+    [store],
+  );
+
+  const readAccountIdSnapshot = useCallback((): string | number | null => {
+    if (!store) {
+      return null;
+    }
+    const rootState = store.getState() as AuthStateSlice | undefined;
+    return rootState?.auth?.user?.id ?? null;
+  }, [store]);
+
+  return useSyncExternalStore(
+    subscribeToStore,
+    readAccountIdSnapshot,
+    getServerAccountSnapshot,
+  );
+}
+
+function ExternalWindowIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M6.5 3.25H3.75A1.25 1.25 0 0 0 2.5 4.5v7.75a1.25 1.25 0 0 0 1.25 1.25h7.75a1.25 1.25 0 0 0 1.25-1.25V9.5" />
+      <path d="M9.5 2.5h4v4" />
+      <path d="M13.5 2.5 7.75 8.25" />
+    </svg>
+  );
 }
 
 export function RestCatalog() {
-  const featuredGame = PORTAL_GAMES.find((game) => game.isFeatured) ?? PORTAL_GAMES[0];
-  const otherGames = PORTAL_GAMES.filter((game) => game.id !== featuredGame.id);
+  const accountId = useOptionalAccountId();
+  const [selectedCategory, setSelectedCategory] = useState<ActiveCategoryId>('all');
+  const [savedProgressMap, setSavedProgressMap] = useState<
+    Record<PortalGameId, SavedGameProgressSummary> | null
+  >(null);
+  const [recentGames, setRecentGames] = useState<RecentGameEntry[]>([]);
+
+  useEffect(() => {
+    const syncPlayerActivity = () => {
+      setSavedProgressMap(readSavedProgressMap(accountId));
+      setRecentGames(readRecentGames(accountId));
+    };
+
+    const syncActivityOnVisibility = () => {
+      if (!document.hidden) {
+        syncPlayerActivity();
+      }
+    };
+
+    syncPlayerActivity();
+    window.addEventListener('storage', syncPlayerActivity);
+    window.addEventListener('focus', syncPlayerActivity);
+    document.addEventListener('visibilitychange', syncActivityOnVisibility);
+
+    return () => {
+      window.removeEventListener('storage', syncPlayerActivity);
+      window.removeEventListener('focus', syncPlayerActivity);
+      document.removeEventListener('visibilitychange', syncActivityOnVisibility);
+    };
+  }, [accountId]);
+
+  const filteredGames = useMemo(() => {
+    if (selectedCategory === 'all') {
+      return PORTAL_GAMES;
+    }
+    return PORTAL_GAMES.filter((game) => game.category === selectedCategory);
+  }, [selectedCategory]);
+
+  const resolvedRecentGames = useMemo((): ResolvedRecentGame[] => {
+    const resolvedEntries: ResolvedRecentGame[] = [];
+
+    for (const entry of recentGames) {
+      if (resolvedEntries.length >= MAX_RECENT_STRIP_GAMES) {
+        break;
+      }
+      const game = findPortalGameById(entry.gameId);
+      if (!game) {
+        continue;
+      }
+      resolvedEntries.push({
+        entry,
+        game,
+        progress: savedProgressMap ? (savedProgressMap[game.id] ?? null) : null,
+      });
+    }
+
+    return resolvedEntries;
+  }, [recentGames, savedProgressMap]);
+
+  const launchDedicatedGameWindow = useCallback((game: PortalGameEntry) => {
+    openGameInDedicatedWindow(game.href, game.id);
+  }, []);
 
   return (
     <div className={styles.catalogPage}>
-
-      <section className={styles.featuredCard} aria-label={featuredGame.title}>
-        <div className={styles.featuredBody}>
-          <div className={styles.featuredBadgeRow}>
-            {featuredGame.badge && <span className={styles.featuredBadge}>{featuredGame.badge}</span>}
-            <span className={styles.genreChipDark}>{featuredGame.genre}</span>
-          </div>
-          <h2 className={styles.featuredTitle}>{featuredGame.title}</h2>
-          <p className={styles.featuredDesc}>{featuredGame.description}</p>
-          <div className={styles.tagsRow}>
-            {featuredGame.tags.map((tag) => (
-              <span key={tag} className={styles.tagPillDark}>
-                {tag}
-              </span>
-            ))}
-          </div>
-          <Link href={featuredGame.href} className={styles.featuredCta}>
-            Запустить игру →
-          </Link>
+      <header className={styles.headerBar}>
+        <div className={styles.headingGroup}>
+          <h2 className={styles.pageTitle}>Игры</h2>
+          <span
+            className={styles.gameCount}
+            aria-live="polite"
+            aria-label={`Показано игр: ${filteredGames.length}`}
+          >
+            {filteredGames.length}
+          </span>
         </div>
 
-        <div className={styles.featuredArtwork} aria-hidden="true">
-          <Image
-            src="/games/keep-on-mining/sprites/pickaxe_14.webp"
-            alt=""
-            width={78}
-            height={78}
-            unoptimized
-            style={{ objectFit: 'contain' }}
-          />
-          <Image
-            src="/games/keep-on-mining/sprites/rock_gold.webp"
-            alt=""
-            width={104}
-            height={104}
-            unoptimized
-            style={{ objectFit: 'contain' }}
-          />
-          <Image
-            src="/games/keep-on-mining/sprites/diamond.webp"
-            alt=""
-            width={68}
-            height={68}
-            unoptimized
-            style={{ objectFit: 'contain' }}
-          />
+        <div
+          className={styles.categoryGroup}
+          role="group"
+          aria-label="Фильтр по категориям игр"
+        >
+          {PORTAL_GAME_CATEGORIES.map((categoryOption) => {
+            const isActiveCategory = selectedCategory === categoryOption.id;
+            return (
+              <button
+                key={categoryOption.id}
+                type="button"
+                className={styles.categoryButton}
+                aria-pressed={isActiveCategory}
+                onClick={() => setSelectedCategory(categoryOption.id)}
+              >
+                {categoryOption.label}
+              </button>
+            );
+          })}
         </div>
-      </section>
+      </header>
 
-      <section className={styles.gamesGrid} aria-label="Другие игры портала">
-        {otherGames.map((game) => (
-          <article key={game.id} className={styles.gameCard}>
-            <div className={styles.cardBanner} style={{ background: getBannerBackground(game) }}>
-              <div className={styles.cardGlyph}>{renderGameGlyph(game.id)}</div>
-              <span className={styles.cardGenrePill}>{game.genre}</span>
-            </div>
-            <div className={styles.cardContent}>
-              <h3 className={styles.cardTitle}>{game.title}</h3>
-              <p className={styles.cardDesc}>{game.description}</p>
-              <div className={styles.tagsRow}>
-                {game.tags.map((tag) => (
-                  <span key={tag} className={styles.tagPillLight}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <Link href={game.href} className={styles.cardLaunchLink}>
-                Открыть в игровом окне
-              </Link>
-            </div>
-          </article>
-        ))}
+      {resolvedRecentGames.length > 0 && (
+        <section className={styles.recentSection} aria-labelledby="rest-recent-heading">
+          <h3 id="rest-recent-heading" className={styles.sectionHeading}>
+            Недавние
+          </h3>
+          <div className={styles.recentGrid}>
+            {resolvedRecentGames.map(({ game, progress }) => {
+              const recentProgressLabel =
+                progress?.hasSave && progress.progressLabel
+                  ? progress.progressLabel
+                  : game.genre;
+              return (
+                <div key={game.id} className={styles.recentCard}>
+                  <Link
+                    href={game.href}
+                    prefetch={false}
+                    className={styles.recentLink}
+                  >
+                    <span className={styles.recentThumbnail}>
+                      <Image
+                        src={game.previewImage}
+                        alt=""
+                        fill
+                        sizes="88px"
+                        className={styles.recentThumbnailImage}
+                      />
+                    </span>
+                    <span className={styles.recentMeta}>
+                      <span className={styles.recentTitle}>{game.title}</span>
+                      <span className={styles.recentSubtitle}>{recentProgressLabel}</span>
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    className={styles.windowIconButton}
+                    onClick={() => launchDedicatedGameWindow(game)}
+                    title="Открыть в отдельном окне"
+                    aria-label={`Открыть ${game.title} в отдельном окне`}
+                  >
+                    <ExternalWindowIcon />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section aria-label="Каталог игр">
+        {filteredGames.length === 0 ? (
+          <p className={styles.emptyMessage}>В этой категории пока нет игр.</p>
+        ) : (
+          <div className={styles.gamesGrid}>
+            {filteredGames.map((game, gameIndex) => {
+              const gameProgress = savedProgressMap
+                ? (savedProgressMap[game.id] ?? null)
+                : null;
+              const hasSavedProgress = Boolean(gameProgress?.hasSave);
+              const progressChipText =
+                hasSavedProgress && gameProgress?.progressLabel
+                  ? gameProgress.progressLabel
+                  : null;
+
+              return (
+                <article key={game.id} className={styles.gameCard}>
+                  <Link
+                    href={game.href}
+                    prefetch={false}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className={styles.coverLink}
+                  >
+                    <Image
+                      src={game.previewImage}
+                      alt=""
+                      fill
+                      sizes={COVER_IMAGE_SIZES}
+                      priority={gameIndex < 4}
+                      className={styles.coverImage}
+                    />
+                    {progressChipText && (
+                      <span className={styles.progressChip}>{progressChipText}</span>
+                    )}
+                  </Link>
+
+                  <div className={styles.cardBody}>
+                    <div className={styles.cardMetaRow}>
+                      <span className={styles.cardGenre}>{game.genre}</span>
+                      {game.tags.length > 0 && (
+                        <span className={styles.cardFeatureHint}>{game.tags[0]}</span>
+                      )}
+                    </div>
+                    <h3 className={styles.cardTitle}>{game.title}</h3>
+                    <p className={styles.cardDescription}>{game.description}</p>
+                  </div>
+
+                  <div className={styles.cardFooter}>
+                    <Link
+                      href={game.href}
+                      prefetch={false}
+                      aria-label={`${hasSavedProgress ? 'Продолжить' : 'Играть'}: ${game.title}`}
+                      className={
+                        hasSavedProgress
+                          ? styles.launchButtonContinue
+                          : styles.launchButton
+                      }
+                    >
+                      {hasSavedProgress ? 'Продолжить' : 'Играть'}
+                    </Link>
+                    <button
+                      type="button"
+                      className={styles.windowIconButton}
+                      onClick={() => launchDedicatedGameWindow(game)}
+                      title="Открыть в отдельном окне"
+                      aria-label={`Открыть ${game.title} в отдельном окне`}
+                    >
+                      <ExternalWindowIcon />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );

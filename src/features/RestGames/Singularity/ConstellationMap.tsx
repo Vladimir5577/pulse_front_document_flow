@@ -56,7 +56,7 @@ import {
   recommendNodes,
   resolveStats,
 } from './formulas';
-import { readPulseCanvasPalette } from './renderer';
+import { DEFAULT_PULSE_CANVAS_PALETTE, readPulseCanvasPalette } from './renderer';
 import styles from './SingularityGame.module.css';
 import { sharedCelestialSpriteAtlas } from './spriteAtlas';
 import type {
@@ -159,7 +159,7 @@ export function ConstellationMap({
   );
   const m9Laws = useMemo(() => getM9LawsStatus(resolvedStats, 9), [resolvedStats]);
 
-  const [palette, setPalette] = useState<PulseCanvasPalette>(() => readPulseCanvasPalette());
+  const [palette, setPalette] = useState<PulseCanvasPalette>(DEFAULT_PULSE_CANVAS_PALETTE);
   const [viewMode, setViewMode] = useState<'map' | 'list' | 'stats'>('map');
   const [selectedId, setSelectedId] = useState<string>(() => recommendedNodes[0]?.id ?? 'E0F1');
   const [hoveredTooltip, setHoveredTooltip] = useState<HoveredNodeTooltipState | null>(null);
@@ -177,6 +177,7 @@ export function ConstellationMap({
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const flightAnimationRef = useRef<number | null>(null);
+  const purchaseBurstTimersRef = useRef<Set<number>>(new Set());
   const burstCounterRef = useRef(0);
   const activePointersRef = useRef<Map<number, { clientX: number; clientY: number }>>(new Map());
   const pinchStateRef = useRef<{
@@ -211,6 +212,11 @@ export function ConstellationMap({
       panY: 325,
     };
   });
+  const viewportTransformRef = useRef<ViewportTransform>(viewport);
+
+  useEffect(() => {
+    viewportTransformRef.current = viewport;
+  }, [viewport]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -249,7 +255,16 @@ export function ConstellationMap({
     }
   }, []);
 
-  useEffect(() => () => cancelCameraFlight(), [cancelCameraFlight]);
+  useEffect(() => {
+    const burstTimers = purchaseBurstTimersRef.current;
+    return () => {
+      cancelCameraFlight();
+      for (const timerId of burstTimers) {
+        window.clearTimeout(timerId);
+      }
+      burstTimers.clear();
+    };
+  }, [cancelCameraFlight]);
 
   const animateCameraToWorldTarget = useCallback(
     (targetWorldX: number, targetWorldY: number, targetZoom?: number) => {
@@ -258,46 +273,47 @@ export function ConstellationMap({
       const containerHeight = viewportRef.current?.clientHeight ?? viewportSize.height;
 
       if (save.settings.reducedEffects || typeof window === 'undefined') {
-        setViewport((previous) => {
-          const finalZoom = clamp(targetZoom ?? previous.zoom, MIN_MAP_ZOOM, MAX_MAP_ZOOM);
-          return {
-            zoom: finalZoom,
-            panX: containerWidth * 0.48 - targetWorldX * finalZoom,
-            panY: containerHeight * 0.56 - targetWorldY * finalZoom,
-          };
-        });
+        const previous = viewportTransformRef.current;
+        const finalZoom = clamp(targetZoom ?? previous.zoom, MIN_MAP_ZOOM, MAX_MAP_ZOOM);
+        const nextTransform: ViewportTransform = {
+          zoom: finalZoom,
+          panX: containerWidth * 0.48 - targetWorldX * finalZoom,
+          panY: containerHeight * 0.56 - targetWorldY * finalZoom,
+        };
+        viewportTransformRef.current = nextTransform;
+        setViewport(nextTransform);
         return;
       }
 
-      setViewport((startTransform) => {
-        const destinationZoom = clamp(
-          targetZoom ?? startTransform.zoom,
-          MIN_MAP_ZOOM,
-          MAX_MAP_ZOOM,
-        );
-        const destinationPanX = containerWidth * 0.48 - targetWorldX * destinationZoom;
-        const destinationPanY = containerHeight * 0.56 - targetWorldY * destinationZoom;
-        const animationStartTime = performance.now();
-        const durationMs = 280;
+      const startTransform = viewportTransformRef.current;
+      const destinationZoom = clamp(
+        targetZoom ?? startTransform.zoom,
+        MIN_MAP_ZOOM,
+        MAX_MAP_ZOOM,
+      );
+      const destinationPanX = containerWidth * 0.48 - targetWorldX * destinationZoom;
+      const destinationPanY = containerHeight * 0.56 - targetWorldY * destinationZoom;
+      const animationStartTime = performance.now();
+      const durationMs = 280;
 
-        const stepCameraAnimation = (timestamp: number) => {
-          const rawProgress = clamp((timestamp - animationStartTime) / durationMs, 0, 1);
-          const easedProgress = 1 - Math.pow(1 - rawProgress, 3);
-          setViewport({
-            zoom: startTransform.zoom + (destinationZoom - startTransform.zoom) * easedProgress,
-            panX: startTransform.panX + (destinationPanX - startTransform.panX) * easedProgress,
-            panY: startTransform.panY + (destinationPanY - startTransform.panY) * easedProgress,
-          });
-          if (rawProgress < 1) {
-            flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
-          } else {
-            flightAnimationRef.current = null;
-          }
+      const stepCameraAnimation = (timestamp: number) => {
+        const rawProgress = clamp((timestamp - animationStartTime) / durationMs, 0, 1);
+        const easedProgress = 1 - Math.pow(1 - rawProgress, 3);
+        const nextTransform: ViewportTransform = {
+          zoom: startTransform.zoom + (destinationZoom - startTransform.zoom) * easedProgress,
+          panX: startTransform.panX + (destinationPanX - startTransform.panX) * easedProgress,
+          panY: startTransform.panY + (destinationPanY - startTransform.panY) * easedProgress,
         };
+        viewportTransformRef.current = nextTransform;
+        setViewport(nextTransform);
+        if (rawProgress < 1) {
+          flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
+        } else {
+          flightAnimationRef.current = null;
+        }
+      };
 
-        flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
-        return startTransform;
-      });
+      flightAnimationRef.current = window.requestAnimationFrame(stepCameraAnimation);
     },
     [cancelCameraFlight, save.settings.reducedEffects, viewportSize.height, viewportSize.width],
   );
@@ -420,11 +436,13 @@ export function ConstellationMap({
         },
       ]);
 
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
+        purchaseBurstTimersRef.current.delete(timerId);
         setPurchaseBursts((previous) =>
           previous.filter((candidate) => candidate.burstKey !== burstKey),
         );
       }, 680);
+      purchaseBurstTimersRef.current.add(timerId);
     },
     [isDarkCosmicBackdrop, nodeFamilyById, onPurchaseNode, save],
   );

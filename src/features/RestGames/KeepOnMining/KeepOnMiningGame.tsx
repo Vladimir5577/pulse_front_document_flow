@@ -144,6 +144,7 @@ export function KeepOnMiningGame() {
   } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const orePanelRef = useRef<HTMLDivElement | null>(null);
   const oreChipIconRefs = useRef<Partial<Record<OreKind, HTMLSpanElement | null>>>({});
   const audioRef = useRef<KeepOnMiningAudio | null>(null);
   const simRef = useRef<MiningSessionSimulation | null>(null);
@@ -275,7 +276,13 @@ export function KeepOnMiningGame() {
       return;
     }
     let lastTickAt = performance.now();
-    const timer = window.setInterval(() => {
+    let timerId: number | null = null;
+
+    const tickMineCycle = () => {
+      if (document.hidden) {
+        lastTickAt = performance.now();
+        return;
+      }
       const now = performance.now();
       const elapsedSec = Math.min(1.5, Math.max(0.01, (now - lastTickAt) / 1000));
       lastTickAt = now;
@@ -362,10 +369,37 @@ export function KeepOnMiningGame() {
       if (hubTabRef.current === 'mine') {
         setMineElapsedDisplay(mineElapsedRef.current);
       }
-    }, 100);
+    };
+
+    const startInterval = () => {
+      if (timerId !== null || document.hidden) {
+        return;
+      }
+      lastTickAt = performance.now();
+      timerId = window.setInterval(tickMineCycle, 100);
+    };
+
+    const stopInterval = () => {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopInterval();
+      } else {
+        startInterval();
+      }
+    };
+
+    startInterval();
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      window.clearInterval(timer);
+      stopInterval();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [commitSave, isHydrated, screen]);
 
@@ -425,6 +459,28 @@ export function KeepOnMiningGame() {
     sim.setOreHudTargets(nextTargets);
   }, []);
 
+  const unlockedOresKey = stats.unlockedOres.join(',');
+  const hasMiningHud = Boolean(hudSnapshot);
+
+  useEffect(() => {
+    if ((screen !== 'mining' && screen !== 'bigRock') || !hasMiningHud) {
+      return;
+    }
+    const frameId = window.requestAnimationFrame(syncOreHudTargets);
+    const panelElement = orePanelRef.current;
+    if (!panelElement || typeof ResizeObserver === 'undefined') {
+      return () => {
+        window.cancelAnimationFrame(frameId);
+      };
+    }
+    const panelObserver = new ResizeObserver(syncOreHudTargets);
+    panelObserver.observe(panelElement);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      panelObserver.disconnect();
+    };
+  }, [hasMiningHud, screen, sessionRunId, unlockedOresKey, syncOreHudTargets]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (sessionRunId < 0 || !canvas || (screen !== 'menu' && screen !== 'mining' && screen !== 'bigRock')) {
@@ -465,10 +521,23 @@ export function KeepOnMiningGame() {
     let rafId = 0;
     let lastTime = performance.now();
     let hudSyncClock = 0;
-    let targetSyncClock = 0;
     let handledSim: MiningSessionSimulation | null = null;
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const frame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        if (screen === 'menu' || (simRef.current && simRef.current.phase !== 'finished')) {
+          rafId = requestAnimationFrame(frame);
+        }
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const ctx = canvas.getContext('2d');
@@ -479,11 +548,6 @@ export function KeepOnMiningGame() {
         } else if (simRef.current) {
           const sim = simRef.current;
           if (sim.phase !== 'finished') {
-            targetSyncClock += dt;
-            if (targetSyncClock >= 0.25) {
-              targetSyncClock = 0;
-              syncOreHudTargets();
-            }
             sim.step(dt);
             renderMiningWorld(ctx, canvas.width, canvas.height, sim);
 
@@ -531,6 +595,7 @@ export function KeepOnMiningGame() {
     return () => {
       cancelAnimationFrame(initialTargetsRaf);
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       observer.disconnect();
     };
   }, [commitSave, dispatch, isAuthenticated, screen, sessionRunId, syncOreHudTargets]);
@@ -938,7 +1003,7 @@ export function KeepOnMiningGame() {
           <div className={styles.miningTopRow}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
               {!hudSnapshot.isBigRockMode && (
-                <div className={styles.miningOrePanel}>
+                <div ref={orePanelRef} className={styles.miningOrePanel}>
                   {stats.unlockedOres.map((ore) => {
                     const def = ORE_BY_KIND[ore];
                     const isPulsing = (hudSnapshot.orePulseTimers[ore] ?? 0) > 0;

@@ -532,4 +532,15 @@ export class SingularityAudio {
       waveform: 'sine',
     });
   }
+
+  dispose(): void {
+    if (this.audioContext) {
+      const contextToClose = this.audioContext;
+      this.audioContext = null;
+      this.masterInput = null;
+      this.cachedNoiseBuffer = null;
+      void contextToClose.close().catch(() => undefined);
+    }
+    this.lastPlayedTimestampMs = {};
+  }
 }

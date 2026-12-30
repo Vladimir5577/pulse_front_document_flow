@@ -21,9 +21,10 @@ const errors: Record<string, string> = {
 const dicePips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 
 function Die({ value }: { value: number }) {
+  const pips = dicePips[value - 1] ?? [];
   return (
     <span className={styles.die} role="img" aria-label={String(value)}>
-      {dicePips[value - 1].map(cell => <i key={cell} style={{ gridArea: `${Math.ceil(cell / 3)} / ${(cell - 1) % 3 + 1}` }} />)}
+      {pips.map(cell => <i key={cell} style={{ gridArea: `${Math.ceil(cell / 3)} / ${(cell - 1) % 3 + 1}` }} />)}
     </span>
   );
 }
@@ -300,11 +301,18 @@ export function BackgammonGame() {
         setConnectionLost(true);
       }
     };
-    void load();
-    const timer = window.setInterval(() => void load(), 1800);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void load();
+    };
+    if (!document.hidden) void load();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 1800);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       mounted = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       polling.current?.abort();
       polling.current = undefined;
     };

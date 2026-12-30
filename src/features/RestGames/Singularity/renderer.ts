@@ -10,7 +10,7 @@ import type {
   SingularitySettings,
 } from './types';
 
-const FALLBACK_PALETTE: PulseCanvasPalette = {
+export const DEFAULT_PULSE_CANVAS_PALETTE: PulseCanvasPalette = {
   bg: '#0e131b',
   surface: '#161c26',
   surfaceSecondary: '#1f2735',
@@ -53,10 +53,10 @@ const LIGHT_STAR_TINTS = ['#475569', '#0369a1', '#6366f1', '#0f766e', '#64748b']
 let cachedNormalizationCtx: CanvasRenderingContext2D | null = null;
 const normalizedColorCache = new Map<string, string>();
 
-function getPaletteProbe(): HTMLElement | null {
+function createPaletteProbe(): HTMLElement | null {
   if (typeof document === 'undefined') return null;
-  const existing = document.querySelector('[data-singularity-palette-probe="true"]');
-  if (existing instanceof HTMLElement) return existing;
+  const host = document.body ?? document.documentElement;
+  if (!host) return null;
   const probe = document.createElement('span');
   probe.setAttribute('data-singularity-palette-probe', 'true');
   probe.style.position = 'fixed';
@@ -65,7 +65,7 @@ function getPaletteProbe(): HTMLElement | null {
   probe.style.width = '0';
   probe.style.height = '0';
   probe.style.opacity = '0';
-  (document.body ?? document.documentElement).appendChild(probe);
+  host.appendChild(probe);
   return probe;
 }
 
@@ -145,72 +145,76 @@ function withAlpha(color: string, alpha: number): string {
 
 export function readPulseCanvasPalette(): PulseCanvasPalette {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return FALLBACK_PALETTE;
+    return DEFAULT_PULSE_CANVAS_PALETTE;
   }
   const root = document.documentElement;
   const styles = window.getComputedStyle(root);
-  const probe = getPaletteProbe();
+  const probe = createPaletteProbe();
 
-  const themeAttr = root.getAttribute('data-theme') ?? '';
-  const parsedTheme = parseAppTheme(themeAttr || undefined);
-  const isDark =
-    isDarkAppTheme(themeAttr) ||
-    root.classList.contains('dark') ||
-    root.style.colorScheme === 'dark' ||
-    parsedTheme.mode === 'dark';
+  try {
+    const themeAttr = root.getAttribute('data-theme') ?? '';
+    const parsedTheme = parseAppTheme(themeAttr || undefined);
+    const isDark =
+      isDarkAppTheme(themeAttr) ||
+      root.classList.contains('dark') ||
+      root.style.colorScheme === 'dark' ||
+      parsedTheme.mode === 'dark';
 
-  const bg = resolveCssColorVariable(styles, probe, '--background', isDark ? '#0e131b' : '#f4f6f8');
-  const surface = resolveCssColorVariable(styles, probe, '--surface', isDark ? '#161c26' : '#ffffff');
-  const surfaceSecondary = resolveCssColorVariable(
-    styles,
-    probe,
-    '--surface-secondary',
-    isDark ? '#1e2633' : '#eaeef2',
-  );
-  const border = resolveCssColorVariable(styles, probe, '--border', isDark ? '#2d3748' : '#d5dce4');
-  const foreground = resolveCssColorVariable(styles, probe, '--foreground', isDark ? '#f1f5f9' : '#0f172a');
-  const muted = resolveCssColorVariable(styles, probe, '--muted', isDark ? '#8c9bae' : '#64748b');
-  const accent = resolveCssColorVariable(styles, probe, '--accent', '#01aa2c');
-  const accentForeground = resolveCssColorVariable(
-    styles,
-    probe,
-    '--accent-foreground',
-    isDark ? '#0f172a' : '#ffffff',
-  );
-  const success = resolveCssColorVariable(styles, probe, '--success', isDark ? '#34d399' : '#059669');
-  const warning = resolveCssColorVariable(styles, probe, '--warning', isDark ? '#fbbf24' : '#d97706');
-  const danger = resolveCssColorVariable(styles, probe, '--danger', isDark ? '#f87171' : '#dc2626');
-  const chart1 = resolveCssColorVariable(styles, probe, '--chart-1', accent);
-  const chart2 = resolveCssColorVariable(styles, probe, '--chart-2', '#8b5cf6');
-  const chart3 = resolveCssColorVariable(styles, probe, '--chart-3', '#0ea5e9');
-  const chart4 = resolveCssColorVariable(styles, probe, '--chart-4', warning);
-  const chart5 = resolveCssColorVariable(styles, probe, '--chart-5', '#ec4899');
+    const bg = resolveCssColorVariable(styles, probe, '--background', isDark ? '#0e131b' : '#f4f6f8');
+    const surface = resolveCssColorVariable(styles, probe, '--surface', isDark ? '#161c26' : '#ffffff');
+    const surfaceSecondary = resolveCssColorVariable(
+      styles,
+      probe,
+      '--surface-secondary',
+      isDark ? '#1e2633' : '#eaeef2',
+    );
+    const border = resolveCssColorVariable(styles, probe, '--border', isDark ? '#2d3748' : '#d5dce4');
+    const foreground = resolveCssColorVariable(styles, probe, '--foreground', isDark ? '#f1f5f9' : '#0f172a');
+    const muted = resolveCssColorVariable(styles, probe, '--muted', isDark ? '#8c9bae' : '#64748b');
+    const accent = resolveCssColorVariable(styles, probe, '--accent', '#01aa2c');
+    const accentForeground = resolveCssColorVariable(
+      styles,
+      probe,
+      '--accent-foreground',
+      isDark ? '#0f172a' : '#ffffff',
+    );
+    const success = resolveCssColorVariable(styles, probe, '--success', isDark ? '#34d399' : '#059669');
+    const warning = resolveCssColorVariable(styles, probe, '--warning', isDark ? '#fbbf24' : '#d97706');
+    const danger = resolveCssColorVariable(styles, probe, '--danger', isDark ? '#f87171' : '#dc2626');
+    const chart1 = resolveCssColorVariable(styles, probe, '--chart-1', accent);
+    const chart2 = resolveCssColorVariable(styles, probe, '--chart-2', '#8b5cf6');
+    const chart3 = resolveCssColorVariable(styles, probe, '--chart-3', '#0ea5e9');
+    const chart4 = resolveCssColorVariable(styles, probe, '--chart-4', warning);
+    const chart5 = resolveCssColorVariable(styles, probe, '--chart-5', '#ec4899');
 
-  const accentSoft = parsedTheme.family === 'graphite' ? chart1 : accent;
+    const accentSoft = parsedTheme.family === 'graphite' ? chart1 : accent;
 
-  return {
-    bg,
-    surface,
-    surfaceSecondary,
-    border,
-    foreground,
-    muted,
-    accent,
-    accentForeground,
-    accentSoft,
-    success,
-    warning,
-    danger,
-    gold: isDark ? '#facc15' : '#b45309',
-    diamond: isDark ? '#38bdf8' : '#0284c7',
-    chart1,
-    chart2,
-    chart3,
-    chart4,
-    chart5,
-    isDark,
-    themeFamily: parsedTheme.family,
-  };
+    return {
+      bg,
+      surface,
+      surfaceSecondary,
+      border,
+      foreground,
+      muted,
+      accent,
+      accentForeground,
+      accentSoft,
+      success,
+      warning,
+      danger,
+      gold: isDark ? '#facc15' : '#b45309',
+      diamond: isDark ? '#38bdf8' : '#0284c7',
+      chart1,
+      chart2,
+      chart3,
+      chart4,
+      chart5,
+      isDark,
+      themeFamily: parsedTheme.family,
+    };
+  } finally {
+    probe?.remove();
+  }
 }
 
 export function computeCanvasScale(width: number, height: number): number {

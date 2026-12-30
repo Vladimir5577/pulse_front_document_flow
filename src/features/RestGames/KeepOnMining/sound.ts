@@ -63,6 +63,7 @@ export class KeepOnMiningAudio {
   private ctx: AudioContext | null = null;
   private readonly buffers = new Map<SoundEffectKey, AudioBuffer>();
   private readonly pendingLoads = new Set<SoundEffectKey>();
+  private readonly activeRequests = new Set<XMLHttpRequest>();
   private readonly lastPlayedAt = new Map<SoundEffectKey, number>();
   private musicElement: HTMLAudioElement | null = null;
   private currentTrackIndex = 0;
@@ -70,6 +71,45 @@ export class KeepOnMiningAudio {
   private musicVolume = 0.35;
   private isMuted = false;
   private musicStarted = false;
+  private hasPendingCorePreload = false;
+  private wasMusicPausedByVisibility = false;
+  private readonly syncDocumentVisibility: () => void;
+
+  constructor() {
+    this.syncDocumentVisibility = () => {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      if (document.hidden) {
+        if (this.musicElement && !this.musicElement.paused) {
+          this.wasMusicPausedByVisibility = true;
+          this.musicElement.pause();
+        }
+        if (this.ctx && this.ctx.state === 'running') {
+          void this.ctx.suspend().catch(() => undefined);
+        }
+        return;
+      }
+      if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted) {
+        void this.ctx.resume().catch(() => undefined);
+      }
+      if (
+        this.wasMusicPausedByVisibility &&
+        this.musicElement &&
+        this.musicStarted &&
+        !this.isMuted &&
+        this.musicVolume > 0.001
+      ) {
+        this.wasMusicPausedByVisibility = false;
+        void this.musicElement.play().catch(() => undefined);
+      } else {
+        this.wasMusicPausedByVisibility = false;
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.syncDocumentVisibility);
+    }
+  }
 
   configure(sfxVolume: number, musicVolume: number, isMuted: boolean): void {
     this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
@@ -78,7 +118,10 @@ export class KeepOnMiningAudio {
     if (this.musicElement) {
       this.musicElement.volume = this.isMuted ? 0 : this.musicVolume;
       if (this.isMuted || this.musicVolume <= 0.001) {
+        this.wasMusicPausedByVisibility = false;
         this.musicElement.pause();
+      } else if (typeof document !== 'undefined' && document.hidden) {
+        this.wasMusicPausedByVisibility = true;
       } else if (this.musicStarted && this.musicElement.paused) {
         void this.musicElement.play().catch(() => undefined);
       }
@@ -100,6 +143,9 @@ export class KeepOnMiningAudio {
     if (this.ctx && this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => undefined);
     }
+    if (this.ctx && this.hasPendingCorePreload) {
+      this.preloadCoreSfx();
+    }
     this.startMusicIfAllowed();
   }
 
@@ -115,12 +161,20 @@ export class KeepOnMiningAudio {
       this.currentTrackIndex = (this.currentTrackIndex + 1) % MUSIC_TRACKS.length;
       audio.src = `${AUDIO_BASE_PATH}${MUSIC_TRACKS[this.currentTrackIndex]}`;
       if (!this.isMuted && this.musicVolume > 0.001) {
-        void audio.play().catch(() => undefined);
+        if (typeof document !== 'undefined' && document.hidden) {
+          this.wasMusicPausedByVisibility = true;
+        } else {
+          void audio.play().catch(() => undefined);
+        }
       }
     });
     this.musicElement = audio;
     if (!this.isMuted && this.musicVolume > 0.001) {
-      void audio.play().catch(() => undefined);
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.wasMusicPausedByVisibility = true;
+      } else {
+        void audio.play().catch(() => undefined);
+      }
     }
   }
 
@@ -130,17 +184,25 @@ export class KeepOnMiningAudio {
     }
     this.pendingLoads.add(key);
     const xhr = new XMLHttpRequest();
+    this.activeRequests.add(xhr);
+    const cleanupRequest = () => {
+      this.activeRequests.delete(xhr);
+    };
     xhr.open('GET', `${AUDIO_BASE_PATH}${SFX_FILES[key]}`, true);
     xhr.responseType = 'arraybuffer';
     xhr.onload = () => {
+      cleanupRequest();
       if (!this.ctx || xhr.status < 200 || xhr.status >= 300 || !xhr.response) {
         this.pendingLoads.delete(key);
         return;
       }
-      void this.ctx
+      const activeCtx = this.ctx;
+      void activeCtx
         .decodeAudioData(xhr.response as ArrayBuffer)
         .then((decoded) => {
-          this.buffers.set(key, decoded);
+          if (this.ctx === activeCtx) {
+            this.buffers.set(key, decoded);
+          }
         })
         .catch(() => undefined)
         .finally(() => {
@@ -148,12 +210,22 @@ export class KeepOnMiningAudio {
         });
     };
     xhr.onerror = () => {
+      cleanupRequest();
+      this.pendingLoads.delete(key);
+    };
+    xhr.onabort = () => {
+      cleanupRequest();
       this.pendingLoads.delete(key);
     };
     xhr.send();
   }
 
   preloadCoreSfx(): void {
+    if (!this.ctx) {
+      this.hasPendingCorePreload = true;
+      return;
+    }
+    this.hasPendingCorePreload = false;
     const core: SoundEffectKey[] = [
       'pickaxeHit',
       'rockHit1',
@@ -218,14 +290,25 @@ export class KeepOnMiningAudio {
   }
 
   dispose(): void {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.syncDocumentVisibility);
+    }
+    this.wasMusicPausedByVisibility = false;
+    this.hasPendingCorePreload = false;
+    const requestsToAbort = Array.from(this.activeRequests);
+    this.activeRequests.clear();
+    for (const xhr of requestsToAbort) {
+      xhr.abort();
+    }
     if (this.musicElement) {
       this.musicElement.pause();
       this.musicElement.src = '';
       this.musicElement = null;
     }
     if (this.ctx) {
-      void this.ctx.close().catch(() => undefined);
+      const contextToClose = this.ctx;
       this.ctx = null;
+      void contextToClose.close().catch(() => undefined);
     }
     this.buffers.clear();
     this.pendingLoads.clear();

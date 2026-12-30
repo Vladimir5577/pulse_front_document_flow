@@ -1,5 +1,5 @@
-import { TetrisGame } from '@/features/RestGames/TetrisGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function TetrisPage() {
-  return <TetrisGame />;
+  return <GameRouteLoader gameId="tetris" />;
 }
