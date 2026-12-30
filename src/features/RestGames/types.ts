@@ -4,8 +4,6 @@ export type Game =
   | 'block-blast'
   | 'singularity'
   | 'kopatel'
-  | 'bastion'
-  | 'hate'
   | 'zuma';
 
 export type Score = { name: string; score: number };

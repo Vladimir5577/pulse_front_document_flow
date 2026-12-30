@@ -1,5 +1,5 @@
-import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
+import { redirect } from 'next/navigation';
 
-export default function BastionPage() {
-  return <GameRouteLoader gameId="bastion" />;
+export default function BastionRedirectPage() {
+  redirect('/rest');
 }

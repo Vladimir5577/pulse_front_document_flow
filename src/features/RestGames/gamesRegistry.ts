@@ -1,6 +1,4 @@
 export type PortalGameId =
-  | 'hate'
-  | 'bastion'
   | 'kopatel'
   | 'singularity'
   | 'block-blast'
@@ -8,7 +6,7 @@ export type PortalGameId =
   | 'backgammon'
   | 'frog';
 
-export type PortalGameCategory = 'strategy' | 'clicker' | 'puzzle' | 'arcade';
+export type PortalGameCategory = 'clicker' | 'puzzle' | 'arcade';
 
 export type PortalGameEntry = {
   id: PortalGameId;
@@ -33,7 +31,6 @@ export type PortalGameCategoryFilter = {
 
 export const PORTAL_GAME_CATEGORIES: readonly PortalGameCategoryFilter[] = [
   { id: 'all', label: 'Все игры' },
-  { id: 'strategy', label: 'Стратегии' },
   { id: 'clicker', label: 'Кликеры' },
   { id: 'puzzle', label: 'Головоломки' },
   { id: 'arcade', label: 'Аркады и настольные' },
@@ -55,36 +52,6 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     fullBleed: true,
     isFeatured: true,
     tags: ['Автосохранение', 'Таблица рекордов', 'Русский язык'],
-  },
-  {
-    id: 'hate',
-    href: '/rest/hate',
-    title: 'ГУП ДНР ХЕЙТ',
-    genre: 'Артиллерия / Мультиплеер',
-    category: 'strategy',
-    categoryLabel: 'Стратегии',
-    badge: 'Комнаты 2–4',
-    description:
-      'Пошаговая 2D-артиллерия на 6 локациях ДНР: IT-команда ДСК, 22 вида оружия и комнаты 2–4 игрока.',
-    previewImage: '/games/previews/hate.webp',
-    accentColor: '#facc15',
-    fullBleed: true,
-    tags: ['6 карт ДНР', 'Комнаты 2–4', '22 оружия'],
-  },
-  {
-    id: 'bastion',
-    href: '/rest/bastion',
-    title: 'Бастион',
-    genre: 'Тактика / Артиллерия',
-    category: 'strategy',
-    categoryLabel: 'Стратегии',
-    badge: 'Реальное время',
-    description:
-      'Артиллерийские дуэли крепостей с активной паузой, экипажем, энергетикой, ПВО, щитами и 12 миссиями.',
-    previewImage: '/games/previews/bastion.webp',
-    accentColor: '#dc2626',
-    fullBleed: true,
-    tags: ['Активная пауза', '16 орудий', 'Абордаж и ПВО'],
   },
   {
     id: 'singularity',

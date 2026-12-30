@@ -15,7 +15,7 @@ export function Leaderboard({ game }: { game: Game }) {
   const scoreRows = leaderboardState.items;
   const personalRecord = leaderboardState.personal;
   const loadStatus = leaderboardState.status;
-  const isEloRating = game === 'backgammon' || game === 'hate';
+  const isEloRating = game === 'backgammon';
 
   const currentUserDisplayName = useMemo(() => {
     if (!currentUser) {

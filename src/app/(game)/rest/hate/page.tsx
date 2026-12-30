@@ -1,5 +1,5 @@
-import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
+import { redirect } from 'next/navigation';
 
-export default function DonbassHatePage() {
-  return <GameRouteLoader gameId="hate" />;
+export default function HateRedirectPage() {
+  redirect('/rest');
 }

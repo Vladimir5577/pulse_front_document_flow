@@ -18,8 +18,6 @@ import {
 
 const EXPECTED_GAME_IDS: readonly PortalGameId[] = [
   'kopatel',
-  'hate',
-  'bastion',
   'singularity',
   'block-blast',
   'tetris',
@@ -28,11 +26,9 @@ const EXPECTED_GAME_IDS: readonly PortalGameId[] = [
 ];
 
 describe('gamesRegistry', () => {
-  it('registers all 8 portal games with unique routes, concise descriptions, and valid WebP preview paths', () => {
-    expect(PORTAL_GAMES).toHaveLength(8);
+  it('registers all 6 portal games with unique routes, concise descriptions, and valid WebP preview paths', () => {
+    expect(PORTAL_GAMES).toHaveLength(6);
     expect(PORTAL_GAMES.map((game) => game.id)).toEqual(EXPECTED_GAME_IDS);
-    expect(findPortalGameById('bastion')?.title).toBe('Бастион');
-    expect(findPortalGameById('hate')?.title).toBe('ГУП ДНР ХЕЙТ');
 
     const seenHrefs = new Set<string>();
     const categoryLabelById = new Map(
@@ -61,7 +57,6 @@ describe('gamesRegistry', () => {
   it('assigns every game to the expected category filter', () => {
     expect(PORTAL_GAME_CATEGORIES.map((category) => category.id)).toEqual([
       'all',
-      'strategy',
       'clicker',
       'puzzle',
       'arcade',
@@ -70,7 +65,6 @@ describe('gamesRegistry', () => {
     const idsByCategory = (categoryId: string) =>
       PORTAL_GAMES.filter((game) => game.category === categoryId).map((game) => game.id);
 
-    expect(idsByCategory('strategy')).toEqual(['hate', 'bastion']);
     expect(idsByCategory('clicker')).toEqual(['kopatel', 'singularity']);
     expect(idsByCategory('puzzle')).toEqual(['block-blast', 'tetris']);
     expect(idsByCategory('arcade')).toEqual(['backgammon', 'frog']);
@@ -101,7 +95,7 @@ describe('readSavedProgressMap', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns empty summaries for all 8 games when storage is empty or contains settings only', () => {
+  it('returns empty summaries for all 6 games when storage is empty or contains settings only', () => {
     window.localStorage.setItem('pulse:tetris:controls', JSON.stringify({ left: 'ArrowLeft' }));
 
     const progressMap = readSavedProgressMap(42);
@@ -156,38 +150,6 @@ describe('readSavedProgressMap', () => {
     });
   });
 
-  it('reads bastion progress labels accurately', () => {
-    window.localStorage.setItem(
-      'pulse:redcon:save:v1',
-      JSON.stringify({ totalBattles: 0, completedMissions: [] }),
-    );
-
-    const untouchedMap = readSavedProgressMap();
-    expect(untouchedMap.bastion.hasSave).toBe(false);
-
-    window.localStorage.setItem(
-      'pulse:redcon:save:v1',
-      JSON.stringify({ totalBattles: 3, completedMissions: [] }),
-    );
-
-    const battlesOnlyMap = readSavedProgressMap();
-    expect(battlesOnlyMap.bastion).toEqual({
-      gameId: 'bastion',
-      hasSave: true,
-      progressLabel: 'Боёв: 3',
-    });
-
-    window.localStorage.setItem(
-      'pulse:redcon:save:v1',
-      JSON.stringify({ totalBattles: 7, completedMissions: [1, 2, 3, 4] }),
-    );
-    expect(readSavedProgressMap().bastion).toEqual({
-      gameId: 'bastion',
-      hasSave: true,
-      progressLabel: 'Миссий: 4',
-    });
-  });
-
   it('reads account-scoped singularity and block-blast saves with guest fallback', () => {
     window.localStorage.setItem(
       'pulse:singularity:save:v2:guest',
@@ -229,10 +191,6 @@ describe('readSavedProgressMap', () => {
       'pulse:keep-on-mining:save:v1:77',
       JSON.stringify({ level: 15, stats: { miningSessions: 4, totalRocksMined: 120 } }),
     );
-    window.localStorage.setItem(
-      'pulse:redcon:save:v1:77',
-      JSON.stringify({ totalBattles: 5, completedMissions: [1, 2, 3] }),
-    );
     window.localStorage.setItem('pulse:tetris:best:v1:77', '24500');
     window.localStorage.setItem(
       'pulse:frog:save:v1:77',
@@ -241,11 +199,9 @@ describe('readSavedProgressMap', () => {
 
     const fullScopedMap = readSavedProgressMap(77);
     expect(fullScopedMap.kopatel.progressLabel).toBe('Ур. 15');
-    expect(fullScopedMap.bastion.progressLabel).toBe('Миссий: 3');
     expect(fullScopedMap.tetris.progressLabel).toBe(`Рекорд: ${(24500).toLocaleString('ru-RU')}`);
     expect(fullScopedMap.frog.progressLabel).toBe('Ур. 4');
     expect(readSavedProgressMap(88).kopatel.hasSave).toBe(false);
-    expect(readSavedProgressMap(88).bastion.hasSave).toBe(false);
   });
 
   it('detects singularity progress from purchasedNodes alone and handles corrupt values safely', () => {
@@ -254,7 +210,6 @@ describe('readSavedProgressMap', () => {
       JSON.stringify({ totalRuns: 0, stardust: 0, purchasedNodes: { CORE_1: 1 } }),
     );
     window.localStorage.setItem('pulse:keep-on-mining:save:v1', '{broken-json');
-    window.localStorage.setItem('pulse:redcon:save:v1', '[]');
     window.localStorage.setItem('pulse:block-blast:campaign:guest', 'not-a-number');
 
     const progressMap = readSavedProgressMap();
@@ -264,7 +219,6 @@ describe('readSavedProgressMap', () => {
       progressLabel: 'Есть сохранение',
     });
     expect(progressMap.kopatel.hasSave).toBe(false);
-    expect(progressMap.bastion.hasSave).toBe(false);
     expect(progressMap['block-blast'].hasSave).toBe(false);
   });
 
@@ -303,21 +257,21 @@ describe('recent games tracking', () => {
     nowSpy.mockReturnValueOnce(1000);
     recordRecentGame('kopatel', 55);
     nowSpy.mockReturnValueOnce(2000);
-    recordRecentGame('bastion', 55);
+    recordRecentGame('singularity', 55);
     nowSpy.mockReturnValueOnce(3000);
-    recordRecentGame('hate', 55);
+    recordRecentGame('block-blast', 55);
     nowSpy.mockReturnValueOnce(4000);
     recordRecentGame('tetris', 55);
     nowSpy.mockReturnValueOnce(5000);
-    recordRecentGame('bastion', 55);
+    recordRecentGame('singularity', 55);
     nowSpy.mockReturnValueOnce(6000);
     recordRecentGame('frog', 55);
 
     expect(readRecentGames(55)).toEqual([
       { gameId: 'frog', lastPlayedAt: 6000 },
-      { gameId: 'bastion', lastPlayedAt: 5000 },
+      { gameId: 'singularity', lastPlayedAt: 5000 },
       { gameId: 'tetris', lastPlayedAt: 4000 },
-      { gameId: 'hate', lastPlayedAt: 3000 },
+      { gameId: 'block-blast', lastPlayedAt: 3000 },
     ]);
     expect(readRecentGames(99)).toEqual([]);
     expect(readRecentGames()).toEqual([]);
@@ -366,23 +320,23 @@ describe('openGameInDedicatedWindow', () => {
   it('opens a named popup window, focuses it, and reports blocked or SSR states accurately', () => {
     const focusSpy = vi.fn();
     const openSpy = vi.spyOn(window, 'open').mockReturnValue({ focus: focusSpy } as unknown as Window);
-    expect(openGameInDedicatedWindow('/rest/bastion', 'bastion')).toBe(true);
+    expect(openGameInDedicatedWindow('/rest/kopatel', 'kopatel')).toBe(true);
     expect(openSpy).toHaveBeenCalledWith(
-      '/rest/bastion',
-      'pulse-game-bastion',
+      '/rest/kopatel',
+      'pulse-game-kopatel',
       'popup=yes,width=1360,height=840',
     );
     expect(focusSpy).toHaveBeenCalledTimes(1);
 
     openSpy.mockReturnValue(null);
-    expect(openGameInDedicatedWindow('/rest/bastion', 'bastion')).toBe(false);
+    expect(openGameInDedicatedWindow('/rest/kopatel', 'kopatel')).toBe(false);
 
     openSpy.mockImplementation(() => {
       throw new Error('popup denied');
     });
-    expect(openGameInDedicatedWindow('/rest/bastion', 'bastion')).toBe(false);
+    expect(openGameInDedicatedWindow('/rest/kopatel', 'kopatel')).toBe(false);
 
     vi.stubGlobal('window', undefined);
-    expect(openGameInDedicatedWindow('/rest/bastion', 'bastion')).toBe(false);
+    expect(openGameInDedicatedWindow('/rest/kopatel', 'kopatel')).toBe(false);
   });
 });

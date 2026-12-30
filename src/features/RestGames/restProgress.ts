@@ -13,7 +13,6 @@ export type RecentGameEntry = {
 
 export const RECENT_GAMES_STORAGE_PREFIX = 'pulse:rest:recent:v1';
 export const KOPATEL_STORAGE_PREFIX = 'pulse:keep-on-mining:save:v1';
-export const BASTION_STORAGE_PREFIX = 'pulse:redcon:save:v1';
 export const SINGULARITY_STORAGE_PREFIX = 'pulse:singularity:save:v2';
 export const BLOCK_BLAST_STORAGE_PREFIX = 'pulse:block-blast:campaign';
 export const TETRIS_BEST_STORAGE_PREFIX = 'pulse:tetris:best:v1';
@@ -46,10 +45,6 @@ export function normalizeAccountSuffix(accountId?: string | number | null): stri
 
 export function getKopatelSaveStorageKey(accountId?: string | number | null): string {
   return `${KOPATEL_STORAGE_PREFIX}:${normalizeAccountSuffix(accountId)}`;
-}
-
-export function getBastionSaveStorageKey(accountId?: string | number | null): string {
-  return `${BASTION_STORAGE_PREFIX}:${normalizeAccountSuffix(accountId)}`;
 }
 
 export function getTetrisBestStorageKey(accountId?: string | number | null): string {
@@ -143,50 +138,6 @@ function readKopatelProgress(accountSuffix: string): SavedGameProgressSummary {
     }
   }
   return parseKopatelProgressFromKey(KOPATEL_STORAGE_PREFIX);
-}
-
-function parseBastionProgressFromKey(storageKey: string): SavedGameProgressSummary {
-  const profileRecord = parseJsonRecord(readStorageValue(storageKey));
-  if (!profileRecord) {
-    return createEmptyProgressSummary('bastion');
-  }
-  const completedMissionsCount = Array.isArray(profileRecord.completedMissions)
-    ? profileRecord.completedMissions.filter(
-      (missionNumber) => typeof missionNumber === 'number' && Number.isFinite(missionNumber),
-    ).length
-    : 0;
-  const totalBattles = Math.floor(readFiniteNonNegativeNumber(profileRecord.totalBattles));
-  if (completedMissionsCount > 0) {
-    return {
-      gameId: 'bastion',
-      hasSave: true,
-      progressLabel: `Миссий: ${completedMissionsCount}`,
-    };
-  }
-  if (totalBattles > 0) {
-    return {
-      gameId: 'bastion',
-      hasSave: true,
-      progressLabel: `Боёв: ${totalBattles}`,
-    };
-  }
-  return createEmptyProgressSummary('bastion');
-}
-
-function readBastionProgress(accountSuffix: string): SavedGameProgressSummary {
-  const scopedSummary = parseBastionProgressFromKey(`${BASTION_STORAGE_PREFIX}:${accountSuffix}`);
-  if (scopedSummary.hasSave) {
-    return scopedSummary;
-  }
-  if (accountSuffix !== GUEST_ACCOUNT_SUFFIX) {
-    const guestSummary = parseBastionProgressFromKey(
-      `${BASTION_STORAGE_PREFIX}:${GUEST_ACCOUNT_SUFFIX}`,
-    );
-    if (guestSummary.hasSave) {
-      return guestSummary;
-    }
-  }
-  return parseBastionProgressFromKey(BASTION_STORAGE_PREFIX);
 }
 
 function parseSingularityProgressFromKey(storageKey: string): SavedGameProgressSummary {
@@ -336,9 +287,7 @@ export function readSavedProgressMap(
 ): Record<PortalGameId, SavedGameProgressSummary> {
   const accountSuffix = normalizeAccountSuffix(accountId);
   return {
-    hate: createEmptyProgressSummary('hate'),
     kopatel: readKopatelProgress(accountSuffix),
-    bastion: readBastionProgress(accountSuffix),
     singularity: readSingularityProgress(accountSuffix),
     'block-blast': readBlockBlastProgress(accountSuffix),
     tetris: readTetrisProgress(accountSuffix),

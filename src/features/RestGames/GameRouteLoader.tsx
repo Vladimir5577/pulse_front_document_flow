@@ -46,16 +46,6 @@ const KeepOnMiningGameDynamic = dynamic(
   { ssr: false, loading: () => renderLoadingStateForGame('kopatel') },
 );
 
-const DonbassWormsGameDynamic = dynamic(
-  () => import('./DonbassWorms/DonbassWormsGame').then((gameModule) => gameModule.DonbassWormsGame),
-  { ssr: false, loading: () => renderLoadingStateForGame('hate') },
-);
-
-const BastionGameDynamic = dynamic(
-  () => import('./Redcon/RedconGame').then((gameModule) => gameModule.RedconGame),
-  { ssr: false, loading: () => renderLoadingStateForGame('bastion') },
-);
-
 const SingularityGameDynamic = dynamic(
   () => import('./Singularity/SingularityGame').then((gameModule) => gameModule.SingularityGame),
   { ssr: false, loading: () => renderLoadingStateForGame('singularity') },
@@ -84,10 +74,6 @@ export function GameRouteLoader({ gameId }: GameRouteLoaderProps) {
   switch (gameId) {
     case 'kopatel':
       return <KeepOnMiningGameDynamic />;
-    case 'hate':
-      return <DonbassWormsGameDynamic />;
-    case 'bastion':
-      return <BastionGameDynamic />;
     case 'singularity':
       return <SingularityGameDynamic />;
     case 'block-blast':

@@ -28,8 +28,6 @@ const initialState: {
     'block-blast': { items: [], status: 'idle' },
     singularity: { items: [], status: 'idle' },
     kopatel: { items: [], status: 'idle' },
-    bastion: { items: [], status: 'idle' },
-    hate: { items: [], status: 'idle' },
     zuma: { items: [], status: 'idle' },
   },
   match: null,
