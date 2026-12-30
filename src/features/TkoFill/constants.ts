@@ -5,10 +5,9 @@ export type TkoFillTabKey = 'fill' | 'machinery';
 export const TKO_FILL_TABS: ReadonlyArray<{
   key: TkoFillTabKey;
   label: string;
-  fullLabel: string;
 }> = [
-  { key: 'fill', label: 'Заполнение', fullLabel: 'Заполнение ТКО' },
-  { key: 'machinery', label: 'Справочник техники', fullLabel: 'Справочник техники на полигонах' },
+  { key: 'fill', label: 'Заполнение' },
+  { key: 'machinery', label: 'Справочник техники на полигонах' },
 ];
 
 export const MACHINERY_AFTER_METRIC_KEY = 'terminal_volume';

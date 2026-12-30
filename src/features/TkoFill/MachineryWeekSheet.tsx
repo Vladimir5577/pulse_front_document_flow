@@ -152,7 +152,7 @@ function MachineryInlineEditForm({
             {polygonSearch.trim() ? 'Ничего не найдено.' : 'Нет доступных полигонов.'}
           </p>
         ) : (
-          <div className="border-separator min-h-0 flex-1 overflow-y-auto border-t">
+          <div className="border-separator app-scrollbar min-h-0 flex-1 overflow-y-auto border-t">
             {filteredPolygons.map((polygon) => (
               <div key={polygon.id} className="border-separator border-b last:border-b-0">
                 <Checkbox
@@ -241,7 +241,7 @@ function SortableMachineryRow({
       ref={ref}
       className={cn(
         'border-separator border-b last:border-b-0',
-        isEditing && 'flex min-h-0 flex-1 flex-col',
+        isEditing && 'flex min-h-[260px] flex-1 flex-col',
         isDragging && 'bg-accent/10 opacity-60',
       )}
     >
@@ -286,7 +286,13 @@ function SortableMachineryRow({
             isEditing && 'bg-default/60 text-accent',
           )}
           disabled={!canEdit}
-          title={canEdit ? 'Редактировать вид техники' : 'Загрузка...'}
+          title={
+            !canEdit
+              ? 'Загрузка...'
+              : isEditing
+                ? 'Свернуть редактирование'
+                : 'Редактировать вид техники'
+          }
           type="button"
           onClick={() => onToggleEdit(item.id)}
         >
@@ -348,7 +354,6 @@ export function MachineryWeekSheet({
   const polygons = useAppSelector((state) => state.polygons.polygons);
 
   const [search, setSearch] = useState('');
-  const [catalogOpen, setCatalogOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [savingEditId, setSavingEditId] = useState<number | null>(null);
@@ -356,7 +361,6 @@ export function MachineryWeekSheet({
   useEffect(() => {
     if (isOpen) return;
     setSearch('');
-    setCatalogOpen(false);
     setEditingId(null);
     setSavingEditId(null);
   }, [isOpen]);
@@ -516,12 +520,8 @@ export function MachineryWeekSheet({
   const handleToggleEdit = useCallback(
     (id: number) => {
       setEditingId((prev) => (prev === id ? null : id));
-      if (editingId !== id) {
-        setCatalogOpen(false);
-        setSearch('');
-        if (polygons.length === 0) {
-          void dispatch(fetchPolygons());
-        }
+      if (editingId !== id && polygons.length === 0) {
+        void dispatch(fetchPolygons());
       }
     },
     [dispatch, editingId, polygons.length],
@@ -590,7 +590,7 @@ export function MachineryWeekSheet({
                 <section
                   className={cn(
                     'flex min-h-0 flex-col gap-1.5',
-                    editingId !== null && 'flex-1',
+                    editingId !== null && 'flex-[2]',
                   )}
                 >
                   <div className="flex shrink-0 items-center justify-between gap-2">
@@ -636,7 +636,7 @@ export function MachineryWeekSheet({
                   >
                     <div
                       className={cn(
-                        'border-border bg-surface flex min-h-0 flex-col overflow-y-auto rounded-xl border',
+                        'border-border bg-surface app-scrollbar flex min-h-0 flex-col overflow-y-auto rounded-xl border',
                         editingId !== null && 'flex-1',
                       )}
                     >
@@ -672,121 +672,83 @@ export function MachineryWeekSheet({
                   </DragDropProvider>
                 </section>
 
-                <section className="flex min-h-0 flex-col">
-                  <div className="border-border bg-surface flex min-h-0 flex-col overflow-hidden rounded-xl border">
-                    <button
-                      aria-controls={catalogOpen ? 'machinery-add-panel' : undefined}
-                      aria-expanded={catalogOpen}
-                      aria-label={`${catalogOpen ? 'Свернуть' : 'Развернуть'} добавление вида техники`}
-                      className="flex w-full shrink-0 cursor-pointer items-center gap-1 px-2 py-1.5 text-left"
-                      type="button"
-                      onClick={() => {
-                        if (catalogOpen) {
-                          setSearch('');
-                        } else {
-                          setEditingId(null);
-                        }
-                        setCatalogOpen((prev) => !prev);
-                      }}
-                    >
-                      <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-                        Добавить вид техники
-                      </span>
-                      <span
-                        className={cn(
-                          'text-muted hover:bg-default/60 hover:text-foreground inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors',
-                          catalogOpen && 'bg-default/60 text-accent',
-                        )}
-                      >
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={cn(
-                            'size-3.5 transition-transform',
-                            !catalogOpen && '-rotate-90',
-                          )}
-                        />
-                      </span>
-                    </button>
+                <section className="flex min-h-[200px] flex-1 flex-col gap-1.5">
+                  <h3 className="text-foreground shrink-0 text-sm font-semibold">
+                    Добавить вид техники
+                  </h3>
 
-                    {catalogOpen ? (
-                      <div
-                        id="machinery-add-panel"
-                        className="border-separator bg-default/20 flex min-h-0 flex-col gap-2 border-t px-2.5 py-2.5"
-                      >
-                        <Input
-                          fullWidth
-                          aria-label="Поиск или добавление вида техники"
-                          className="shrink-0"
-                          placeholder="Найти или добавить вид техники"
-                          type="search"
-                          value={search}
-                          onChange={(event) => setSearch(event.target.value)}
-                          onKeyDown={handleSearchKeyDown}
-                        />
+                  <div className="shrink-0">
+                    <Input
+                      fullWidth
+                      aria-label="Поиск или добавление вида техники"
+                      placeholder="Найти или добавить вид техники"
+                      type="search"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      onKeyDown={handleSearchKeyDown}
+                    />
+                  </div>
 
-                        <div className="border-border bg-surface min-h-0 overflow-y-auto rounded-xl border">
-                          {isLoadingInitial ? (
-                            <div className="flex justify-center py-4">
-                              <Spinner size="sm" />
-                            </div>
-                          ) : (
-                            <>
-                              {filteredVehicles.map((vehicle) => (
-                                <button
-                                  key={vehicle.id}
-                                  aria-label={`Добавить «${vehicle.name}» в неделю`}
-                                  className="border-separator hover:bg-default/40 flex w-full cursor-pointer items-center gap-2 border-b px-3 py-1.5 text-left transition-colors last:border-b-0"
-                                  type="button"
-                                  onClick={() => handleAdd(vehicle)}
-                                >
-                                  <Plus className="text-muted size-3.5 shrink-0" />
-                                  <span className="text-foreground min-w-0 flex-1 truncate text-sm">
-                                    {vehicle.name}
-                                  </span>
-                                </button>
-                              ))}
-
-                              {canCreate ? (
-                                <button
-                                  aria-label={`Добавить «${query}» в справочник`}
-                                  className="border-separator hover:bg-default/40 text-accent flex w-full cursor-pointer items-center gap-2 border-b px-3 py-1.5 text-left text-sm font-medium transition-colors last:border-b-0 disabled:cursor-wait disabled:opacity-60"
-                                  disabled={creating}
-                                  type="button"
-                                  onClick={() => void handleCreate()}
-                                >
-                                  {creating ? (
-                                    <Spinner color="current" size="sm" />
-                                  ) : (
-                                    <Plus className="size-3.5 shrink-0" />
-                                  )}
-                                  Добавить «{query}» в справочник
-                                </button>
-                              ) : null}
-
-                              {!isLoadingInitial &&
-                              filteredVehicles.length === 0 &&
-                              !canCreate ? (
-                                  <p className="text-muted px-3 py-2.5 text-sm">
-                                    {query
-                                      ? exactMatch
-                                        ? selectedIdSet.has(exactMatch.id)
-                                          ? 'Этот вид техники уже в составе недели.'
-                                          : !exactMatch.is_active
-                                            ? 'Этот вид техники неактивен и недоступен для добавления.'
-                                            : 'Ничего не найдено.'
-                                        : 'Ничего не найдено.'
-                                      : allVehicles.length === 0
-                                        ? 'Справочник пуст — введите название, чтобы создать вид техники.'
-                                        : !hasAnyActiveInCatalog
-                                          ? 'В справочнике нет активных видов техники.'
-                                          : 'Все активные виды техники уже в составе недели.'}
-                                  </p>
-                                ) : null}
-                            </>
-                          )}
-                        </div>
+                  <div className="border-border bg-surface app-scrollbar min-h-0 overflow-y-auto rounded-xl border">
+                    {isLoadingInitial ? (
+                      <div className="flex justify-center py-4">
+                        <Spinner size="sm" />
                       </div>
-                    ) : null}
+                    ) : (
+                      <>
+                        {filteredVehicles.map((vehicle) => (
+                          <button
+                            key={vehicle.id}
+                            aria-label={`Добавить «${vehicle.name}» в неделю`}
+                            className="border-separator hover:bg-default/40 flex w-full cursor-pointer items-center gap-2 border-b px-3 py-1.5 text-left transition-colors last:border-b-0"
+                            type="button"
+                            onClick={() => handleAdd(vehicle)}
+                          >
+                            <Plus className="text-muted size-3.5 shrink-0" />
+                            <span className="text-foreground min-w-0 flex-1 truncate text-sm">
+                              {vehicle.name}
+                            </span>
+                          </button>
+                        ))}
+
+                        {canCreate ? (
+                          <button
+                            aria-label={`Добавить «${query}» в справочник`}
+                            className="border-separator hover:bg-default/40 text-accent flex w-full cursor-pointer items-center gap-2 border-b px-3 py-1.5 text-left text-sm font-medium transition-colors last:border-b-0 disabled:cursor-wait disabled:opacity-60"
+                            disabled={creating}
+                            type="button"
+                            onClick={() => void handleCreate()}
+                          >
+                            {creating ? (
+                              <Spinner color="current" size="sm" />
+                            ) : (
+                              <Plus className="size-3.5 shrink-0" />
+                            )}
+                            Добавить «{query}» в справочник
+                          </button>
+                        ) : null}
+
+                        {!isLoadingInitial &&
+                        filteredVehicles.length === 0 &&
+                        !canCreate ? (
+                            <p className="text-muted px-3 py-2.5 text-sm">
+                              {query
+                                ? exactMatch
+                                  ? selectedIdSet.has(exactMatch.id)
+                                    ? 'Этот вид техники уже в составе недели.'
+                                    : !exactMatch.is_active
+                                      ? 'Этот вид техники неактивен и недоступен для добавления.'
+                                      : 'Ничего не найдено.'
+                                  : 'Ничего не найдено.'
+                                : allVehicles.length === 0
+                                  ? 'Справочник пуст — введите название, чтобы создать вид техники.'
+                                  : !hasAnyActiveInCatalog
+                                    ? 'В справочнике нет активных видов техники.'
+                                    : 'Все активные виды техники уже в составе недели.'}
+                            </p>
+                          ) : null}
+                      </>
+                    )}
                   </div>
                 </section>
               </div>

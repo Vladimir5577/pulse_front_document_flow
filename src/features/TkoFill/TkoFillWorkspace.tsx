@@ -1,6 +1,6 @@
 'use client';
 
-import { Car, Pencil } from '@gravity-ui/icons';
+import { Widget } from '@heroui-pro/react';
 import { useSearchParams } from 'next/navigation';
 import {
   type KeyboardEvent,
@@ -78,16 +78,14 @@ export function TkoFillWorkspace() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="border-border bg-default/40 inline-flex w-fit max-w-full shrink-0 items-center gap-1 overflow-x-auto rounded-xl border p-1">
-        <div
-          aria-label="Режимы раздела ТКО"
-          className="flex items-center gap-1"
-          role="tablist"
-        >
+    <div className="flex min-h-0 flex-1 flex-col">
+      <nav
+        aria-label="Разделы заполнения ТКО"
+        className="mb-3 flex shrink-0 flex-wrap gap-2"
+      >
+        <div className="flex flex-wrap gap-2" role="tablist">
           {TKO_FILL_TABS.map((tab, index) => {
             const isActive = activeTab === tab.key;
-            const Icon = tab.key === 'fill' ? Pencil : Car;
             return (
               <button
                 key={tab.key}
@@ -97,56 +95,55 @@ export function TkoFillWorkspace() {
                 aria-controls={`tko-panel-${tab.key}`}
                 aria-selected={isActive}
                 className={cn(
-                  'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
-                  isActive
-                    ? 'bg-surface text-foreground shadow-xs'
-                    : 'text-muted hover:bg-surface/60 hover:text-foreground',
+                  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-surface px-3 py-1.5 text-sm font-semibold text-accent underline-offset-2 backdrop-blur-md transition-colors outline-none hover:bg-surface/90 hover:underline focus-visible:ring-2 focus-visible:ring-accent/40',
+                  isActive && 'underline decoration-1',
                 )}
                 id={`tko-tab-${tab.key}`}
                 role="tab"
                 tabIndex={isActive ? 0 : -1}
-                title={tab.fullLabel}
+                title={tab.label}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
                 {tab.label}
               </button>
             );
           })}
         </div>
-      </div>
+      </nav>
 
-      <div
-        aria-labelledby="tko-tab-fill"
-        aria-hidden={activeTab !== 'fill'}
-        className={cn(
-          'min-h-0 flex-1 flex-col',
-          activeTab === 'fill' ? 'flex' : 'hidden',
-        )}
-        id="tko-panel-fill"
-        role="tabpanel"
-      >
-        <TkoFillTab />
-      </div>
-
-      {machineryVisited ? (
+      <Widget className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-3 md:p-4">
         <div
-          aria-labelledby="tko-tab-machinery"
-          aria-hidden={activeTab !== 'machinery'}
+          aria-labelledby="tko-tab-fill"
+          aria-hidden={activeTab !== 'fill'}
           className={cn(
-            'min-h-0 flex-1 flex-col overflow-hidden',
-            activeTab === 'machinery' ? 'flex' : 'hidden',
+            'min-h-0 flex-1 flex-col',
+            activeTab === 'fill' ? 'flex' : 'hidden',
           )}
-          id="tko-panel-machinery"
+          id="tko-panel-fill"
           role="tabpanel"
         >
-          <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto pe-1">
-            <TkoMachineryVehiclesTab />
-          </div>
+          <TkoFillTab />
         </div>
-      ) : null}
+
+        {machineryVisited ? (
+          <div
+            aria-labelledby="tko-tab-machinery"
+            aria-hidden={activeTab !== 'machinery'}
+            className={cn(
+              'min-h-0 flex-1 flex-col overflow-hidden',
+              activeTab === 'machinery' ? 'flex' : 'hidden',
+            )}
+            id="tko-panel-machinery"
+            role="tabpanel"
+          >
+            <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto pe-1">
+              <TkoMachineryVehiclesTab />
+            </div>
+          </div>
+        ) : null}
+      </Widget>
     </div>
   );
 }
