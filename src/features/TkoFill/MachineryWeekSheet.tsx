@@ -104,9 +104,9 @@ function MachineryInlineEditForm({
   ]);
 
   return (
-    <div className="border-separator bg-default/20 flex min-h-0 flex-1 flex-col gap-2 border-t px-2.5 py-2.5">
-      <div className="border-border bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
-        <div className="flex shrink-0 items-center gap-2 px-2.5 py-2">
+    <div className="border-separator bg-default/20 flex flex-col gap-2 border-t px-2.5 py-2.5">
+      <div className="border-border bg-surface overflow-hidden rounded-xl border">
+        <div className="flex items-center gap-2 px-2.5 py-2">
           <div className="min-w-0 flex-1">
             <Input
               fullWidth
@@ -152,7 +152,7 @@ function MachineryInlineEditForm({
             {polygonSearch.trim() ? 'Ничего не найдено.' : 'Нет доступных полигонов.'}
           </p>
         ) : (
-          <div className="border-separator app-scrollbar min-h-0 flex-1 overflow-y-auto border-t">
+          <div className="border-separator border-t">
             {filteredPolygons.map((polygon) => (
               <div key={polygon.id} className="border-separator border-b last:border-b-0">
                 <Checkbox
@@ -178,7 +178,7 @@ function MachineryInlineEditForm({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-1.5">
+      <div className="flex items-center justify-end gap-1.5">
         <Button isDisabled={saving} size="sm" type="button" variant="tertiary" onPress={onCancel}>
           Отмена
         </Button>
@@ -241,11 +241,10 @@ function SortableMachineryRow({
       ref={ref}
       className={cn(
         'border-separator border-b last:border-b-0',
-        isEditing && 'flex min-h-[260px] flex-1 flex-col',
         isDragging && 'bg-accent/10 opacity-60',
       )}
     >
-      <div className="bg-surface flex shrink-0 items-center gap-1 px-2 py-1.5">
+      <div className="bg-surface flex items-center gap-1 px-2 py-1.5">
         <button
           ref={handleRef}
           aria-label={`Переместить «${item.name}»`}
@@ -585,21 +584,16 @@ export function MachineryWeekSheet({
               </div>
             </Sheet.Header>
 
-            <Sheet.Body className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-5">
-              <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <section
-                  className={cn(
-                    'flex min-h-0 flex-col gap-1.5',
-                    editingId !== null && 'flex-[2]',
-                  )}
-                >
-                  <div className="flex shrink-0 items-center justify-between gap-2">
+            <Sheet.Body className="app-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">
+              <div className="flex flex-col gap-3">
+                <section className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="text-foreground text-sm font-semibold">Состав недели</h3>
                     <span className="text-muted text-xs tabular-nums">
                       Выбрано: {machineryRows.length}
                     </span>
                   </div>
-                  <p className="text-muted shrink-0 text-[11px] leading-snug">
+                  <p className="text-muted text-[11px] leading-snug">
                     Выбранные виды техники появляются строками в таблице недели после
                     «Терминал».
                   </p>
@@ -634,12 +628,7 @@ export function MachineryWeekSheet({
                     }
                     onDragEnd={handleDragEnd}
                   >
-                    <div
-                      className={cn(
-                        'border-border bg-surface app-scrollbar flex min-h-0 flex-col overflow-y-auto rounded-xl border',
-                        editingId !== null && 'flex-1',
-                      )}
-                    >
+                    <div className="border-border bg-surface overflow-hidden rounded-xl border">
                       {machineryRows.length === 0 ? (
                         <p className="text-muted px-3 py-2.5 text-sm">
                           Техника на неделю не выбрана. Добавьте вид техники ниже.
@@ -672,24 +661,22 @@ export function MachineryWeekSheet({
                   </DragDropProvider>
                 </section>
 
-                <section className="flex min-h-[200px] flex-1 flex-col gap-1.5">
-                  <h3 className="text-foreground shrink-0 text-sm font-semibold">
+                <section className="flex flex-col gap-1.5">
+                  <h3 className="text-foreground text-sm font-semibold">
                     Добавить вид техники
                   </h3>
 
-                  <div className="shrink-0">
-                    <Input
-                      fullWidth
-                      aria-label="Поиск или добавление вида техники"
-                      placeholder="Найти или добавить вид техники"
-                      type="search"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      onKeyDown={handleSearchKeyDown}
-                    />
-                  </div>
+                  <Input
+                    fullWidth
+                    aria-label="Поиск или добавление вида техники"
+                    placeholder="Найти или добавить вид техники"
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={handleSearchKeyDown}
+                  />
 
-                  <div className="border-border bg-surface app-scrollbar min-h-0 overflow-y-auto rounded-xl border">
+                  <div className="border-border bg-surface overflow-hidden rounded-xl border">
                     {isLoadingInitial ? (
                       <div className="flex justify-center py-4">
                         <Spinner size="sm" />
