@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  ArrowRotateLeft,
   Car,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -44,31 +46,32 @@ import type {
 } from '@/types/features/tkoFill';
 
 import { MACHINERY_AFTER_METRIC_KEY, TIMED_EVENT_METRIC_KEYS } from './constants';
-import { TimedEventModal } from './TimedEventModal';
+import { ExpandedTimedRow } from './ExpandedTimedRow';
+import { MachineryWeekSheet } from './MachineryWeekSheet';
 import { TkoExportModal } from './TkoExportModal';
+import { TkoPeriodPicker } from './TkoPeriodPicker';
 import { TkoPolygonSidebar } from './TkoPolygonSidebar';
+import {
+  applyGridUpdates,
+  cellKey,
+  cloneGrid,
+  type DraftGrid,
+  type ErrorCell,
+  type FillTableRow,
+  isTkoMetricValueValid,
+  machineryMetricId,
+  type TimedEditorRequest,
+} from './tkoFillRows';
 import { parseClipboardGrid, parseTkoNumber } from './utils';
-import { WeekMachineryModal } from './WeekMachineryModal';
 
-type DraftGrid = Record<string, Record<string, string>>;
-
-type ErrorCell = {
-  date: string;
-  metric: string;
-  message?: string;
-};
-
-type ActiveTimedModal = {
-  date: string;
-  metricKey: string;
-  title: string;
-  placeholder: string;
-  subtitle: string;
-};
-
-type FillTableRow =
-  | { kind: 'metric'; metric: TkoFillMetric }
-  | { kind: 'machinery'; vehicle: TkoWeekMachineryRow };
+const MACHINERY_ROW_CLASS =
+  'bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))]';
+const MACHINERY_STICKY_CELL_CLASS =
+  'bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] group-hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))]';
+const SHEET_INPUT_BASE_CLASS =
+  'text-foreground placeholder:text-muted/60 h-9 w-full rounded-md border px-1.5 text-sm transition-colors outline-none focus:border-accent focus:bg-background focus:ring-2 focus:ring-accent/25 sm:h-8';
+const SHEET_INPUT_NORMAL_CLASS = 'border-transparent bg-transparent hover:border-border';
+const SHEET_INPUT_INVALID_CLASS = 'border-danger bg-danger/5 ring-1 ring-danger/40';
 
 function buildSnapshot(data: TkoDayReportResponse): DraftGrid {
   const result: DraftGrid = {};
@@ -96,19 +99,24 @@ function buildMachinerySnapshot(data: TkoDayReportResponse): DraftGrid {
   return result;
 }
 
-function machineryMetricId(vehicleId: number): string {
-  return `machinery_${vehicleId}`;
-}
-
-function cellKey(date: string, metricKey: string): string {
-  return `${date}:${metricKey}`;
-}
-
 function parsePolygonId(raw: string | null): number | null {
   if (!raw || !/^\d+$/.test(raw)) return null;
   const num = Number(raw);
   return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
+
+type TableBodyItem =
+  | {
+      kind: 'metric-row';
+      row: Extract<FillTableRow, { kind: 'metric' }>;
+      rowIndex: number;
+    }
+  | {
+      kind: 'machinery-row';
+      row: Extract<FillTableRow, { kind: 'machinery' }>;
+      rowIndex: number;
+    }
+  | { kind: 'timed-panel'; metric: TkoFillMetric };
 
 function WeekNavLink({
   href,
@@ -157,6 +165,14 @@ function WeekNavLink({
   );
 }
 
+function splitMetricLabel(label: string): { name: string; unit: string | null } {
+  const match = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(label);
+  if (!match || !match[1] || match[2] === undefined) {
+    return { name: label, unit: null };
+  }
+  return { name: match[1], unit: match[2] };
+}
+
 const dayCreatorDateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -180,6 +196,125 @@ function formatDayCreatorTitle(day: TkoFillDay): string | undefined {
     }
   }
   return `Создал день: ${displayName}`;
+}
+
+type MachineryTableRowProps = {
+  vehicle: TkoWeekMachineryRow;
+  rowIndex: number;
+  tableRowCount: number;
+  days: TkoFillDay[];
+  machineryDraft: DraftGrid;
+  initialMachinerySnapshot: DraftGrid;
+  errorCell: ErrorCell | null;
+  inputRefs: { current: Map<string, HTMLInputElement> };
+  onCellChange: (date: string, vehicleId: number, value: string) => void;
+  onCellKeyDown: (
+    event: KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    dayIndex: number,
+  ) => void;
+  onCellPaste: (
+    event: ClipboardEvent<HTMLInputElement>,
+    startRowIndex: number,
+    startDayIndex: number,
+  ) => void;
+};
+
+function MachineryTableRow({
+  vehicle,
+  rowIndex,
+  tableRowCount,
+  days,
+  machineryDraft,
+  initialMachinerySnapshot,
+  errorCell,
+  inputRefs,
+  onCellChange,
+  onCellKeyDown,
+  onCellPaste,
+}: MachineryTableRowProps) {
+  const fullLabel = `${vehicle.name} (ч)`;
+  const errId = machineryMetricId(vehicle.id);
+
+  return (
+    <tr
+      className={cn(
+        'group border-separator border-b transition-colors last:border-b-0',
+        MACHINERY_ROW_CLASS,
+      )}
+    >
+      <td
+        className={cn(
+          'border-separator sticky left-0 z-10 border-r px-2 py-[5px] align-middle font-medium whitespace-nowrap transition-colors',
+          MACHINERY_STICKY_CELL_CLASS,
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-1">
+          <span className="text-foreground min-w-0 flex-1 truncate" title={fullLabel}>
+            {vehicle.name}
+          </span>
+          {!vehicle.is_active ? (
+            <Chip color="default" size="sm" variant="soft">
+              <Chip.Label>Неактивна</Chip.Label>
+            </Chip>
+          ) : null}
+        </div>
+      </td>
+
+      {days.map((day, dayIndex) => {
+        const tabIndex = dayIndex * tableRowCount + rowIndex + 1;
+        const value = machineryDraft[day.date]?.[String(vehicle.id)] ?? '';
+        const isClientInvalid = !parseTkoNumber(value).valid;
+        const isServerInvalid = errorCell?.date === day.date && errorCell?.metric === errId;
+        const isInvalid = isClientInvalid || isServerInvalid;
+        const isUnsaved =
+          value !== (initialMachinerySnapshot[day.date]?.[String(vehicle.id)] ?? '');
+        const refKey = cellKey(day.date, errId);
+
+        const setRef = (node: HTMLInputElement | null) => {
+          if (node) {
+            inputRefs.current.set(refKey, node);
+          } else {
+            inputRefs.current.delete(refKey);
+          }
+        };
+
+        return (
+          <td
+            key={day.date}
+            className="border-separator/50 border-r px-1 py-[3px] align-middle last:border-r-0"
+          >
+            <div className="relative" data-unsaved={isUnsaved || undefined}>
+              <input
+                ref={setRef}
+                aria-invalid={isInvalid}
+                aria-label={`${fullLabel} — ${day.dow} ${day.short}`}
+                className={cn(
+                  SHEET_INPUT_BASE_CLASS,
+                  'text-right font-mono tabular-nums',
+                  isInvalid ? SHEET_INPUT_INVALID_CLASS : SHEET_INPUT_NORMAL_CLASS,
+                )}
+                inputMode="decimal"
+                tabIndex={tabIndex}
+                title={formatDayCreatorTitle(day)}
+                type="text"
+                value={value}
+                onChange={(e) => onCellChange(day.date, vehicle.id, e.target.value)}
+                onKeyDown={(e) => onCellKeyDown(e, rowIndex, dayIndex)}
+                onPaste={(e) => onCellPaste(e, rowIndex, dayIndex)}
+              />
+              {isUnsaved ? (
+                <span
+                  aria-hidden="true"
+                  className="bg-accent pointer-events-none absolute top-0.5 right-0.5 size-1.5 rounded-full"
+                />
+              ) : null}
+            </div>
+          </td>
+        );
+      })}
+    </tr>
+  );
 }
 
 export function TkoFillTab() {
@@ -209,9 +344,10 @@ export function TkoFillTab() {
   const [initialMachinerySnapshot, setInitialMachinerySnapshot] = useState<DraftGrid>({});
   const [errorCell, setErrorCell] = useState<ErrorCell | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [machinerySheetOpen, setMachinerySheetOpen] = useState(false);
 
-  const [weekMachineryModalOpen, setWeekMachineryModalOpen] = useState(false);
-  const [timedModal, setTimedModal] = useState<ActiveTimedModal | null>(null);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [timedEditorRequest, setTimedEditorRequest] = useState<TimedEditorRequest | null>(null);
 
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
   const skipFetchRef = useRef<{ polygonId: number | null; week: string } | null>(null);
@@ -219,7 +355,8 @@ export function TkoFillTab() {
   const syncUrlParams = useCallback(
     (nextWeek: string, nextPolygonId: number | null): boolean => {
       const params = new URLSearchParams(window.location.search);
-      const expectedPolygonId = nextPolygonId !== null && nextPolygonId > 0 ? String(nextPolygonId) : null;
+      const expectedPolygonId =
+        nextPolygonId !== null && nextPolygonId > 0 ? String(nextPolygonId) : null;
       const weekChanged = Boolean(nextWeek) && params.get('week') !== nextWeek;
       const polygonChanged = params.get('polygon_id') !== expectedPolygonId;
       if (!weekChanged && !polygonChanged) return false;
@@ -310,14 +447,16 @@ export function TkoFillTab() {
     setInitialMachinerySnapshot(machSnap);
     setMachineryDraft(machSnap);
     setErrorCell(null);
+    setExpandedKey(null);
+    setTimedEditorRequest(null);
+    setMachinerySheetOpen(false);
   }, [fillData]);
 
   const tableRows = useMemo<FillTableRow[]>(() => {
-    const metricsList = fillData?.metrics ?? [];
     const result: FillTableRow[] = [];
     let insertedMachinery = false;
 
-    for (const metric of metricsList) {
+    for (const metric of fillData?.metrics ?? []) {
       result.push({ kind: 'metric', metric });
       if (metric.key === MACHINERY_AFTER_METRIC_KEY) {
         for (const vehicle of machineryRows) {
@@ -336,19 +475,23 @@ export function TkoFillTab() {
     return result;
   }, [fillData?.metrics, machineryRows]);
 
-  const vehicleIdsWithData = useMemo(() => {
-    const ids = new Set<number>();
-    for (const row of machineryRows) {
-      const key = String(row.id);
-      for (const date of Object.keys(machineryDraft)) {
-        if ((machineryDraft[date]?.[key] ?? '').trim() !== '') {
-          ids.add(row.id);
-          break;
+  const tableBodyItems = useMemo<TableBodyItem[]>(() => {
+    const items: TableBodyItem[] = [];
+    for (let rowIndex = 0; rowIndex < tableRows.length; rowIndex++) {
+      const row = tableRows[rowIndex];
+      if (!row) continue;
+
+      if (row.kind === 'metric') {
+        items.push({ kind: 'metric-row', row, rowIndex });
+        if (expandedKey === row.metric.key && TIMED_EVENT_METRIC_KEYS.has(row.metric.key)) {
+          items.push({ kind: 'timed-panel', metric: row.metric });
         }
+      } else {
+        items.push({ kind: 'machinery-row', row, rowIndex });
       }
     }
-    return ids;
-  }, [machineryDraft, machineryRows]);
+    return items;
+  }, [expandedKey, tableRows]);
 
   const isDirty = useMemo(() => {
     const dates = Object.keys(initialSnapshot);
@@ -439,38 +582,58 @@ export function TkoFillTab() {
     [router],
   );
 
+  const handleSelectWeek = useCallback(
+    (weekStart: string) => {
+      if (!fillData || fillLoading || fillData.week === weekStart) return;
+      handleNavigate(buildFillHref({ week: weekStart }));
+    },
+    [buildFillHref, fillData, fillLoading, handleNavigate],
+  );
+
+  const handleDiscardDraft = useCallback(async () => {
+    if (!isDirty) return;
+    const confirmed = await confirm({
+      title: 'Сбросить несохранённые правки?',
+      message: 'Все несохранённые изменения в таблице за эту неделю будут отменены.',
+      confirmLabel: 'Сбросить',
+      cancelLabel: 'Отмена',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setDraft(cloneGrid(initialSnapshot));
+    setMachineryDraft(cloneGrid(initialMachinerySnapshot));
+    setMachineryRows(initialMachineryRows);
+    setErrorCell(null);
+    setExpandedKey(null);
+    setTimedEditorRequest(null);
+    setMachinerySheetOpen(false);
+  }, [
+    confirm,
+    initialMachineryRows,
+    initialMachinerySnapshot,
+    initialSnapshot,
+    isDirty,
+  ]);
+
   const handleCellChange = useCallback((date: string, metricKey: string, value: string) => {
-    setDraft((prev) => ({
-      ...prev,
-      [date]: {
-        ...(prev[date] ?? {}),
-        [metricKey]: value,
-      },
-    }));
+    setDraft((prev) => applyGridUpdates(prev, [{ date, key: metricKey, value }]));
     setErrorCell((prev) =>
       prev && prev.date === date && prev.metric === metricKey ? null : prev,
     );
   }, []);
 
-  const handleMachineryCellChange = useCallback((date: string, vehicleId: number, value: string) => {
-    const vidKey = String(vehicleId);
-    const errId = machineryMetricId(vehicleId);
-    setMachineryDraft((prev) => ({
-      ...prev,
-      [date]: {
-        ...(prev[date] ?? {}),
-        [vidKey]: value,
-      },
-    }));
-    setErrorCell((prev) =>
-      prev && prev.date === date && prev.metric === errId ? null : prev,
-    );
-  }, []);
-
-  const handleOpenWeekMachineryModal = useCallback(() => {
-    void dispatch(fetchTkoMachineryVehicles());
-    setWeekMachineryModalOpen(true);
-  }, [dispatch]);
+  const handleMachineryCellChange = useCallback(
+    (date: string, vehicleId: number, value: string) => {
+      const key = String(vehicleId);
+      const errId = machineryMetricId(vehicleId);
+      setMachineryDraft((prev) => applyGridUpdates(prev, [{ date, key, value }]));
+      setErrorCell((prev) =>
+        prev && prev.date === date && prev.metric === errId ? null : prev,
+      );
+    },
+    [],
+  );
 
   const handleApplyWeekMachinery = useCallback((nextRows: TkoWeekMachineryRow[]) => {
     const keepIds = new Set(nextRows.map((v) => v.id));
@@ -492,6 +655,26 @@ export function TkoFillTab() {
       const vid = Number(prev.metric.slice('machinery_'.length));
       return keepIds.has(vid) ? prev : null;
     });
+  }, []);
+
+  const handleToggleTimedPanel = useCallback((metricKey: string) => {
+    setExpandedKey((prev) => (prev === metricKey ? null : metricKey));
+    setTimedEditorRequest(null);
+  }, []);
+
+  const handleCollapseExpandedPanel = useCallback(() => {
+    setExpandedKey(null);
+    setTimedEditorRequest(null);
+  }, []);
+
+  const handleOpenMachinerySheet = useCallback(() => {
+    setMachinerySheetOpen(true);
+    void dispatch(fetchTkoMachineryVehicles());
+  }, [dispatch]);
+
+  const handleOpenTimedEditor = useCallback((metricKey: string, date: string) => {
+    setExpandedKey(metricKey);
+    setTimedEditorRequest((prev) => ({ date, token: (prev?.token ?? 0) + 1 }));
   }, []);
 
   const handleCellPaste = useCallback(
@@ -744,18 +927,14 @@ export function TkoFillTab() {
 
   const polygons = fillData?.polygons ?? [];
   const selectedPolygonId = fillData?.selectedPolygonId ?? null;
-  const days = fillData?.days ?? [];
+  const days = useMemo(() => fillData?.days ?? [], [fillData?.days]);
   const defaultExportStartDate = days[0]?.date ?? fillData?.week ?? '';
   const defaultExportEndDate = days[days.length - 1]?.date ?? '';
   const prevWeekHref = fillData?.prevWeek ? buildFillHref({ week: fillData.prevWeek }) : null;
   const nextWeekHref = fillData?.nextWeek ? buildFillHref({ week: fillData.nextWeek }) : null;
 
-  const activeTimedValue = timedModal
-    ? (draft[timedModal.date]?.[timedModal.metricKey] ?? '')
-    : '';
-
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row">
       <TkoPolygonSidebar
         getPolygonHref={(id) => buildFillHref({ polygonId: id })}
         loading={fillLoading}
@@ -763,9 +942,9 @@ export function TkoFillTab() {
         selectedPolygonId={selectedPolygonId}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="border-border bg-default/20 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5">
-          <div className="flex items-center gap-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
+        <div className="border-border bg-default/20 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
             <WeekNavLink
               href={prevWeekHref}
               isDisabled={fillLoading}
@@ -774,9 +953,12 @@ export function TkoFillTab() {
             >
               <ChevronLeft className="size-4" />
             </WeekNavLink>
-            <span className="text-foreground text-sm font-semibold whitespace-nowrap">
-              {fillData?.weekLabel ? `Период ${fillData.weekLabel}` : 'Загрузка периода…'}
-            </span>
+            <TkoPeriodPicker
+              isLoading={fillLoading}
+              weekLabel={fillData?.weekLabel ?? null}
+              weekStart={fillData?.week ?? null}
+              onSelectWeek={handleSelectWeek}
+            />
             <WeekNavLink
               href={nextWeekHref}
               isDisabled={fillLoading}
@@ -786,22 +968,41 @@ export function TkoFillTab() {
               <ChevronRight className="size-4" />
             </WeekNavLink>
             {isDirty ? (
-              <Chip color="warning" size="sm" variant="soft">
-                <Chip.Label>Есть несохранённые правки</Chip.Label>
-              </Chip>
+              <>
+                <Chip color="warning" size="sm" variant="soft">
+                  <Chip.Label>Есть несохранённые правки</Chip.Label>
+                </Chip>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                  onPress={() => void handleDiscardDraft()}
+                >
+                  <ArrowRotateLeft className="size-4" />
+                  Сбросить правки
+                </Button>
+              </>
             ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              aria-haspopup="dialog"
+              aria-label={`Работа техники, видов техники в неделе: ${machineryRows.length}`}
               isDisabled={selectedPolygonId === null || fillLoading}
               size="sm"
               type="button"
               variant="secondary"
-              onPress={handleOpenWeekMachineryModal}
+              onPress={handleOpenMachinerySheet}
             >
               <Car className="size-4" />
               Работа техники
+              <span
+                aria-hidden="true"
+                className="bg-default text-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular-nums"
+              >
+                {machineryRows.length}
+              </span>
             </Button>
             <Button
               isDisabled={fillLoading}
@@ -842,7 +1043,7 @@ export function TkoFillTab() {
           </div>
         ) : null}
 
-        <div>
+        <div className="flex min-h-0 flex-1 flex-col">
           {fillLoading && !fillData ? (
             <div className="space-y-2 p-2" aria-hidden>
               {Array.from({ length: 10 }).map((_, idx) => (
@@ -850,23 +1051,25 @@ export function TkoFillTab() {
               ))}
             </div>
           ) : selectedPolygonId === null ? (
-            <EmptyState>
-              <EmptyState.Header>
-                <EmptyState.Media variant="icon">
-                  <GeoPolygons className="size-6" />
-                </EmptyState.Media>
-                <EmptyState.Title>Выберите полигон</EmptyState.Title>
-                <EmptyState.Description>
-                  {polygons.length === 0
-                    ? 'В системе нет активных полигонов.'
-                    : 'Выберите полигон в списке слева для заполнения суточной отчётности.'}
-                </EmptyState.Description>
-              </EmptyState.Header>
-            </EmptyState>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
+              <EmptyState>
+                <EmptyState.Header>
+                  <EmptyState.Media variant="icon">
+                    <GeoPolygons className="size-6" />
+                  </EmptyState.Media>
+                  <EmptyState.Title>Выберите полигон</EmptyState.Title>
+                  <EmptyState.Description>
+                    {polygons.length === 0
+                      ? 'В системе нет активных полигонов.'
+                      : 'Выберите полигон в списке слева для заполнения суточной отчётности.'}
+                  </EmptyState.Description>
+                </EmptyState.Header>
+              </EmptyState>
+            </div>
           ) : (
             <form
               className={cn(
-                'border-border bg-surface overflow-x-auto rounded-xl border transition-opacity',
+                'border-border bg-surface app-scrollbar min-h-0 flex-1 overflow-auto rounded-xl border transition-opacity',
                 fillLoading && 'pointer-events-none opacity-60',
               )}
               onSubmit={(event) => {
@@ -874,16 +1077,22 @@ export function TkoFillTab() {
                 void handleSave();
               }}
             >
-              <table className="w-full min-w-[560px] border-collapse text-sm">
+              <table className="w-full min-w-[880px] table-fixed border-collapse text-sm">
+                <colgroup>
+                  <col className="w-[248px]" />
+                  {days.map((day) => (
+                    <col key={day.date} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr className="bg-surface-secondary border-separator border-b text-xs font-medium">
-                    <th className="bg-surface-secondary border-separator text-foreground sticky top-0 left-0 z-20 min-w-[210px] border-r px-3 py-[9px] text-left">
+                    <th className="bg-surface-secondary border-separator text-foreground sticky top-0 left-0 z-30 border-r px-2.5 py-2 text-left">
                       Метрики
                     </th>
                     {days.map((day) => (
                       <th
                         key={day.date}
-                        className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[58px] px-2 py-[7px] text-center"
+                        className="bg-surface-secondary border-separator/50 text-foreground sticky top-0 z-20 border-r px-1 py-1.5 text-center last:border-r-0"
                       >
                         <div className="font-semibold">{day.dow}</div>
                         <div className="text-muted font-mono text-[11px] font-normal">
@@ -894,95 +1103,104 @@ export function TkoFillTab() {
                   </tr>
                 </thead>
                 <tbody>
-                  {tableRows.map((row, rowIndex) => {
-                    if (row.kind === 'machinery') {
-                      const { vehicle } = row;
-                      const errId = machineryMetricId(vehicle.id);
-
+                  {tableBodyItems.map((item) => {
+                    if (item.kind === 'timed-panel') {
+                      const { metric } = item;
                       return (
-                        <tr
-                          key={errId}
-                          className="group bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))] border-separator border-b transition-colors last:border-b-0"
-                        >
-                          <td className="bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] group-hover:bg-[color-mix(in_srgb,var(--accent)_11%,var(--surface))] border-separator sticky left-0 z-10 border-r px-3 py-[7px] align-middle font-medium whitespace-nowrap transition-colors">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-foreground">{vehicle.name} (ч)</span>
-                              {!vehicle.is_active ? (
-                                <Chip color="default" size="sm" variant="soft">
-                                  <Chip.Label>Неактивна</Chip.Label>
-                                </Chip>
-                              ) : null}
-                            </div>
-                          </td>
-
-                          {days.map((day, dayIndex) => {
-                            const tabIndex = dayIndex * tableRows.length + rowIndex + 1;
-                            const value = machineryDraft[day.date]?.[String(vehicle.id)] ?? '';
-                            const isClientInvalid = !parseTkoNumber(value).valid;
-                            const isServerInvalid =
-                              errorCell?.date === day.date && errorCell?.metric === errId;
-                            const isInvalid = isClientInvalid || isServerInvalid;
-                            const refKey = cellKey(day.date, errId);
-
-                            const setRef = (node: HTMLInputElement | null) => {
-                              if (node) {
-                                inputRefs.current.set(refKey, node);
-                              } else {
-                                inputRefs.current.delete(refKey);
-                              }
-                            };
-
-                            return (
-                              <td key={day.date} className="px-1.5 py-[5px] align-middle">
-                                <input
-                                  ref={setRef}
-                                  aria-invalid={isInvalid}
-                                  aria-label={`${vehicle.name} (ч) — ${day.dow} ${day.short}`}
-                                  className={cn(
-                                    'bg-background text-foreground placeholder:text-muted/60 h-8 w-full min-w-[46px] rounded-lg border px-2 text-right font-mono text-sm tabular-nums transition-colors outline-none',
-                                    'focus:border-accent focus:ring-2 focus:ring-accent/25',
-                                    isInvalid
-                                      ? 'border-danger bg-danger/5 ring-1 ring-danger/40'
-                                      : 'border-border',
-                                  )}
-                                  inputMode="decimal"
-                                  tabIndex={tabIndex}
-                                  title={formatDayCreatorTitle(day)}
-                                  type="text"
-                                  value={value}
-                                  onChange={(e) =>
-                                    handleMachineryCellChange(day.date, vehicle.id, e.target.value)
-                                  }
-                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
-                                  onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
-                                />
-                              </td>
-                            );
-                          })}
-                        </tr>
+                        <ExpandedTimedRow
+                          key={`timed-panel-${metric.key}`}
+                          days={days}
+                          draft={draft}
+                          editorRequest={timedEditorRequest}
+                          errorCell={errorCell}
+                          metric={metric}
+                          onChange={(date, value) => handleCellChange(date, metric.key, value)}
+                          onCollapse={handleCollapseExpandedPanel}
+                        />
                       );
                     }
 
-                    const { metric } = row;
-                    const isTimed = TIMED_EVENT_METRIC_KEYS.has(metric.key);
+                    const { rowIndex } = item;
 
-                    return (
+                    if (item.kind === 'machinery-row') {
+                      const { vehicle } = item.row;
+                      return (
+                        <MachineryTableRow
+                          key={machineryMetricId(vehicle.id)}
+                          days={days}
+                          errorCell={errorCell}
+                          initialMachinerySnapshot={initialMachinerySnapshot}
+                          inputRefs={inputRefs}
+                          machineryDraft={machineryDraft}
+                          rowIndex={rowIndex}
+                          tableRowCount={tableRows.length}
+                          vehicle={vehicle}
+                          onCellChange={handleMachineryCellChange}
+                          onCellKeyDown={handleCellKeyDown}
+                          onCellPaste={handleCellPaste}
+                        />
+                      );
+                    }
+
+                    const { metric } = item.row;
+                    const isTimed = TIMED_EVENT_METRIC_KEYS.has(metric.key);
+                    const isExpanded = expandedKey === metric.key;
+                    const { name: metricName, unit: metricUnit } = splitMetricLabel(metric.label);
+
+                    const metricRowNode = (
                       <tr
                         key={metric.key}
-                        className="border-separator border-b last:border-b-0 hover:bg-default/15"
+                        className="group border-separator border-b transition-colors last:border-b-0 hover:bg-default/15"
                       >
-                        <td className="bg-surface border-separator sticky left-0 z-10 border-r px-3 py-[7px] align-middle font-medium whitespace-nowrap">
-                          <span className="text-foreground">{metric.label}</span>
+                        <td className="border-separator sticky left-0 z-10 border-r bg-surface px-2 py-[5px] align-middle font-medium whitespace-nowrap transition-colors">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            {isTimed ? (
+                              <button
+                                aria-controls={isExpanded ? `timed-panel-${metric.key}` : undefined}
+                                aria-expanded={isExpanded}
+                                aria-label={`${isExpanded ? 'Свернуть' : 'Развернуть'} «${metric.label}»`}
+                                className={cn(
+                                  'text-muted hover:bg-default/60 hover:text-foreground inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors',
+                                  isExpanded && 'text-accent',
+                                )}
+                                type="button"
+                                onClick={() => handleToggleTimedPanel(metric.key)}
+                              >
+                                <ChevronDown
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'size-3.5 transition-transform',
+                                    !isExpanded && '-rotate-90',
+                                  )}
+                                />
+                              </button>
+                            ) : null}
+                            <span
+                              className="text-foreground min-w-0 flex-1 truncate"
+                              title={metric.label}
+                            >
+                              {metricName}
+                              {metricUnit ? (
+                                <>
+                                  {' '}
+                                  <span className="text-muted text-xs font-normal">
+                                    ({metricUnit})
+                                  </span>
+                                </>
+                              ) : null}
+                            </span>
+                          </div>
                         </td>
 
                         {days.map((day, dayIndex) => {
                           const tabIndex = dayIndex * tableRows.length + rowIndex + 1;
                           const value = draft[day.date]?.[metric.key] ?? '';
-                          const isClientInvalid =
-                            metric.type === 'num' && !parseTkoNumber(value).valid;
+                          const isClientInvalid = !isTkoMetricValueValid(metric, value);
                           const isServerInvalid =
                             errorCell?.date === day.date && errorCell?.metric === metric.key;
                           const isInvalid = isClientInvalid || isServerInvalid;
+                          const isUnsaved =
+                            value !== (initialSnapshot[day.date]?.[metric.key] ?? '');
                           const refKey = cellKey(day.date, metric.key);
 
                           const setRef = (node: HTMLInputElement | null) => {
@@ -993,39 +1211,57 @@ export function TkoFillTab() {
                             }
                           };
 
-                          const baseInputClass = cn(
-                            'bg-background text-foreground placeholder:text-muted/60 h-8 w-full rounded-lg border px-2 text-sm transition-colors outline-none',
-                            'focus:border-accent focus:ring-2 focus:ring-accent/25',
-                            isInvalid
-                              ? 'border-danger bg-danger/5 ring-1 ring-danger/40'
-                              : 'border-border',
-                          );
+                          const stateClass = isInvalid
+                            ? SHEET_INPUT_INVALID_CLASS
+                            : SHEET_INPUT_NORMAL_CLASS;
 
                           return (
-                            <td key={day.date} className="px-1.5 py-[5px] align-middle">
+                            <td
+                              key={day.date}
+                              className="border-separator/50 border-r px-1 py-[3px] align-middle last:border-r-0"
+                            >
                               {metric.type === 'num' ? (
-                                <input
-                                  ref={setRef}
-                                  aria-invalid={isInvalid}
-                                  aria-label={`${metric.label} — ${day.dow} ${day.short}`}
-                                  className={cn(baseInputClass, 'min-w-[46px] text-right font-mono tabular-nums')}
-                                  inputMode="decimal"
-                                  tabIndex={tabIndex}
-                                  title={formatDayCreatorTitle(day)}
-                                  type="text"
-                                  value={value}
-                                  onChange={(e) =>
-                                    handleCellChange(day.date, metric.key, e.target.value)
-                                  }
-                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
-                                  onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
-                                />
+                                <div className="relative" data-unsaved={isUnsaved || undefined}>
+                                  <input
+                                    ref={setRef}
+                                    aria-invalid={isInvalid}
+                                    aria-label={`${metric.label} — ${day.dow} ${day.short}`}
+                                    className={cn(
+                                      SHEET_INPUT_BASE_CLASS,
+                                      'text-right font-mono tabular-nums',
+                                      stateClass,
+                                    )}
+                                    inputMode="decimal"
+                                    tabIndex={tabIndex}
+                                    title={formatDayCreatorTitle(day)}
+                                    type="text"
+                                    value={value}
+                                    onChange={(e) =>
+                                      handleCellChange(day.date, metric.key, e.target.value)
+                                    }
+                                    onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
+                                    onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
+                                  />
+                                  {isUnsaved ? (
+                                    <span
+                                      aria-hidden="true"
+                                      className="bg-accent pointer-events-none absolute top-0.5 right-0.5 size-1.5 rounded-full"
+                                    />
+                                  ) : null}
+                                </div>
                               ) : isTimed ? (
-                                <div className="flex min-w-[90px] items-center gap-1">
+                                <div
+                                  className="relative min-w-0"
+                                  data-unsaved={isUnsaved || undefined}
+                                >
                                   <input
                                     ref={setRef}
                                     aria-label={`${metric.label} — ${day.dow} ${day.short}`}
-                                    className={baseInputClass}
+                                    className={cn(
+                                      SHEET_INPUT_BASE_CLASS,
+                                      'pe-8',
+                                      stateClass,
+                                    )}
                                     tabIndex={tabIndex}
                                     title={formatDayCreatorTitle(day)}
                                     type="text"
@@ -1038,44 +1274,52 @@ export function TkoFillTab() {
                                   />
                                   <button
                                     aria-label={`Конструктор интервалов «${metric.label}» (${day.dow} ${day.short})`}
-                                    className="border-border bg-default/30 text-muted hover:bg-default/60 hover:text-foreground inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+                                    className="text-muted hover:bg-default/60 hover:text-foreground absolute top-1/2 right-0.5 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md transition-colors"
                                     tabIndex={-1}
                                     title="Заполнить интервалы времени"
                                     type="button"
-                                    onClick={() =>
-                                      setTimedModal({
-                                        date: day.date,
-                                        metricKey: metric.key,
-                                        title: metric.label,
-                                        placeholder: `Например, ${metric.label.toLowerCase()}`,
-                                        subtitle: `${day.dow} ${day.short}`,
-                                      })
-                                    }
+                                    onClick={() => handleOpenTimedEditor(metric.key, day.date)}
                                   >
-                                    <Clock className="size-4" />
+                                    <Clock className="size-3.5" />
                                   </button>
+                                  {isUnsaved ? (
+                                    <span
+                                      aria-hidden="true"
+                                      className="bg-accent pointer-events-none absolute top-1 left-0.5 size-1.5 rounded-full"
+                                    />
+                                  ) : null}
                                 </div>
                               ) : (
-                                <input
-                                  ref={setRef}
-                                  aria-label={`${metric.label} — ${day.dow} ${day.short}`}
-                                  className={cn(baseInputClass, 'min-w-[70px]')}
-                                  tabIndex={tabIndex}
-                                  title={formatDayCreatorTitle(day)}
-                                  type="text"
-                                  value={value}
-                                  onChange={(e) =>
-                                    handleCellChange(day.date, metric.key, e.target.value)
-                                  }
-                                  onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
-                                  onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
-                                />
+                                <div className="relative" data-unsaved={isUnsaved || undefined}>
+                                  <input
+                                    ref={setRef}
+                                    aria-label={`${metric.label} — ${day.dow} ${day.short}`}
+                                    className={cn(SHEET_INPUT_BASE_CLASS, stateClass)}
+                                    tabIndex={tabIndex}
+                                    title={formatDayCreatorTitle(day)}
+                                    type="text"
+                                    value={value}
+                                    onChange={(e) =>
+                                      handleCellChange(day.date, metric.key, e.target.value)
+                                    }
+                                    onKeyDown={(e) => handleCellKeyDown(e, rowIndex, dayIndex)}
+                                    onPaste={(e) => handleCellPaste(e, rowIndex, dayIndex)}
+                                  />
+                                  {isUnsaved ? (
+                                    <span
+                                      aria-hidden="true"
+                                      className="bg-accent pointer-events-none absolute top-0.5 right-0.5 size-1.5 rounded-full"
+                                    />
+                                  ) : null}
+                                </div>
                               )}
                             </td>
                           );
                         })}
                       </tr>
                     );
+
+                    return metricRowNode;
                   })}
                 </tbody>
               </table>
@@ -1083,17 +1327,6 @@ export function TkoFillTab() {
           )}
         </div>
       </div>
-
-      <WeekMachineryModal
-        allVehicles={machineryVehicles}
-        isOpen={weekMachineryModalOpen}
-        loading={machineryVehiclesLoading}
-        selectedRows={machineryRows}
-        subtitle={fillData?.weekLabel}
-        vehicleIdsWithData={vehicleIdsWithData}
-        onApply={handleApplyWeekMachinery}
-        onClose={() => setWeekMachineryModalOpen(false)}
-      />
 
       <TkoExportModal
         defaultEndDate={defaultExportEndDate}
@@ -1103,18 +1336,17 @@ export function TkoFillTab() {
         onClose={() => setExportModalOpen(false)}
       />
 
-      <TimedEventModal
-        initialValue={activeTimedValue}
-        isOpen={timedModal !== null}
-        placeholder={timedModal?.placeholder ?? ''}
-        subtitle={timedModal?.subtitle}
-        title={timedModal?.title ?? 'Интервал'}
-        onApply={(value) => {
-          if (timedModal) {
-            handleCellChange(timedModal.date, timedModal.metricKey, value);
-          }
-        }}
-        onClose={() => setTimedModal(null)}
+      <MachineryWeekSheet
+        allVehicles={machineryVehicles}
+        isOpen={machinerySheetOpen}
+        loading={machineryVehiclesLoading}
+        machineryRows={machineryRows}
+        polygonName={
+          polygons.find((polygon) => polygon.id === selectedPolygonId)?.name ?? null
+        }
+        weekLabel={fillData?.weekLabel ?? null}
+        onChangeRows={handleApplyWeekMachinery}
+        onOpenChange={setMachinerySheetOpen}
       />
     </div>
   );

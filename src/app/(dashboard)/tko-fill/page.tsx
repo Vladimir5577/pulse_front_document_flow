@@ -2,12 +2,12 @@
 
 import { Suspense } from 'react';
 
-import { TkoFillTab } from '@/features/TkoFill/TkoFillTab';
+import { TkoFillWorkspace } from '@/features/TkoFill/TkoFillWorkspace';
 
 export default function TkoFillPage() {
   return (
     <Suspense fallback={null}>
-      <TkoFillTab />
+      <TkoFillWorkspace />
     </Suspense>
   );
 }

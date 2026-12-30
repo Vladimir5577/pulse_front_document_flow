@@ -91,6 +91,18 @@ export interface TkoSaveWeekResponse {
   saved: number;
 }
 
+/** Неделя Пт–Чт: количество активных полигонов с данными и всего активных. */
+export interface TkoWeekPolygonCount {
+  week: string;
+  filledPolygons: number;
+  totalPolygons: number;
+}
+
+/** Ответ `GET /spa/api/tko/analytics/filled-polygons?startDate=&endDate=`. */
+export interface TkoFilledPolygonsResponse {
+  weeks: TkoWeekPolygonCount[];
+}
+
 export interface TkoFillState {
   fillData: TkoDayReportResponse | null;
   fillLoading: boolean;
@@ -101,4 +113,8 @@ export interface TkoFillState {
   machineryVehiclesLoading: boolean;
   machineryVehiclesError: string | null;
   machineryVehicleSaving: boolean;
+
+  weekPolygonCounts: Record<string, TkoWeekPolygonCount>;
+  weekPolygonCountsLoading: boolean;
+  weekPolygonCountsError: string | null;
 }

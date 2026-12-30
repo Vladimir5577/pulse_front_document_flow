@@ -1,8 +1,13 @@
 export const TKO_FILL_ALLOWED_ROLES = ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN'] as const;
 
-export const TKO_FILL_TABS: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/tko-fill', label: 'Заполнение' },
-  { href: '/tko-fill/machinery', label: 'Справочник техники на полигонах' },
+export type TkoFillTabKey = 'fill' | 'machinery';
+
+export const TKO_FILL_TABS: ReadonlyArray<{
+  key: TkoFillTabKey;
+  label: string;
+}> = [
+  { key: 'fill', label: 'Заполнение' },
+  { key: 'machinery', label: 'Справочник техники на полигонах' },
 ];
 
 export const MACHINERY_AFTER_METRIC_KEY = 'terminal_volume';

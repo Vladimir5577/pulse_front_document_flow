@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/heroui_pro/node_modules/@heroui-pro/react/node_modules/
 /.pnp
 .pnp.*
 .yarn/*

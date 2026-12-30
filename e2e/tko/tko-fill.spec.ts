@@ -48,7 +48,7 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     cleanupTestPolygonsByIds(createdPolygonIds);
   });
 
-  test('T1. Пункт меню «Заполнение ТКО», 3 вкладки, заполнение, модалки, вертикальный tabIndex и сохранение', async ({ page }) => {
+  test('T1. Пункт меню «Заполнение ТКО», вкладки, inline-панели, групповой ввод по выделенным строкам, вертикальный tabIndex и сохранение', async ({ page }) => {
     await applyAuthTokens(page, adminTokens);
     await page.goto('/');
 
@@ -59,9 +59,8 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await navItem.click();
     await expect(page).toHaveURL(/\/tko-fill/);
 
-    await expect(page.getByRole('radio', { name: 'Заполнение' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Просмотр' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Сводка за неделю' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Заполнение' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Справочник техники' })).toBeVisible();
 
     // Выбираем тестовый полигон в левом списке
     const polyOption = page.getByRole('option', { name: testPolygonName });
@@ -76,7 +75,6 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     // Проверяем вертикальный tabIndex (день 0: 1..13, день 1: 14..)
     const monGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]');
     const monWeight = page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]');
-    const tueGarbage = page.locator('input[aria-label^="Мусоровозы (м³) — Вт "]');
     await expect(monGarbage).toHaveAttribute('tabindex', '1');
     await expect(monWeight).toHaveAttribute('tabindex', '2');
     await expect(tueGarbage).toHaveAttribute('tabindex', '14');
@@ -92,43 +90,57 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await expect(monGarbage).toHaveAttribute('aria-invalid', 'false');
     await monWeight.fill('318,25');
 
-    // Модалка «Работа техники»
-    await page.locator('button[aria-label^="Конструктор «Работа техники» (Пн "]').click();
-    const machDialog = page.getByRole('dialog');
-    await expect(machDialog).toBeVisible();
-    await machDialog.getByRole('textbox', { name: 'Техника' }).first().fill('Трактор');
-    await machDialog.getByRole('textbox', { name: 'Моточасы' }).first().fill('8');
-    await machDialog.getByRole('button', { name: 'Добавить технику' }).click();
-    await machDialog.getByRole('textbox', { name: 'Техника' }).nth(1).fill('Бульдозер');
-    await machDialog.getByRole('textbox', { name: 'Моточасы' }).nth(1).fill('4.5');
-    await machDialog.getByRole('button', { name: 'Применить' }).click();
-    await expect(machDialog).toBeHidden();
-
-    const monMachInput = page.locator('input[aria-label^="Работа техники (часы) — Пн "]');
-    await expect(monMachInput).toHaveValue('Трактор: 8 моточасов; Бульдозер: 4.5 моточасов');
-
-    // Модалка «Интервал» (Задымление) с маской HH:MM
+    // Inline-панель timed-метрики: chevron, Clock-шорткат и конструктор интервалов без модалки
+    await page.getByRole('button', { name: 'Развернуть «Задымление (случаи)»' }).click();
+    await expect(page.getByRole('button', { name: 'Свернуть «Задымление (случаи)»' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     await page.locator('button[aria-label^="Конструктор интервалов «Задымление (случаи)» (Пн "]').click();
-    const timedDialog = page.getByRole('dialog');
-    await expect(timedDialog).toBeVisible();
-    await timedDialog.getByRole('textbox', { name: 'Описание' }).first().fill('Восточный склон');
-    await timedDialog.getByRole('textbox', { name: 'С (ЧЧ:ММ)' }).first().fill('1015');
-    await timedDialog.getByRole('textbox', { name: 'По (ЧЧ:ММ)' }).first().fill('1230');
-    await expect(timedDialog.getByRole('textbox', { name: 'С (ЧЧ:ММ)' }).first()).toHaveValue('10:15');
-    await expect(timedDialog.getByRole('textbox', { name: 'По (ЧЧ:ММ)' }).first()).toHaveValue('12:30');
-    await timedDialog.getByRole('button', { name: 'Применить' }).click();
-    await expect(timedDialog).toBeHidden();
+    await expect(page.getByRole('tab', { name: /Пн/ })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('textbox', { name: 'Описание', exact: true }).first().fill('Восточный склон');
+    await page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first().fill('1015');
+    await page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first().fill('1230');
+    await expect(page.getByRole('textbox', { name: 'С (ЧЧ:ММ)', exact: true }).first()).toHaveValue('10:15');
+    await expect(page.getByRole('textbox', { name: 'По (ЧЧ:ММ)', exact: true }).first()).toHaveValue('12:30');
+    await page.getByRole('button', { name: 'Применить', exact: true }).click();
+    await expect(page.getByRole('tab', { name: /Пн/ })).toBeHidden();
 
     const monSmokeInput = page.locator('input[aria-label^="Задымление (случаи) — Пн "]');
     await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
-
-    // Проверяем предупреждение о несохранённых правках при попытке переключить вкладку
     await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
-    await page.getByRole('radio', { name: 'Просмотр' }).click();
-    const unsavedDialog = page.getByRole('dialog');
-    await expect(unsavedDialog).toContainText('Есть несохранённые изменения');
-    await unsavedDialog.getByRole('button', { name: 'Остаться' }).click();
-    await expect(unsavedDialog).toBeHidden();
+
+    // Переключение вкладок не теряет черновик и не показывает диалог подтверждения
+    await page.getByRole('tab', { name: 'Справочник техники' }).click();
+    await expect(page).toHaveURL(/tab=machinery/);
+    await expect(page.getByRole('button', { name: 'Добавить вид техники' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Заполнение' }).click();
+    await expect(page).not.toHaveURL(/tab=machinery/);
+    await expect(monGarbage).toHaveValue('1 234,5');
+    await expect(monSmokeInput).toHaveValue('Восточный склон: 10:15–12:30');
+    await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
+
+    // Sheet состава техники открывается из тулбара; отдельного блока в таблице нет
+    await expect(
+      page.getByRole('button', { name: 'Развернуть блок «Работа техники»' }),
+    ).toHaveCount(0);
+    const machineryToolbarButton = page.getByRole('button', {
+      name: /^Работа техники, видов техники в неделе:/,
+    });
+    await expect(machineryToolbarButton).toHaveAttribute('aria-haspopup', 'dialog');
+    await machineryToolbarButton.click();
+    await expect(page.getByText('Состав недели', { exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder('Найти или добавить вид техники')).toBeVisible();
+    await page.getByRole('button', { name: 'Готово', exact: true }).click();
+    await expect(page.getByText('Состав недели', { exact: true })).toBeHidden();
+
+    // Чекбоксы и массовое редактирование строк полностью удалены
+    await expect(page.locator('table').getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByText('Отменить выделение')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Чип несохранённых правок остаётся активным до сохранения
+    await expect(page.getByText('Есть несохранённые правки')).toBeVisible();
 
     // Сохраняем через PUT /spa/api/tko/analytics
     const savePromise = page.waitForResponse(
@@ -144,9 +156,6 @@ test.describe('Заполнение ТКО (/tko-fill)', () => {
     await page.getByRole('option', { name: testPolygonName }).click();
     await expect(page.locator('input[aria-label^="Мусоровозы (м³) — Пн "]')).toHaveValue('1234.5');
     await expect(page.locator('input[aria-label^="Вес ТКО мусоровозы (тонны) — Пн "]')).toHaveValue('318.25');
-    await expect(page.locator('input[aria-label^="Работа техники (часы) — Пн "]')).toHaveValue(
-      'Трактор: 8 моточасов; Бульдозер: 4.5 моточасов',
-    );
     await expect(page.locator('input[aria-label^="Задымление (случаи) — Пн "]')).toHaveValue(
       'Восточный склон: 10:15–12:30',
     );

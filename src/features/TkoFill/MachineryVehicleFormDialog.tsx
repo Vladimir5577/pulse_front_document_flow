@@ -27,7 +27,7 @@ type MachineryVehicleFormDialogProps = {
   vehicle: TkoMachineryVehicleItem | null;
   polygons: PolygonItem[];
   onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
+  onSaved: (vehicle?: TkoMachineryVehicleItem) => void;
 };
 
 type FormState = {
@@ -67,10 +67,12 @@ export function MachineryVehicleFormDialog({
   const { machineryVehicleSaving } = useAppSelector((state) => state.tkoFill);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [polygonSearch, setPolygonSearch] = useState('');
   const isEdit = vehicle !== null;
 
   useEffect(() => {
     if (!isOpen) return;
+    setPolygonSearch('');
     setForm(
       vehicle
         ? {
@@ -85,8 +87,16 @@ export function MachineryVehicleFormDialog({
 
   const selectablePolygons = useMemo(() => {
     const selectedSet = new Set(form.defaultPolygonIds);
-    return polygons.filter((p) => p.is_active || selectedSet.has(p.id));
+    return polygons
+      .filter((p) => p.is_active || selectedSet.has(p.id))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   }, [form.defaultPolygonIds, polygons]);
+
+  const filteredPolygons = useMemo(() => {
+    const query = polygonSearch.trim().toLowerCase();
+    if (!query) return selectablePolygons;
+    return selectablePolygons.filter((polygon) => polygon.name.toLowerCase().includes(query));
+  }, [polygonSearch, selectablePolygons]);
 
   const selectedPolygonSet = useMemo(
     () => new Set(form.defaultPolygonIds),
@@ -126,10 +136,10 @@ export function MachineryVehicleFormDialog({
     };
 
     try {
-      await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
+      const saved = await dispatch(saveTkoMachineryVehicle(vehicle?.id ?? null, payload));
       toast.success(isEdit ? 'Вид техники обновлён' : 'Вид техники добавлен');
       onOpenChange(false);
-      onSaved();
+      onSaved(saved.data);
     } catch {
       // apiFetch уже показал тост с причиной отказа
     }
@@ -174,7 +184,7 @@ export function MachineryVehicleFormDialog({
               </div>
             </Sheet.Header>
 
-            <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+            <Sheet.Body className="app-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
               <form
                 id={formId}
                 className="flex flex-col gap-4"
@@ -232,28 +242,31 @@ export function MachineryVehicleFormDialog({
                   </Switch>
                 </div>
 
-                <div className="border-border bg-default/20 space-y-2.5 rounded-xl border px-3.5 py-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-foreground text-sm font-medium">
-                        По умолчанию для полигонов
-                      </span>
-                      <span className="text-muted text-xs">
-                        Автоматически подставляется в пустую неделю на выбранных полигонах.
-                      </span>
+                <div className="border-border bg-surface overflow-hidden rounded-xl border">
+                  <div className="flex items-center gap-2 px-2.5 py-2">
+                    <div className="min-w-0 flex-1">
+                      <Input
+                        fullWidth
+                        aria-label="Поиск полигона"
+                        placeholder="Найти полигон"
+                        type="search"
+                        value={polygonSearch}
+                        onChange={(event) => setPolygonSearch(event.target.value)}
+                      />
                     </div>
                     {selectablePolygons.length > 0 ? (
-                      <div className="flex shrink-0 items-center gap-2 text-xs">
+                      <div className="flex shrink-0 items-center gap-2 px-1 text-[11px]">
                         <button
                           className="text-accent cursor-pointer hover:underline"
                           type="button"
                           onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              defaultPolygonIds: selectablePolygons
-                                .filter((p) => p.is_active)
-                                .map((p) => p.id),
-                            }))
+                            setForm((prev) => {
+                              const next = new Set(prev.defaultPolygonIds);
+                              for (const polygon of filteredPolygons) {
+                                if (polygon.is_active) next.add(polygon.id);
+                              }
+                              return { ...prev, defaultPolygonIds: [...next] };
+                            })
                           }
                         >
                           Все
@@ -273,29 +286,32 @@ export function MachineryVehicleFormDialog({
                     ) : null}
                   </div>
 
-                  {selectablePolygons.length === 0 ? (
-                    <p className="text-muted text-xs">Нет доступных полигонов.</p>
+                  {filteredPolygons.length === 0 ? (
+                    <p className="text-muted border-separator border-t px-3 py-2 text-sm">
+                      {polygonSearch.trim() ? 'Ничего не найдено.' : 'Нет доступных полигонов.'}
+                    </p>
                   ) : (
-                    <div className="grid max-h-56 gap-2 overflow-y-auto pt-1 sm:grid-cols-2">
-                      {selectablePolygons.map((polygon) => (
-                        <Checkbox
-                          key={polygon.id}
-                          className="w-full cursor-pointer"
-                          isSelected={selectedPolygonSet.has(polygon.id)}
-                          onChange={(checked) => togglePolygon(polygon.id, checked)}
-                        >
-                          <Checkbox.Content className="flex items-center gap-2">
-                            <Checkbox.Control>
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                            <span className="text-foreground text-sm">
-                              {polygon.name}
-                              {!polygon.is_active ? (
-                                <span className="text-muted ms-1.5 text-xs">(неактивен)</span>
-                              ) : null}
-                            </span>
-                          </Checkbox.Content>
-                        </Checkbox>
+                    <div className="border-separator border-t">
+                      {filteredPolygons.map((polygon) => (
+                        <div key={polygon.id} className="border-separator border-b last:border-b-0">
+                          <Checkbox
+                            className="w-full cursor-pointer"
+                            isSelected={selectedPolygonSet.has(polygon.id)}
+                            onChange={(checked) => togglePolygon(polygon.id, checked)}
+                          >
+                            <Checkbox.Content className="flex w-full items-center gap-2 px-3 py-1.5">
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                              <span className="text-foreground min-w-0 flex-1 text-sm leading-tight">
+                                {polygon.name}
+                                {!polygon.is_active ? (
+                                  <span className="text-muted ms-1 text-[11px]">(неактивен)</span>
+                                ) : null}
+                              </span>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        </div>
                       ))}
                     </div>
                   )}
