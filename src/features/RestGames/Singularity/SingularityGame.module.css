@@ -219,8 +219,8 @@
 .arenaCard:fullscreen {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   max-width: none;
   border: none;
   border-radius: 0;
@@ -363,9 +363,9 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 510px;
-  max-height: 78vh;
+  height: clamp(340px, calc(100dvh - 235px), 500px);
+  min-height: 340px;
+  max-height: 500px;
   background: var(--background);
   touch-action: none;
   user-select: none;
@@ -439,7 +439,7 @@
 
 .bannerOverlay {
   position: absolute;
-  top: 0.75rem;
+  top: 2.85rem;
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 1.5rem);
@@ -458,12 +458,12 @@
 
 .arenaCard[data-fullscreen='true'] .bannerOverlay,
 .arenaCard:fullscreen .bannerOverlay {
-  top: 5.1rem;
+  top: 7.25rem;
 }
 
 .transitionOverlay {
   position: absolute;
-  top: 3rem;
+  top: 5.05rem;
   left: 50%;
   transform: translateX(-50%);
   padding: 0.4rem 1rem;
@@ -488,7 +488,7 @@
 
 .arenaCard[data-fullscreen='true'] .transitionOverlay,
 .arenaCard:fullscreen .transitionOverlay {
-  top: 7.5rem;
+  top: 9.45rem;
 }
 
 .graceOverlay {
@@ -557,12 +557,12 @@
 
 .lawsOverlay {
   position: absolute;
-  bottom: 0.75rem;
+  bottom: 3.25rem;
   left: 0.75rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  max-width: 75%;
+  max-width: calc(100% - 1.5rem);
   pointer-events: none;
   z-index: 3;
 }
@@ -1523,16 +1523,19 @@
   }
 
   .arenaCard[data-fullscreen='true'] .buffOverlay,
-  .arenaCard:fullscreen .buffOverlay,
-  .arenaCard[data-fullscreen='true'] .bannerOverlay,
-  .arenaCard:fullscreen .bannerOverlay {
+  .arenaCard:fullscreen .buffOverlay {
     top: 7.4rem;
   }
 
+  .arenaCard[data-fullscreen='true'] .bannerOverlay,
+  .arenaCard:fullscreen .bannerOverlay {
+    top: 9.5rem;
+  }
+
   .canvasWrap {
-    aspect-ratio: auto;
-    min-height: 468px;
-    max-height: 78vh;
+    height: clamp(340px, calc(100dvh - 235px), 500px);
+    min-height: 340px;
+    max-height: 500px;
   }
 
   .centerModalOverlay {

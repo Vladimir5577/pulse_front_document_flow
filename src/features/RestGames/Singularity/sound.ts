@@ -94,6 +94,10 @@ export class SingularityAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, options.startTime + options.duration);
     oscillator.connect(envelope);
     envelope.connect(destination);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+    };
     oscillator.start(options.startTime);
     oscillator.stop(options.startTime + options.duration + 0.015);
   }
@@ -126,6 +130,11 @@ export class SingularityAudio {
     source.connect(filter);
     filter.connect(envelope);
     envelope.connect(destination);
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      envelope.disconnect();
+    };
     source.start(options.startTime, Math.random() * 0.25, options.duration + 0.02);
   }
 
@@ -531,5 +540,16 @@ export class SingularityAudio {
       peakGain: 0.04,
       waveform: 'sine',
     });
+  }
+
+  dispose(): void {
+    if (this.audioContext) {
+      const contextToClose = this.audioContext;
+      this.audioContext = null;
+      this.masterInput = null;
+      this.cachedNoiseBuffer = null;
+      void contextToClose.close().catch(() => undefined);
+    }
+    this.lastPlayedTimestampMs = {};
   }
 }

@@ -21,6 +21,7 @@ import type {
   PotionKind,
   SignBuffKind,
   SkillNodeDefinition,
+  TalentDefinition,
   TalentId,
 } from './types';
 
@@ -82,10 +83,17 @@ export function isSkillNodeUnlocked(node: SkillNodeDefinition, save: GameSaveDat
 export function computeSkillNodePrice(node: SkillNodeDefinition, save: GameSaveData): number {
   const currentLevel = Math.max(0, getSkillLevel(save, node.id));
   const discount = hasTalent(save, 'steamSale') ? 0.93 : 1;
-  if (node.isEndless) {
-    return Math.max(1, Math.round(node.basePrice * Math.pow(node.priceGrowth, currentLevel) * discount));
+  const rawPrice = node.isEndless
+    ? node.basePrice * Math.pow(node.priceGrowth, currentLevel) * discount
+    : node.basePrice * discount;
+  if (!Number.isFinite(rawPrice) || rawPrice >= Number.MAX_SAFE_INTEGER) {
+    return Number.MAX_SAFE_INTEGER;
   }
-  return Math.max(1, Math.round(node.basePrice * discount));
+  return Math.max(1, Math.round(rawPrice));
+}
+
+export function isSkillNodeMaxed(node: SkillNodeDefinition, save: GameSaveData): boolean {
+  return getSkillLevel(save, node.id) >= node.maxLevel;
 }
 
 export function computePickaxeCost(
@@ -367,7 +375,7 @@ export function computeDerivedStats(
     pickaxe.miningAreaSize * (miningAreaSize + shapeShifterBonus + potionPickaxeBonus);
   const miningAreaRadius = 46 * miningAreaScale;
 
-  let rockHp = 10 + 2 * Math.max(0, save.talentLevel - 1);
+  let rockHp = 10 + Math.max(0, save.talentLevel - 3) * 1.25;
   if (hasArtifact(save, 'horn')) {
     rockHp *= 1 - 0.03 * artifactMultiplier;
   }
@@ -460,6 +468,207 @@ export function computeDerivedStats(
     steamSaleDiscount: hasTalent(save, 'steamSale') ? 0.93 : 1,
     blacksmithDiscount: hasTalent(save, 'efficientBlacksmith') ? 0.75 : 1,
     finalUpgradeUnlocked: getSkillLevel(save, 'finalUpgrade') > 0,
+  };
+}
+
+export function rollRockOreSpawn(
+  stats: DerivedStats,
+  randomFraction = Math.random(),
+): { oreKind: OreKind; tier: 'normal' | 'chunk' | 'full' } {
+  let totalUnlockedChance = 0;
+  for (let index = ORE_ORDER.length - 1; index >= 0; index -= 1) {
+    const ore = ORE_ORDER[index];
+    if (!stats.unlockedOres.includes(ore)) {
+      continue;
+    }
+    totalUnlockedChance +=
+      Math.max(0, stats.chunkChance[ore]) + Math.max(0, stats.fullChance[ore]);
+  }
+  if (totalUnlockedChance <= 0) {
+    return { oreKind: 'gold', tier: 'normal' };
+  }
+
+  const rollCeiling = Math.max(100, totalUnlockedChance);
+  const clampedRandom = Math.min(0.999999999, Math.max(0, randomFraction));
+  let remainingRoll = clampedRandom * rollCeiling;
+  let fallbackUnlockedOre: OreKind = 'gold';
+  let fallbackUnlockedTier: 'chunk' | 'full' = 'chunk';
+
+  for (let index = ORE_ORDER.length - 1; index >= 0; index -= 1) {
+    const ore = ORE_ORDER[index];
+    if (!stats.unlockedOres.includes(ore)) {
+      continue;
+    }
+    const chunkChance = Math.max(0, stats.chunkChance[ore]);
+    if (chunkChance > 0) {
+      fallbackUnlockedOre = ore;
+      fallbackUnlockedTier = 'chunk';
+      if (remainingRoll < chunkChance) {
+        return { oreKind: ore, tier: 'chunk' };
+      }
+      remainingRoll -= chunkChance;
+    }
+
+    const fullChance = Math.max(0, stats.fullChance[ore]);
+    if (fullChance > 0) {
+      fallbackUnlockedOre = ore;
+      fallbackUnlockedTier = 'full';
+      if (remainingRoll < fullChance) {
+        return { oreKind: ore, tier: 'full' };
+      }
+      remainingRoll -= fullChance;
+    }
+  }
+
+  if (totalUnlockedChance >= 100) {
+    return { oreKind: fallbackUnlockedOre, tier: fallbackUnlockedTier };
+  }
+  return { oreKind: 'gold', tier: 'normal' };
+}
+
+export function computeNextMineBarsMined(currentBarsMined: number): number {
+  return Math.max(currentBarsMined + 2, Math.round(currentBarsMined * 1.28));
+}
+
+export function computeNextMineMaterialsPrice(currentPrice: number): number {
+  return Math.round(currentPrice * 1.48);
+}
+
+export function computeEffectiveMineCycleTime(
+  save: GameSaveData,
+  stats: DerivedStats,
+  speedMultiplier: number,
+  activeSignBuff: ActiveSignBuff | null,
+): number {
+  let cycleTime = save.mine.miningTime;
+  if (hasArtifact(save, 'ancientDevice')) {
+    cycleTime *= Math.max(0.4, 1 - 0.05 * stats.artifactMultiplier);
+  }
+  if (hasTalent(save, 'itsASign') && activeSignBuff?.kind === 'fasterMine') {
+    cycleTime *= Math.max(0.4, 1 - activeSignBuff.amount);
+  }
+  return Math.max(0.25, cycleTime / Math.max(1, speedMultiplier));
+}
+
+export function rollWeightedMineOre(
+  chances: Record<OreKind, number>,
+  randomFn: () => number = Math.random,
+): OreKind {
+  let totalWeight = 0;
+  for (const ore of ORE_ORDER) {
+    totalWeight += Math.max(0, chances[ore]);
+  }
+  if (totalWeight <= 0) {
+    return 'gold';
+  }
+  let remainingRoll = randomFn() * totalWeight;
+  for (const ore of ORE_ORDER) {
+    remainingRoll -= Math.max(0, chances[ore]);
+    if (remainingRoll <= 0) {
+      return ore;
+    }
+  }
+  return 'gold';
+}
+
+export type PassiveMineAdvanceResult = {
+  completedCycles: number;
+  remainingElapsed: number;
+  barsByOre: Record<OreKind, number>;
+  totalBarsAwarded: number;
+  doubleTriggers: number;
+  speed2XTriggers: number;
+  nextSpeedMultiplier: number;
+  lastDrop: { ore: OreKind; amount: number; isDouble: boolean } | null;
+};
+
+export function advancePassiveMineCycles(
+  save: GameSaveData,
+  stats: DerivedStats,
+  elapsedSeconds: number,
+  currentSpeedMultiplier: number,
+  activeSignBuff: ActiveSignBuff | null,
+  randomFn: () => number = Math.random,
+): PassiveMineAdvanceResult {
+  const cycleTime = computeEffectiveMineCycleTime(
+    save,
+    stats,
+    currentSpeedMultiplier,
+    activeSignBuff,
+  );
+  const completedCycles = Math.floor(Math.max(0, elapsedSeconds) / cycleTime);
+  if (completedCycles <= 0) {
+    return {
+      completedCycles: 0,
+      remainingElapsed: Math.max(0, elapsedSeconds),
+      barsByOre: createZeroOreRecord(),
+      totalBarsAwarded: 0,
+      doubleTriggers: 0,
+      speed2XTriggers: 0,
+      nextSpeedMultiplier: currentSpeedMultiplier,
+      lastDrop: null,
+    };
+  }
+
+  const remainingElapsed = Math.max(0, elapsedSeconds - completedCycles * cycleTime);
+  const mineChances = computeMineChances(stats);
+  const barsByOre = createZeroOreRecord();
+  let totalBarsAwarded = 0;
+  let doubleTriggers = 0;
+  let speed2XTriggers = 0;
+  let nextSpeedMultiplier = currentSpeedMultiplier;
+  let lastDrop: { ore: OreKind; amount: number; isDouble: boolean } | null = null;
+
+  const hasSign = hasTalent(save, 'itsASign');
+  const hasSkilled = hasTalent(save, 'skilledMiners');
+  const signExtraBars =
+    hasSign && activeSignBuff?.kind === 'moreMaterials'
+      ? Math.round(activeSignBuff.amount)
+      : 0;
+  const doubleChancePercent =
+    (hasSkilled ? 8 : 0) +
+    (hasSign && activeSignBuff?.kind === 'doubleMaterialsChance'
+      ? activeSignBuff.amount
+      : 0);
+  const worthMultiplier = Math.max(1, Math.floor(stats.materialsTotalWorth));
+
+  for (let cycleIndex = 0; cycleIndex < completedCycles; cycleIndex += 1) {
+    const ore = rollWeightedMineOre(mineChances, randomFn);
+    const isDouble = doubleChancePercent > 0 && randomFn() * 100 < doubleChancePercent;
+    const cycleYield = Math.max(
+      1,
+      Math.round((save.mine.barsMined + signExtraBars) * worthMultiplier * (isDouble ? 2 : 1)),
+    );
+    barsByOre[ore] += cycleYield;
+    totalBarsAwarded += cycleYield;
+    if (isDouble && hasSkilled) {
+      doubleTriggers += 1;
+    }
+    lastDrop = { ore, amount: cycleYield, isDouble };
+
+    if (
+      hasSign &&
+      activeSignBuff?.kind === 'tripleSpeedChance' &&
+      randomFn() * 100 < activeSignBuff.amount
+    ) {
+      nextSpeedMultiplier = 3;
+    } else if (hasSkilled && randomFn() * 100 < 10) {
+      nextSpeedMultiplier = 2;
+      speed2XTriggers += 1;
+    } else {
+      nextSpeedMultiplier = 1;
+    }
+  }
+
+  return {
+    completedCycles,
+    remainingElapsed,
+    barsByOre,
+    totalBarsAwarded,
+    doubleTriggers,
+    speed2XTriggers,
+    nextSpeedMultiplier,
+    lastDrop,
   };
 }
 
@@ -590,8 +799,8 @@ export function rollArtifactDrop(save: GameSaveData): ArtifactId | null {
   return null;
 }
 
-export function pickRandomTalentOffer(save: GameSaveData): TalentId[] {
-  const eligible = TALENTS.filter((talent) => {
+export function getEligibleTalents(save: GameSaveData): TalentDefinition[] {
+  return TALENTS.filter((talent) => {
     if (save.chosenTalents.includes(talent.id)) {
       return false;
     }
@@ -609,32 +818,16 @@ export function pickRandomTalentOffer(save: GameSaveData): TalentId[] {
     }
     return true;
   });
+}
 
-  const pool = [...eligible];
+export function pickRandomTalentOffer(save: GameSaveData): TalentId[] {
+  const eligiblePool = [...getEligibleTalents(save)];
   const picked: TalentId[] = [];
-  while (picked.length < 3 && pool.length > 0) {
-    const idx = Math.floor(Math.random() * pool.length);
-    picked.push(pool[idx].id);
-    pool.splice(idx, 1);
+  while (picked.length < 3 && eligiblePool.length > 0) {
+    const pickedIndex = Math.floor(Math.random() * eligiblePool.length);
+    picked.push(eligiblePool[pickedIndex].id);
+    eligiblePool.splice(pickedIndex, 1);
   }
-
-  if (picked.length < 3) {
-    const fallbackPool = TALENTS.filter((talent) => {
-      if (save.chosenTalents.includes(talent.id) || picked.includes(talent.id)) {
-        return false;
-      }
-      if (talent.requires?.talent && !save.chosenTalents.includes(talent.requires.talent)) {
-        return false;
-      }
-      return true;
-    });
-    while (picked.length < 3 && fallbackPool.length > 0) {
-      const idx = Math.floor(Math.random() * fallbackPool.length);
-      picked.push(fallbackPool[idx].id);
-      fallbackPool.splice(idx, 1);
-    }
-  }
-
   return picked;
 }
 

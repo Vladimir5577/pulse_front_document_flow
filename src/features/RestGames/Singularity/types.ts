@@ -302,6 +302,7 @@ export interface BodyEntity {
   isStreamMember: boolean;
   isFutureProjection: boolean;
   isAnchorPart: boolean;
+  isOrbitalCenter: boolean;
   isGoldenSystem: boolean;
   isEventDebris: boolean;
   satelliteOf: number | null;
@@ -316,9 +317,6 @@ export interface BodyEntity {
   scorchedUntil: number;
   scorchedTickTimer: number;
   scorchedTickDmg: number;
-  fusingUntil: number;
-  fusingTickTimer: number;
-  fusingDmgPerSec: number;
   pullSeconds: number;
   pulledNow: boolean;
   shapePoints: number;

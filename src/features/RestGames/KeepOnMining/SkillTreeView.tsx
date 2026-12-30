@@ -10,6 +10,7 @@ import {
 } from './formulas';
 import { GameSprite } from './GameSprite';
 import {
+  SKILL_NODE_BY_ID,
   SKILL_TREE_NODES,
   TOTAL_FINITE_SKILL_PURCHASES,
 } from './skillTreeData';
@@ -31,10 +32,6 @@ const SVG_WIDTH = 4100;
 const SVG_HEIGHT = 2500;
 const DRAG_THRESHOLD_PX = 6;
 
-const NODE_BY_ID: Record<string, SkillNodeDefinition> = Object.fromEntries(
-  SKILL_TREE_NODES.map((node) => [node.id, node]),
-);
-
 function getNodeScreenPosition(node: SkillNodeDefinition): { sx: number; sy: number } {
   return {
     sx: node.x * GRID_SCALE,
@@ -49,6 +46,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   const panRef = useRef({ x: 0, y: 0 });
   const zoomRef = useRef(0.86);
   const [isDragging, setIsDragging] = useState(false);
+  const [isInspectorCollapsed, setIsInspectorCollapsed] = useState(false);
   const [selectedId, setSelectedId] = useState<string>('spawnMoreRocks_1');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const affordableCycleRef = useRef(0);
@@ -82,12 +80,12 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   }, []);
 
   const centerOnWorldPoint = useCallback((wx: number, wy: number, targetZoom?: number) => {
-    const el = viewportRef.current;
-    if (!el) {
+    const viewportElement = viewportRef.current;
+    if (!viewportElement) {
       return;
     }
     const nextZoom = targetZoom ?? zoomRef.current;
-    const rect = el.getBoundingClientRect();
+    const rect = viewportElement.getBoundingClientRect();
     updateCamera(
       {
         x: rect.width / 2 - wx * nextZoom,
@@ -99,16 +97,19 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
 
   useEffect(() => {
     centerOnWorldPoint(0, 0, 0.86);
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) {
+      setIsInspectorCollapsed(true);
+    }
   }, [centerOnWorldPoint]);
 
   useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) {
+    const viewportElement = viewportRef.current;
+    if (!viewportElement) {
       return;
     }
-    const onWheel = (event: WheelEvent) => {
+    const zoomViewportAtWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const rect = el.getBoundingClientRect();
+      const rect = viewportElement.getBoundingClientRect();
       const pointerX = event.clientX - rect.left;
       const pointerY = event.clientY - rect.top;
       const curZoom = zoomRef.current;
@@ -125,18 +126,18 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         nextZoom,
       );
     };
-    el.addEventListener('wheel', onWheel, { passive: false });
+    viewportElement.addEventListener('wheel', zoomViewportAtWheel, { passive: false });
     return () => {
-      el.removeEventListener('wheel', onWheel);
+      viewportElement.removeEventListener('wheel', zoomViewportAtWheel);
     };
   }, [updateCamera]);
 
   const unlockedMap = useMemo(() => {
-    const map = new Map<string, boolean>();
+    const unlockedById = new Map<string, boolean>();
     for (const node of SKILL_TREE_NODES) {
-      map.set(node.id, isSkillNodeUnlocked(node, save));
+      unlockedById.set(node.id, isSkillNodeUnlocked(node, save));
     }
-    return map;
+    return unlockedById;
   }, [save]);
 
   const visibleNodes = useMemo(() => {
@@ -170,7 +171,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   }, [save, unlockedMap, visibleNodes]);
 
   const edges = useMemo(() => {
-    const list: {
+    const visibleEdges: {
       key: string;
       x1: number;
       y1: number;
@@ -183,18 +184,18 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
       if (node.isEndless) {
         continue;
       }
-      const childPos = getNodeScreenPosition(node);
+      const childPosition = getNodeScreenPosition(node);
       const childBought = getSkillLevel(save, node.id) > 0;
       const childUnlocked = Boolean(unlockedMap.get(node.id));
       for (const parentId of node.parents) {
         if (!visibleIdSet.has(parentId)) {
           continue;
         }
-        const parent = NODE_BY_ID[parentId];
+        const parent = SKILL_NODE_BY_ID[parentId];
         if (!parent) {
           continue;
         }
-        const parentPos = getNodeScreenPosition(parent);
+        const parentPosition = getNodeScreenPosition(parent);
         const parentBought = getSkillLevel(save, parentId) > 0;
         const state: 'bought' | 'unlocked' | 'locked' =
           childBought && parentBought
@@ -202,20 +203,20 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
             : childUnlocked && parentBought
               ? 'unlocked'
               : 'locked';
-        list.push({
+        visibleEdges.push({
           key: `${parentId}->${node.id}`,
-          x1: parentPos.sx,
-          y1: parentPos.sy,
-          x2: childPos.sx,
-          y2: childPos.sy,
+          x1: parentPosition.sx,
+          y1: parentPosition.sy,
+          x2: childPosition.sx,
+          y2: childPosition.sy,
           state,
         });
       }
     }
-    return list;
+    return visibleEdges;
   }, [save, unlockedMap, visibleIdSet, visibleNodes]);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const beginViewportPan = (event: React.PointerEvent<HTMLDivElement>) => {
     lastPointerTypeRef.current = event.pointerType;
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
@@ -236,7 +237,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     };
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveViewportPan = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) {
       return;
@@ -258,7 +259,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     });
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const endViewportPan = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) {
       return;
@@ -272,7 +273,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     }
   };
 
-  const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+  const suppressClickAfterPan = (event: React.MouseEvent<HTMLDivElement>) => {
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
       event.stopPropagation();
@@ -280,24 +281,24 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     }
   };
 
-  const jumpToAffordable = () => {
+  const focusNextAffordableNode = () => {
     if (affordableNodes.length === 0) {
       return;
     }
-    const idx = affordableCycleRef.current % affordableNodes.length;
+    const affordableIndex = affordableCycleRef.current % affordableNodes.length;
     affordableCycleRef.current += 1;
-    const targetNode = affordableNodes[idx];
-    const pos = getNodeScreenPosition(targetNode);
+    const targetNode = affordableNodes[affordableIndex];
+    const targetPosition = getNodeScreenPosition(targetNode);
     setSelectedId(targetNode.id);
-    centerOnWorldPoint(pos.sx, pos.sy, Math.max(zoom, 0.82));
+    centerOnWorldPoint(targetPosition.sx, targetPosition.sy, Math.max(zoom, 0.82));
   };
 
   const adjustZoom = (delta: number) => {
-    const el = viewportRef.current;
-    if (!el) {
+    const viewportElement = viewportRef.current;
+    if (!viewportElement) {
       return;
     }
-    const rect = el.getBoundingClientRect();
+    const rect = viewportElement.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
     const curZoom = zoomRef.current;
@@ -314,7 +315,11 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
     );
   };
 
-  const inspectedNode = NODE_BY_ID[hoveredId ?? selectedId] ?? SKILL_TREE_NODES[0];
+  const toggleInspectorCollapse = () => {
+    setIsInspectorCollapsed((previousCollapsed) => !previousCollapsed);
+  };
+
+  const inspectedNode = SKILL_NODE_BY_ID[hoveredId ?? selectedId] ?? SKILL_TREE_NODES[0];
   const inspectedLevel = getSkillLevel(save, inspectedNode.id);
   const inspectedUnlocked = Boolean(unlockedMap.get(inspectedNode.id));
   const inspectedMaxed = !inspectedNode.isEndless && inspectedLevel >= inspectedNode.maxLevel;
@@ -328,12 +333,18 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
   return (
     <div
       ref={viewportRef}
-      className={`${styles.skillTreeViewport} ${isDragging ? styles.skillTreeViewportDragging : ''}`}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onClickCapture={handleClickCapture}
+      className={[
+        styles.skillTreeViewport,
+        isDragging ? styles.skillTreeViewportDragging : '',
+        isInspectorCollapsed ? styles.skillTreeViewportInspectorCollapsed : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onPointerDown={beginViewportPan}
+      onPointerMove={moveViewportPan}
+      onPointerUp={endViewportPan}
+      onPointerCancel={endViewportPan}
+      onClickCapture={suppressClickAfterPan}
     >
       <div className={styles.skillToolbar} data-tree-overlay="true">
         <div className={styles.skillToolbarPill}>
@@ -353,7 +364,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
           </button>
         )}
         {affordableNodes.length > 0 && (
-          <button type="button" className={styles.secondaryBtn} onClick={jumpToAffordable}>
+          <button type="button" className={styles.secondaryBtn} onClick={focusNextAffordableNode}>
             Доступно: {affordableNodes.length} →
           </button>
         )}
@@ -404,7 +415,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         </svg>
 
         {visibleNodes.map((node) => {
-          const pos = getNodeScreenPosition(node);
+          const nodePosition = getNodeScreenPosition(node);
           const level = getSkillLevel(save, node.id);
           const unlocked = Boolean(unlockedMap.get(node.id));
           const maxed = !node.isEndless && level >= node.maxLevel;
@@ -428,8 +439,8 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
                 .filter(Boolean)
                 .join(' ')}
               style={{
-                left: `${pos.sx}px`,
-                top: `${pos.sy}px`,
+                left: `${nodePosition.sx}px`,
+                top: `${nodePosition.sy}px`,
                 borderColor: maxed
                   ? '#4ade80'
                   : unlocked
@@ -462,67 +473,83 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
         })}
       </div>
 
-      <aside className={styles.skillInspector} data-tree-overlay="true" aria-label="Сведения об улучшении">
+      <aside
+        className={`${styles.skillInspector} ${isInspectorCollapsed ? styles.skillInspectorCollapsed : ''}`}
+        data-tree-overlay="true"
+        aria-label="Сведения об улучшении"
+      >
         <div className={styles.skillInspectorHeader}>
-          <div className={styles.skillInspectorIconWrap}>
-            <GameSprite spriteKey={inspectedNode.icon} size={36} alt={inspectedNode.ruTitle} />
-          </div>
-          <div>
-            <h3 className={styles.skillInspectorTitle}>{inspectedNode.ruTitle}</h3>
-            <div className={styles.skillInspectorSub}>
-              {inspectedNode.isEndless
-                ? `Бесконечный узел • Уровень ${inspectedLevel}`
-                : `Уровень ${inspectedLevel} / ${inspectedNode.maxLevel}`}
+          <div className={styles.skillInspectorTitleGroup}>
+            <div className={styles.skillInspectorIconWrap}>
+              <GameSprite spriteKey={inspectedNode.icon} size={36} alt={inspectedNode.ruTitle} />
+            </div>
+            <div>
+              <h3 className={styles.skillInspectorTitle}>{inspectedNode.ruTitle}</h3>
+              <div className={styles.skillInspectorSub}>
+                {inspectedNode.isEndless
+                  ? `Бесконечный узел • Уровень ${inspectedLevel}`
+                  : `Уровень ${inspectedLevel} / ${inspectedNode.maxLevel}`}
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            className={styles.skillInspectorToggleBtn}
+            aria-expanded={!isInspectorCollapsed}
+            onClick={toggleInspectorCollapse}
+          >
+            {isInspectorCollapsed ? 'Развернуть' : 'Свернуть'}
+          </button>
         </div>
 
-        <p className={styles.skillInspectorDesc}>{inspectedNode.ruDesc}</p>
+        <div className={styles.skillInspectorBody}>
+          <p className={styles.skillInspectorDesc}>{inspectedNode.ruDesc}</p>
 
-        {inspectedMaxed ? (
-          <div className={styles.skillCostRow}>
-            <span className={styles.costOk}>Улучшено на максимум</span>
-            <span className={styles.costOk}>✓</span>
-          </div>
-        ) : !inspectedUnlocked ? (
-          <div className={styles.skillCostRow}>
-            <span style={{ color: '#94a3b8' }}>
-              Откройте сначала соседний узел дерева
-            </span>
-          </div>
-        ) : (
-          <>
+          {inspectedMaxed ? (
             <div className={styles.skillCostRow}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <GameSprite spriteKey={inspectedOre.barSprite} size={22} alt={inspectedOre.ruName} />
-                <span>{inspectedOre.ruName} (слитки)</span>
-              </span>
-              <span className={canAffordInspected ? styles.costOk : styles.costShort}>
-                {formatGameNumber(save.bars[inspectedNode.currency])} / {formatGameNumber(inspectedPrice)}
+              <span className={styles.costOk}>Улучшено на максимум</span>
+              <span className={styles.costOk}>✓</span>
+            </div>
+          ) : !inspectedUnlocked ? (
+            <div className={styles.skillCostRow}>
+              <span style={{ color: '#94a3b8' }}>
+                Откройте сначала соседний узел дерева
               </span>
             </div>
-            <div className={styles.skillBuyActions}>
-              <button
-                type="button"
-                className={styles.primaryActionBtn}
-                disabled={!canAffordInspected}
-                onClick={() => onBuySkill(inspectedNode.id, false)}
-                style={{ padding: '0.58rem 0.9rem', fontSize: '0.86rem' }}
-              >
-                Купить
-              </button>
-              <button
-                type="button"
-                className={styles.secondaryBtn}
-                disabled={!canAffordInspected}
-                onClick={() => onBuySkill(inspectedNode.id, true)}
-                style={{ padding: '0.58rem 0.85rem' }}
-              >
-                Макс.
-              </button>
-            </div>
-          </>
-        )}
+          ) : (
+            <>
+              <div className={styles.skillCostRow}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <GameSprite spriteKey={inspectedOre.barSprite} size={22} alt={inspectedOre.ruName} />
+                  <span>{inspectedOre.ruName} (слитки)</span>
+                </span>
+                <span className={canAffordInspected ? styles.costOk : styles.costShort}>
+                  {formatGameNumber(save.bars[inspectedNode.currency])} / {formatGameNumber(inspectedPrice)}
+                </span>
+              </div>
+              <div className={styles.skillBuyActions}>
+                <button
+                  type="button"
+                  className={styles.primaryActionBtn}
+                  disabled={!canAffordInspected}
+                  onClick={() => onBuySkill(inspectedNode.id, false)}
+                  style={{ padding: '0.58rem 0.9rem', fontSize: '0.86rem' }}
+                >
+                  Купить
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={!canAffordInspected}
+                  onClick={() => onBuySkill(inspectedNode.id, true)}
+                  style={{ padding: '0.58rem 0.85rem' }}
+                >
+                  Макс.
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </aside>
     </div>
   );

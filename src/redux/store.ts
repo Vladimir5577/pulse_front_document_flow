@@ -28,6 +28,7 @@ import taskViewSlice from '@/redux/taskView/slices';
 import helpDeskTourSlice from '@/redux/helpDesk/helpDeskTourSlice';
 import voicemailSlice from '@/redux/voicemail/voicemailSlice';
 import restGamesSlice from '@/redux/restGames/restGamesSlice';
+import wormsSlice from '@/redux/restGames/wormsSlice';
 import polygonsSlice from '@/redux/polygons/polygonsSlice';
 import tkoFillSlice from '@/redux/tkoFill/tkoFillSlice';
 import fileGroupsSlice from '@/redux/fileGroups/fileGroupsSlice';
@@ -63,13 +64,12 @@ const appReducer = combineReducers({
   helpDeskTour: helpDeskTourSlice,
   voicemail: voicemailSlice,
   restGames: restGamesSlice,
+  worms: wormsSlice,
   polygons: polygonsSlice,
   tkoFill: tkoFillSlice,
   fileGroups: fileGroupsSlice,
 });
 
-// при clearUser, undefined — это только вход в редьюсер: «прошлого state нет».
-// Каждый slice на это отвечает своим initialState, и в Redux попадает уже он.
 const rootReducer: typeof appReducer = (state, action) =>
   appReducer(clearUser.match(action) ? undefined : state, action);
 

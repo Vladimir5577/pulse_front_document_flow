@@ -1,5 +1,5 @@
-import { BastionGame } from '@/features/RestGames/Bastion/BastionGame';
+import { GameRouteLoader } from '@/features/RestGames/GameRouteLoader';
 
 export default function BastionPage() {
-  return <BastionGame />;
+  return <GameRouteLoader gameId="bastion" />;
 }

@@ -10,7 +10,7 @@ import type {
   SingularitySettings,
 } from './types';
 
-const FALLBACK_PALETTE: PulseCanvasPalette = {
+export const DEFAULT_PULSE_CANVAS_PALETTE: PulseCanvasPalette = {
   bg: '#0e131b',
   surface: '#161c26',
   surfaceSecondary: '#1f2735',
@@ -53,10 +53,10 @@ const LIGHT_STAR_TINTS = ['#475569', '#0369a1', '#6366f1', '#0f766e', '#64748b']
 let cachedNormalizationCtx: CanvasRenderingContext2D | null = null;
 const normalizedColorCache = new Map<string, string>();
 
-function getPaletteProbe(): HTMLElement | null {
+function createPaletteProbe(): HTMLElement | null {
   if (typeof document === 'undefined') return null;
-  const existing = document.querySelector('[data-singularity-palette-probe="true"]');
-  if (existing instanceof HTMLElement) return existing;
+  const host = document.body ?? document.documentElement;
+  if (!host) return null;
   const probe = document.createElement('span');
   probe.setAttribute('data-singularity-palette-probe', 'true');
   probe.style.position = 'fixed';
@@ -65,7 +65,7 @@ function getPaletteProbe(): HTMLElement | null {
   probe.style.width = '0';
   probe.style.height = '0';
   probe.style.opacity = '0';
-  (document.body ?? document.documentElement).appendChild(probe);
+  host.appendChild(probe);
   return probe;
 }
 
@@ -92,11 +92,11 @@ function normalizeColorForCanvas(cssColor: string, fallback: string): string {
     ctx.fillStyle = '#000000';
     ctx.fillStyle = trimmed;
     ctx.fillRect(0, 0, 1, 1);
-    const data = ctx.getImageData(0, 0, 1, 1).data;
+    const rgbaBytes = ctx.getImageData(0, 0, 1, 1).data;
     const normalized =
-      data[3] < 255
-        ? `rgba(${data[0]}, ${data[1]}, ${data[2]}, ${(data[3] / 255).toFixed(3)})`
-        : `rgb(${data[0]}, ${data[1]}, ${data[2]})`;
+      rgbaBytes[3] < 255
+        ? `rgba(${rgbaBytes[0]}, ${rgbaBytes[1]}, ${rgbaBytes[2]}, ${(rgbaBytes[3] / 255).toFixed(3)})`
+        : `rgb(${rgbaBytes[0]}, ${rgbaBytes[1]}, ${rgbaBytes[2]})`;
     normalizedColorCache.set(trimmed, normalized);
     return normalized;
   } catch {
@@ -145,72 +145,76 @@ function withAlpha(color: string, alpha: number): string {
 
 export function readPulseCanvasPalette(): PulseCanvasPalette {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return FALLBACK_PALETTE;
+    return DEFAULT_PULSE_CANVAS_PALETTE;
   }
   const root = document.documentElement;
   const styles = window.getComputedStyle(root);
-  const probe = getPaletteProbe();
+  const probe = createPaletteProbe();
 
-  const themeAttr = root.getAttribute('data-theme') ?? '';
-  const parsedTheme = parseAppTheme(themeAttr || undefined);
-  const isDark =
-    isDarkAppTheme(themeAttr) ||
-    root.classList.contains('dark') ||
-    root.style.colorScheme === 'dark' ||
-    parsedTheme.mode === 'dark';
+  try {
+    const themeAttr = root.getAttribute('data-theme') ?? '';
+    const parsedTheme = parseAppTheme(themeAttr || undefined);
+    const isDark =
+      isDarkAppTheme(themeAttr) ||
+      root.classList.contains('dark') ||
+      root.style.colorScheme === 'dark' ||
+      parsedTheme.mode === 'dark';
 
-  const bg = resolveCssColorVariable(styles, probe, '--background', isDark ? '#0e131b' : '#f4f6f8');
-  const surface = resolveCssColorVariable(styles, probe, '--surface', isDark ? '#161c26' : '#ffffff');
-  const surfaceSecondary = resolveCssColorVariable(
-    styles,
-    probe,
-    '--surface-secondary',
-    isDark ? '#1e2633' : '#eaeef2',
-  );
-  const border = resolveCssColorVariable(styles, probe, '--border', isDark ? '#2d3748' : '#d5dce4');
-  const foreground = resolveCssColorVariable(styles, probe, '--foreground', isDark ? '#f1f5f9' : '#0f172a');
-  const muted = resolveCssColorVariable(styles, probe, '--muted', isDark ? '#8c9bae' : '#64748b');
-  const accent = resolveCssColorVariable(styles, probe, '--accent', '#01aa2c');
-  const accentForeground = resolveCssColorVariable(
-    styles,
-    probe,
-    '--accent-foreground',
-    isDark ? '#0f172a' : '#ffffff',
-  );
-  const success = resolveCssColorVariable(styles, probe, '--success', isDark ? '#34d399' : '#059669');
-  const warning = resolveCssColorVariable(styles, probe, '--warning', isDark ? '#fbbf24' : '#d97706');
-  const danger = resolveCssColorVariable(styles, probe, '--danger', isDark ? '#f87171' : '#dc2626');
-  const chart1 = resolveCssColorVariable(styles, probe, '--chart-1', accent);
-  const chart2 = resolveCssColorVariable(styles, probe, '--chart-2', '#8b5cf6');
-  const chart3 = resolveCssColorVariable(styles, probe, '--chart-3', '#0ea5e9');
-  const chart4 = resolveCssColorVariable(styles, probe, '--chart-4', warning);
-  const chart5 = resolveCssColorVariable(styles, probe, '--chart-5', '#ec4899');
+    const bg = resolveCssColorVariable(styles, probe, '--background', isDark ? '#0e131b' : '#f4f6f8');
+    const surface = resolveCssColorVariable(styles, probe, '--surface', isDark ? '#161c26' : '#ffffff');
+    const surfaceSecondary = resolveCssColorVariable(
+      styles,
+      probe,
+      '--surface-secondary',
+      isDark ? '#1e2633' : '#eaeef2',
+    );
+    const border = resolveCssColorVariable(styles, probe, '--border', isDark ? '#2d3748' : '#d5dce4');
+    const foreground = resolveCssColorVariable(styles, probe, '--foreground', isDark ? '#f1f5f9' : '#0f172a');
+    const muted = resolveCssColorVariable(styles, probe, '--muted', isDark ? '#8c9bae' : '#64748b');
+    const accent = resolveCssColorVariable(styles, probe, '--accent', '#01aa2c');
+    const accentForeground = resolveCssColorVariable(
+      styles,
+      probe,
+      '--accent-foreground',
+      isDark ? '#0f172a' : '#ffffff',
+    );
+    const success = resolveCssColorVariable(styles, probe, '--success', isDark ? '#34d399' : '#059669');
+    const warning = resolveCssColorVariable(styles, probe, '--warning', isDark ? '#fbbf24' : '#d97706');
+    const danger = resolveCssColorVariable(styles, probe, '--danger', isDark ? '#f87171' : '#dc2626');
+    const chart1 = resolveCssColorVariable(styles, probe, '--chart-1', accent);
+    const chart2 = resolveCssColorVariable(styles, probe, '--chart-2', '#8b5cf6');
+    const chart3 = resolveCssColorVariable(styles, probe, '--chart-3', '#0ea5e9');
+    const chart4 = resolveCssColorVariable(styles, probe, '--chart-4', warning);
+    const chart5 = resolveCssColorVariable(styles, probe, '--chart-5', '#ec4899');
 
-  const accentSoft = parsedTheme.family === 'graphite' ? chart1 : accent;
+    const accentSoft = parsedTheme.family === 'graphite' ? chart1 : accent;
 
-  return {
-    bg,
-    surface,
-    surfaceSecondary,
-    border,
-    foreground,
-    muted,
-    accent,
-    accentForeground,
-    accentSoft,
-    success,
-    warning,
-    danger,
-    gold: isDark ? '#facc15' : '#b45309',
-    diamond: isDark ? '#38bdf8' : '#0284c7',
-    chart1,
-    chart2,
-    chart3,
-    chart4,
-    chart5,
-    isDark,
-    themeFamily: parsedTheme.family,
-  };
+    return {
+      bg,
+      surface,
+      surfaceSecondary,
+      border,
+      foreground,
+      muted,
+      accent,
+      accentForeground,
+      accentSoft,
+      success,
+      warning,
+      danger,
+      gold: isDark ? '#facc15' : '#b45309',
+      diamond: isDark ? '#38bdf8' : '#0284c7',
+      chart1,
+      chart2,
+      chart3,
+      chart4,
+      chart5,
+      isDark,
+      themeFamily: parsedTheme.family,
+    };
+  } finally {
+    probe?.remove();
+  }
 }
 
 export function computeCanvasScale(width: number, height: number): number {
@@ -729,7 +733,7 @@ function drawCelestialPlayerCore(
     return;
   }
 
-  const spriteInfo = sharedCelestialSpriteAtlas.getPlayerSprite(epoch, growthIndex, effectiveDark);
+  const celestialSprite = sharedCelestialSpriteAtlas.getPlayerSprite(epoch, growthIndex, effectiveDark);
 
   if (epoch === 5) {
     ctx.save();
@@ -748,9 +752,9 @@ function drawCelestialPlayerCore(
 
   ctx.save();
   ctx.rotate(epoch < 3 ? angle : nowSec * 0.16);
-  if (spriteInfo) {
-    const drawSize = radius * 2 * spriteInfo.drawScale;
-    ctx.drawImage(spriteInfo.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+  if (celestialSprite) {
+    const drawSize = radius * 2 * celestialSprite.drawScale;
+    ctx.drawImage(celestialSprite.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
   } else {
     ctx.fillStyle = palette.accentSoft;
     ctx.beginPath();
@@ -897,7 +901,7 @@ function drawPlayerForm(
   }
   ctx.restore();
 
-  const effMax = Math.max(1, sim.stats.maxSpeed);
+  const effMax = Math.max(1, sim.getEffectiveMaxSpeed());
   const speedFrac = Math.min(1.15, Math.hypot(sim.playerVx, sim.playerVy) / effMax);
   ctx.save();
   ctx.strokeStyle = speedFrac >= 0.5 ? palette.success : palette.muted;
@@ -1185,18 +1189,18 @@ function drawBody(
         : b.isStreamMember
           ? 'stream'
           : '';
-    const spriteInfo = sharedCelestialSpriteAtlas.getTargetSprite(
+    const celestialSprite = sharedCelestialSpriteAtlas.getTargetSprite(
       b.nativeEpoch,
       b.seed,
       spriteAffix,
       effectiveDark,
     );
-    if (spriteInfo) {
-      const drawSize = r * 2 * spriteInfo.drawScale;
+    if (celestialSprite) {
+      const drawSize = r * 2 * celestialSprite.drawScale;
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.rotation);
-      ctx.drawImage(spriteInfo.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      ctx.drawImage(celestialSprite.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
       ctx.restore();
     } else {
       const targetMeta = EPOCH_TARGET_BY_EPOCH[b.nativeEpoch];
@@ -1233,7 +1237,7 @@ function drawBody(
     ctx.arc(b.x, b.y, r + 3, 0, Math.PI * 2);
     ctx.stroke();
   }
-  if (b.scorchedUntil > elapsedRunning || b.fusingUntil > elapsedRunning) {
+  if (b.scorchedUntil > elapsedRunning) {
     ctx.strokeStyle = palette.warning;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1865,7 +1869,7 @@ export function renderIdlePreview(
       const bx = Math.cos(ang) * dist;
       const by = Math.sin(ang) * dist * 0.7;
       const br = (targetMeta?.baseRadius ?? 22) * (0.85 + (i % 3) * 0.22);
-      const spriteInfo = sharedCelestialSpriteAtlas.getTargetSprite(
+      const celestialSprite = sharedCelestialSpriteAtlas.getTargetSprite(
         clampedEpoch,
         10 + i * 3,
         i === 5 && clampedEpoch >= 3 ? 'rare_gold' : '',
@@ -1875,9 +1879,9 @@ export function renderIdlePreview(
       ctx.globalAlpha = 0.56;
       ctx.translate(bx, by);
       ctx.rotate(ang * 0.7);
-      if (spriteInfo) {
-        const drawSize = br * 2 * spriteInfo.drawScale;
-        ctx.drawImage(spriteInfo.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      if (celestialSprite) {
+        const drawSize = br * 2 * celestialSprite.drawScale;
+        ctx.drawImage(celestialSprite.canvas, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
       }
       ctx.restore();
     }

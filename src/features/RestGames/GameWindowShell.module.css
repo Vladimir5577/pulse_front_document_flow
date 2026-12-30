@@ -1,103 +1,296 @@
 .shell {
   display: flex;
   flex-direction: column;
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #090b0f;
-  color: #f3f5f8;
+  background: var(--shell-bg);
+  color: var(--shell-text);
+}
+
+.shellStudioDark {
+  --shell-bg: #0b0d12;
+  --shell-bar-bg: #111318;
+  --shell-bar-border: rgba(255, 255, 255, 0.09);
+  --shell-text: #f3f5f8;
+  --shell-text-muted: #9aa5b6;
+  --shell-control-bg: rgba(255, 255, 255, 0.045);
+  --shell-control-bg-hover: rgba(255, 255, 255, 0.1);
+  --shell-control-border: rgba(255, 255, 255, 0.1);
+  --shell-control-border-hover: rgba(255, 255, 255, 0.2);
+  --shell-popover-bg: #151821;
+  --shell-popover-border: rgba(255, 255, 255, 0.12);
+  --shell-popover-shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+  --shell-option-hover: rgba(255, 255, 255, 0.07);
+  --shell-option-active: rgba(255, 255, 255, 0.11);
+  --shell-thumb-bg: #1c212c;
+  --shell-accent: #7aa2ff;
+  --shell-focus: #7aa2ff;
+  --shell-card-bg: #141821;
+  --shell-card-border: rgba(255, 255, 255, 0.1);
+  --shell-primary-bg: #f3f5f8;
+  --shell-primary-bg-hover: #ffffff;
+  --shell-primary-text: #111318;
+  --shell-danger: #f87171;
+  --shell-danger-surface: rgba(248, 113, 113, 0.14);
+}
+
+.shellThemeAdaptive {
+  --shell-bg: var(--background);
+  --shell-bar-bg: var(--surface);
+  --shell-bar-border: var(--border);
+  --shell-text: var(--foreground);
+  --shell-text-muted: var(--muted);
+  --shell-control-bg: var(--surface-secondary, transparent);
+  --shell-control-bg-hover: var(--surface-tertiary, var(--surface-secondary));
+  --shell-control-border: var(--border);
+  --shell-control-border-hover: color-mix(in srgb, var(--foreground) 24%, var(--border));
+  --shell-popover-bg: var(--overlay, var(--surface));
+  --shell-popover-border: var(--border);
+  --shell-popover-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  --shell-option-hover: var(--surface-secondary);
+  --shell-option-active: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --shell-thumb-bg: var(--surface-secondary);
+  --shell-accent: var(--accent);
+  --shell-focus: var(--focus, var(--accent));
+  --shell-card-bg: var(--surface);
+  --shell-card-border: var(--border);
+  --shell-primary-bg: var(--foreground);
+  --shell-primary-bg-hover: color-mix(in srgb, var(--foreground) 88%, var(--background));
+  --shell-primary-text: var(--background);
+  --shell-danger: #dc2626;
+  --shell-danger-surface: color-mix(in srgb, #dc2626 12%, var(--surface));
 }
 
 .topBar {
   flex-shrink: 0;
-  height: 44px;
-  padding: 0 0.9rem;
-  display: flex;
+  min-height: 48px;
+  padding: 4px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0c0f15;
-  color: #f3f5f8;
+  gap: 10px;
+  border-bottom: 1px solid var(--shell-bar-border);
+  background: var(--shell-bar-bg);
+  color: var(--shell-text);
+  position: relative;
+  z-index: 30;
 }
 
-.backLink {
+.leftControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  justify-self: start;
+}
+
+.rightControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  justify-self: end;
+}
+
+.controlLink,
+.controlButton,
+.iconButton {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.3rem 0.68rem;
-  border-radius: 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #d6dde8;
-  font-size: 0.8rem;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--shell-control-border);
+  background: var(--shell-control-bg);
+  color: var(--shell-text);
+  font-size: 0.8125rem;
   font-weight: 550;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.backLink:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+.controlLink,
+.controlButton {
+  padding: 0 11px;
 }
 
-.titleCenter {
+.iconButton {
+  min-width: 40px;
+  padding: 0;
+}
+
+.controlLink:hover,
+.controlButton:hover,
+.iconButton:hover {
+  background: var(--shell-control-bg-hover);
+  border-color: var(--shell-control-border-hover);
+}
+
+.controlButton[aria-expanded='true'] {
+  background: var(--shell-control-bg-hover);
+  border-color: var(--shell-control-border-hover);
+}
+
+.controlLink:focus-visible,
+.controlButton:focus-visible,
+.iconButton:focus-visible,
+.switcherOption:focus-visible,
+.recoveryPrimaryButton:focus-visible,
+.recoverySecondaryLink:focus-visible {
+  outline: 2px solid var(--shell-focus);
+  outline-offset: 2px;
+}
+
+.controlIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.switcherChevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--shell-text-muted);
+  transition: transform 160ms ease;
+}
+
+.switcherChevronOpen {
+  transform: rotate(180deg);
+}
+
+.switcherAnchor {
+  position: relative;
+}
+
+.switcherPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(352px, calc(100vw - 24px));
+  max-height: min(460px, calc(100dvh - 68px));
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--shell-popover-border);
+  background: var(--shell-popover-bg);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shell-popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+
+.switcherOption {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-  overflow: hidden;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--shell-text);
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.gameTitle {
-  font-size: 0.88rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: #f3f5f8;
+.switcherOption:hover {
+  background: var(--shell-option-hover);
+}
+
+.switcherOptionActive {
+  background: var(--shell-option-active);
+}
+
+.switcherThumb {
+  width: 48px;
+  height: 27px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--shell-thumb-bg);
+  border: 1px solid var(--shell-control-border);
+}
+
+.switcherMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.switcherTitle {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--shell-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.genrePill {
-  padding: 0.14rem 0.52rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.035);
-  color: #9aa5b6;
-  font-size: 0.72rem;
-  font-weight: 500;
+.switcherGenre {
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: var(--shell-text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.fullscreenBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.38rem;
-  padding: 0.3rem 0.68rem;
-  border-radius: 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #d6dde8;
-  font-size: 0.8rem;
-  font-weight: 550;
-  cursor: pointer;
+.switcherActiveIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--shell-accent);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  border: 0;
 }
 
-.fullscreenBtn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+.titleCenter {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  justify-self: center;
 }
 
-.backLink:focus-visible,
-.fullscreenBtn:focus-visible {
-  outline: 2px solid #7aa2ff;
-  outline-offset: 2px;
+.gameTitle {
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--shell-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gameGenre {
+  font-size: 0.78rem;
+  font-weight: 450;
+  color: var(--shell-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .viewportFullBleed {
@@ -106,6 +299,8 @@
   min-width: 0;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .viewportScrollable {
@@ -114,13 +309,293 @@
   min-width: 0;
   position: relative;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
   background: var(--background);
   color: var(--foreground);
-  padding: 0.75rem 1rem 1.25rem;
+  padding: 0.45rem 0.85rem 0.85rem;
+}
+
+:global(html[data-theme^='glass-']) .shellThemeAdaptive {
+  background: transparent;
+}
+
+:global(html[data-theme^='glass-']) .shellThemeAdaptive .topBar {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 14px));
+  backdrop-filter: blur(var(--glass-blur, 14px));
+}
+
+:global(html[data-theme^='glass-']) .shellThemeAdaptive .viewportScrollable {
+  background: transparent;
+}
+
+.instanceHostFullBleed {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.instanceHostScrollable {
+  width: 100%;
+  flex: 1 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loadingState {
+  flex: 1;
+  width: 100%;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--shell-text, var(--foreground));
+}
+
+.loadingStateFullBleed {
+  height: 100%;
+  background: #0b0d12;
+  color: #f3f5f8;
+}
+
+.loadingStateTheme {
+  background: transparent;
+  color: var(--foreground);
+}
+
+.loadingSpinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-top-color: currentColor;
+  animation: shellSpinnerRotate 700ms linear infinite;
+}
+
+.loadingTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.loadingSubtitle {
+  font-size: 0.8125rem;
+  color: var(--shell-text-muted, var(--muted));
+}
+
+@keyframes shellSpinnerRotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.recoveryViewport {
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.recoveryCard {
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px solid var(--shell-card-border, var(--border));
+  background: var(--shell-card-bg, var(--surface));
+  color: var(--shell-text, var(--foreground));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.recoveryIconBadge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--shell-danger-surface, rgba(220, 38, 38, 0.12));
+  color: var(--shell-danger, #dc2626);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recoveryIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.recoveryBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recoveryTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.recoveryDescription {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--shell-text-muted, var(--muted));
+}
+
+.recoveryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 2px;
+}
+
+.recoveryPrimaryButton,
+.recoverySecondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.recoveryPrimaryButton {
+  border: 1px solid transparent;
+  background: var(--shell-primary-bg, var(--foreground));
+  color: var(--shell-primary-text, var(--background));
+}
+
+.recoveryPrimaryButton:hover {
+  background: var(--shell-primary-bg-hover, var(--foreground));
+}
+
+.recoverySecondaryLink {
+  border: 1px solid var(--shell-control-border, var(--border));
+  background: var(--shell-control-bg, var(--surface-secondary));
+  color: var(--shell-text, var(--foreground));
+}
+
+.recoverySecondaryLink:hover {
+  background: var(--shell-control-bg-hover, var(--surface-tertiary));
+  border-color: var(--shell-control-border-hover, var(--border));
+}
+
+@media (max-width: 1024px) {
+  .actionLabel {
+    display: none;
+  }
+
+  .actionButton {
+    min-width: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .topBar {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .titleCenter {
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  .gameGenre,
+  .switcherLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 640px), (any-pointer: coarse) {
+  .topBar {
+    min-height: 52px;
+    padding: 4px 8px;
+  }
+
+  .controlLink,
+  .controlButton {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .iconButton,
+  .actionButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .recoveryPrimaryButton,
+  .recoverySecondaryLink {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 640px) {
-  .genrePill {
+  .switcherAnchor {
+    position: static;
+  }
+
+  .switcherPopover {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+
+  .viewportScrollable {
+    padding: 0.5rem 0.5rem 1rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .backLabel {
     display: none;
+  }
+
+  .controlLink {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controlLink,
+  .controlButton,
+  .iconButton,
+  .switcherChevron,
+  .switcherOption,
+  .recoveryPrimaryButton,
+  .recoverySecondaryLink {
+    transition: none;
+  }
+
+  .loadingSpinner {
+    animation: none;
+    border-color: color-mix(in srgb, currentColor 42%, transparent);
   }
 }

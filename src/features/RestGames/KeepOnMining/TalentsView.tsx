@@ -1,6 +1,7 @@
 'use client';
 
 import { TALENT_BY_ID, TALENTS } from './catalogData';
+import { getEligibleTalents } from './formulas';
 import { GameSprite } from './GameSprite';
 import type { DerivedStats, GameSaveData, TalentId } from './types';
 import styles from './KeepOnMiningGame.module.css';
@@ -20,16 +21,19 @@ export function TalentsView({
 }: TalentsViewProps) {
   const allTalentsOwned = save.chosenTalents.length >= TALENTS.length;
   const hasPendingOffer = save.pendingTalentOffer.length > 0;
-  const remainingTalentsCount = Math.max(0, TALENTS.length - save.chosenTalents.length);
-  const nextOfferCount = Math.min(3, Math.max(1, remainingTalentsCount));
+  const eligibleTalents = getEligibleTalents(save);
+  const eligibleTalentsCount = eligibleTalents.length;
+  const nextOfferCount = Math.min(3, Math.max(1, eligibleTalentsCount));
   const nextOfferAccusative =
     nextOfferCount === 1 ? '1 карту' : `${nextOfferCount} карты`;
   const nextOfferGenitive =
-    nextOfferCount === 1 ? 'последней карты' : `${nextOfferCount} карт`;
+    nextOfferCount === 1 ? 'последней доступной карты' : `${nextOfferCount} карт`;
   const canBuyOffer =
     !allTalentsOwned &&
     !hasPendingOffer &&
+    eligibleTalentsCount > 0 &&
     save.totalTalentPoints >= save.newTalentsPrice;
+  const hasTalentRockHpPenaltyOnNextChoice = save.talentLevel >= 3;
 
   return (
     <div className={styles.tabScrollArea}>
@@ -99,11 +103,26 @@ export function TalentsView({
                 })}
               </div>
             </div>
+          ) : eligibleTalentsCount === 0 ? (
+            <div className={styles.panelHeaderRow}>
+              <span className={styles.panelSubtext}>
+                Сейчас нет доступных карт талантов. Откройте Пассивную Шахту или выберите базовые таланты-условия, чтобы разблокировать оставшиеся карты.
+              </span>
+              <button
+                type="button"
+                className={styles.goldActionBtn}
+                disabled
+              >
+                Нет доступных карт
+              </button>
+            </div>
           ) : (
             <div className={styles.panelHeaderRow}>
               <span className={styles.panelSubtext}>
-                Следующий выбор из {nextOfferGenitive} стоит <strong>{save.newTalentsPrice}</strong> очк. талантов.
-                После выбора новой карты прочность обычных камней увеличится на +2 HP.
+                Следующий выбор из {nextOfferGenitive} стоит <strong>{save.newTalentsPrice}</strong> очк. талантов.{' '}
+                {hasTalentRockHpPenaltyOnNextChoice
+                  ? 'После 3-го уровня талантов выбор новой карты увеличивает базовую прочность обычных камней на +1.25 HP.'
+                  : 'На уровнях талантов 1–3 штрафа нет: выбор карты не увеличит прочность обычных камней.'}
               </span>
               <button
                 type="button"

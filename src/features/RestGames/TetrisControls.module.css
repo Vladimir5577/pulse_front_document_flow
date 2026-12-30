@@ -13,8 +13,8 @@
 }
 
 .shell .layout {
-  --field-size: min(19rem, max(11rem, calc((100dvh - 19rem) / 2)));
-  grid-template-columns: minmax(0, var(--field-size)) minmax(5rem, 7rem) minmax(9rem, 1fr);
+  --field-size: min(17.5rem, max(10.5rem, calc((100dvh - 14.5rem) / 2)));
+  grid-template-columns: minmax(0, var(--field-size)) minmax(5rem, 6.8rem) minmax(10rem, 1fr);
   grid-template-areas: 'stats stats leaders' 'field pieces leaders' 'controls controls leaders' 'keyboard keyboard leaders';
 }
 
@@ -111,7 +111,8 @@
 }
 
 .binding[data-recording] {
-  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  border: 2px solid var(--focus, var(--accent));
+  background: color-mix(in srgb, var(--focus, var(--accent)) 18%, var(--surface));
 }
 
 .pointerSetting {
@@ -129,7 +130,7 @@
 }
 
 .settingRow select:focus-visible, .pointerSetting input:focus-visible, .binding:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus, var(--accent));
   outline-offset: 2px;
 }
 
@@ -149,6 +150,21 @@
 
 @media (any-pointer: coarse) {
   .layout .shortcuts { display: none; }
+
+  .headerActions button,
+  .settingRow select,
+  .binding {
+    min-height: 2.75rem;
+  }
+
+  .pointerSetting {
+    min-height: 2.75rem;
+  }
+
+  .pointerSetting input {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 }
 
 @media (max-width: 500px) {

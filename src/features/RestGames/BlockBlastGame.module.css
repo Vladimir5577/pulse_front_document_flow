@@ -35,14 +35,14 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(23.5rem, calc(100dvh - 15.5rem))) minmax(0, 1fr);
   grid-template-areas: 'game leaders';
   align-items: start;
-  gap: clamp(1.25rem, 5cqw, 3rem);
+  gap: clamp(1.1rem, 4cqw, 2.5rem);
 }
 
 .game { grid-area: game; min-width: 0; }
-.campaignLayout { max-width: 27rem; margin-inline: auto; }
+.campaignLayout { max-width: min(23.5rem, calc(100dvh - 16.5rem)); margin-inline: auto; }
 
 .campaignStats {
   display: flex;
@@ -307,6 +307,22 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'game' 'leaders';
     margin-inline: auto;
+  }
+}
+
+@media (any-pointer: coarse), (max-width: 640px) {
+  .modes button {
+    min-height: 2.75rem;
+  }
+
+  .levelPicker select {
+    min-height: 2.75rem;
+    padding-inline: 0.55rem;
+  }
+
+  .boosters button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
   }
 }
 
