@@ -1,3 +1,4 @@
+import { createDashboardLoader } from '@/redux/analyticsFilters/createDashboardLoader';
 import { apiFetch } from '@/lib/api';
 import type {
   AnalyticsTkoCustomPeriodApiResponse,
@@ -13,47 +14,12 @@ import {
   tkoDashboardDataFetch, tkoDashboardDataFetched, tkoDashboardDataFetchError
 } from './analyticsTkoSlice';
 
-interface DashboardDataParams {
-  limit?: number;
-  offset?: number;
-}
-
-export const fetchDashboardData = (params: DashboardDataParams = {}) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    try {
-      dispatch(tkoDashboardDataFetch());
-
-      const accessToken = getState().auth.accessToken;
-      const query = new URLSearchParams();
-
-      if (params.limit !== undefined) {
-        query.set('limit', String(params.limit));
-      }
-      if (params.offset !== undefined) {
-        query.set('offset', String(params.offset));
-      }
-
-      const qs = query.toString();
-      const responseData = await apiFetch<AnalyticsTkoSummaryApiResponse>(
-        `/spa/api/tko/analytics/summary${qs ? `?${qs}` : ''}`,
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-
-      dispatch(tkoDashboardDataFetched(responseData));
-      return responseData;
-    } catch (e: unknown) {
-      if (e instanceof Error) {
-        dispatch(tkoDashboardDataFetchError(e.message));
-      } else {
-        dispatch(tkoDashboardDataFetchError('An unknown error occurred'));
-      }
-      throw e;
-    }
-  };
+export const fetchDashboardData = createDashboardLoader<AnalyticsTkoSummaryApiResponse>(
+  '/spa/api/tko/analytics/summary',
+  tkoDashboardDataFetch,
+  tkoDashboardDataFetched,
+  tkoDashboardDataFetchError,
+);
 
 export interface FetchTkoWeekParams {
   polygonId?: number;

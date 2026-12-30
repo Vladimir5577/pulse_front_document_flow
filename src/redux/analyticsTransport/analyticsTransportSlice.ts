@@ -24,6 +24,7 @@ const analyticsTransportSlice = createSlice({
   initialState,
   reducers: {
     transportDashboardDataFetch: (state) => {
+      state.dashboardData = null;
       state.loading = true;
       state.error = null;
     },
@@ -35,7 +36,9 @@ const analyticsTransportSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    clearTransportDashboardData: (state) => {
+    clearTransportDashboardData: (state, action: PayloadAction<'section' | undefined>) => {
+      if (action.payload === 'section') return initialState;
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

@@ -40,9 +40,13 @@ const initialState: PurchasesState = {
   access: null,
   accessLoading: false,
   accessLoaded: false,
+  decisionCount: 0,
+  decisionQueueActive: false,
   decisionQueue: [],
+  decisionWindow: [],
   decisionQueueLoading: false,
   decisionQueueLoaded: false,
+  decisionQueueError: false,
 };
 
 const purchasesSlice = createSlice({
@@ -109,7 +113,9 @@ const purchasesSlice = createSlice({
      * в модалке листают чужие заявки, и карточка не должна на них переключаться.
      */
     purchaseDetailSynced: (state, action: PayloadAction<PurchaseDetail>) => {
-      state.decisionQueue = state.decisionQueue.map((item) =>
+      const index = state.decisionQueue.findIndex((item) => item.id === action.payload.id && !('pay' in item));
+      if (index >= 0) state.decisionQueue[index] = action.payload;
+      state.decisionWindow = state.decisionWindow.map((item) =>
         item.id === action.payload.id ? action.payload : item,
       );
       if (state.detail?.id === action.payload.id) {
@@ -187,23 +193,48 @@ const purchasesSlice = createSlice({
       state.accessLoading = false;
       state.accessLoaded = true;
     },
+    purchaseDecisionCountFetched: (state, action: PayloadAction<number>) => {
+      state.decisionCount = action.payload;
+    },
+    purchaseDecisionQueueActiveChanged: (state, action: PayloadAction<boolean>) => {
+      state.decisionQueueActive = action.payload;
+    },
     /** foreground — спиннер модалки. Фоновое обновление уже загруженной очереди его не включает. */
     purchaseDecisionQueueFetch: (state, action: PayloadAction<boolean>) => {
+      if (action.payload && !state.decisionQueueError) state.decisionWindow = [];
       if (!state.decisionQueueLoaded || action.payload) {
+        state.decisionQueueError = false;
         state.decisionQueueLoading = true;
       }
     },
-    purchaseDecisionQueueFetched: (state, action: PayloadAction<PurchaseDetail[]>) => {
+    purchaseDecisionQueueFetched: (state, action: PayloadAction<PurchasesState['decisionQueue']>) => {
+      if (state.decisionQueue.length <= 5 && action.payload.length > 5 && state.decisionQueue.some((item) => 'actions' in item)) {
+        state.decisionWindow = state.decisionQueue.filter((item): item is PurchaseDetail => 'actions' in item);
+      }
       state.decisionQueueLoading = false;
       state.decisionQueueLoaded = true;
+      state.decisionQueueError = false;
       state.decisionQueue = action.payload;
+      state.decisionWindow = state.decisionWindow.filter((card) => action.payload.some((item) => item.id === card.id));
+    },
+    purchaseDecisionWindowFetched: (state, action: PayloadAction<{ ids: number[]; items: PurchaseDetail[] }>) => {
+      const { ids, items } = action.payload;
+      state.decisionWindow = items;
+      const missing = ids.filter((id) => !items.some((item) => item.id === id));
+      if (missing.length) {
+        state.decisionQueue = state.decisionQueue.filter((item) => !missing.includes(item.id));
+        state.decisionCount = state.decisionQueue.length;
+      }
     },
     purchaseDecisionQueueFetchError: (state) => {
       state.decisionQueueLoading = false;
-      state.decisionQueueLoaded = true;
+      state.decisionQueueError = true;
     },
     purchaseDecisionRemoved: (state, action: PayloadAction<number>) => {
+      state.decisionWindow = state.decisionWindow.filter((item) => item.id !== action.payload);
+      if (!state.decisionQueue.some((item) => item.id === action.payload)) return;
       state.decisionQueue = state.decisionQueue.filter((item) => item.id !== action.payload);
+      state.decisionCount = state.decisionQueue.length;
     },
   },
 });
@@ -233,8 +264,11 @@ export const {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionCountFetched,
+  purchaseDecisionQueueActiveChanged,
   purchaseDecisionQueueFetch,
   purchaseDecisionQueueFetched,
+  purchaseDecisionWindowFetched,
   purchaseDecisionQueueFetchError,
   purchaseDecisionRemoved,
 } = purchasesSlice.actions;

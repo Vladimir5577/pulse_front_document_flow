@@ -1,6 +1,7 @@
 'use client';
 
 import { Tooltip } from '@heroui/react';
+import { memo } from 'react';
 
 import { formatValueMillions, formatValueMillionsFull } from '@/lib/utils';
 
@@ -23,7 +24,7 @@ type MetricValueProps = {
   onValueClick?: MetricValueClickHandler;
 };
 
-export function MetricValue({
+export const MetricValue = memo(function MetricValue({
   value,
   unit,
   metricKey,
@@ -74,4 +75,4 @@ export function MetricValue({
       <Tooltip.Content placement="top">{full}{unitSuffix}</Tooltip.Content>
     </Tooltip>
   );
-}
+});

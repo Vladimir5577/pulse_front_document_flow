@@ -53,20 +53,18 @@ export function useNomenclaturePageUrl() {
     [queryString],
   );
 
-  const writeUrl = useCallback(
-    (params: URLSearchParams) => {
-      const query = params.toString();
+  const setNomenclatureUrl = useCallback(
+    (
+      search: string,
+      sort: InventoryNomenclatureSort,
+      page: number,
+      method: 'pushState' | 'replaceState' = 'pushState',
+    ) => {
+      const query = buildNomenclatureSearchParams(search, sort, page).toString();
       if (query === queryString) return;
-      window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);
+      window.history[method](null, '', query ? pathname + '?' + query : pathname);
     },
     [pathname, queryString],
-  );
-
-  const setNomenclatureUrl = useCallback(
-    (search: string, sort: InventoryNomenclatureSort, page: number) => {
-      writeUrl(buildNomenclatureSearchParams(search, sort, page));
-    },
-    [writeUrl],
   );
 
   return { pageFromUrl, searchFromUrl, sortFromUrl, setNomenclatureUrl };

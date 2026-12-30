@@ -15,7 +15,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { inventoryUpdFiltersChanged } from '@/redux/inventory/inventorySlice';
 import {
   deleteInventoryUpd,
-  ensureInventoryReferences,
   fetchInventoryUpdList,
   saveInventoryUpd,
 } from '@/redux/inventory/inventoryThunk';
@@ -71,7 +70,6 @@ export default function InventoryUpd() {
   useEffect(() => {
     if (!canView) return;
     void dispatch(fetchInventoryUpdList(1));
-    void dispatch(ensureInventoryReferences());
   }, [canView, dispatch]);
 
   useEffect(() => {

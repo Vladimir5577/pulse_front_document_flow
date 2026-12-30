@@ -4,7 +4,7 @@ import { Boxes3, Pencil, TrashBin } from '@gravity-ui/icons';
 import type { Key, SortDescriptor } from '@heroui/react';
 import { Button, Chip, Input, Label, Skeleton, Table, TextField } from '@heroui/react';
 import { EmptyState, Widget } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -58,24 +58,30 @@ export default function InventoryNomenclature() {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState(INVENTORY_NO_CATEGORY);
   const [isSubmitting, setSubmitting] = useState(false);
+  const [revision, reloadPage] = useReducer((value: number) => value + 1, 0);
   const [searchDraft, setSearchDraft] = useState(searchFromUrl);
   const totalPages = Math.max(1, Math.ceil(nomenclatureTotal / DEFAULT_INVENTORY_PAGE_SIZE));
-  const sortColumn = sortFromUrl.column;
-  const sortDirection = sortFromUrl.direction;
 
   useEffect(() => {
     setSearchDraft(searchFromUrl);
   }, [searchFromUrl]);
 
   useEffect(() => {
-    void dispatch(fetchInventoryCategories());
-  }, [dispatch]);
+    if (canManage) void dispatch(fetchInventoryCategories());
+  }, [canManage, dispatch]);
 
   useEffect(() => {
+    if (!canManage) return;
+    const controller = new AbortController();
     dispatch(inventoryNomenclatureSearchChanged(searchFromUrl));
-    dispatch(inventoryNomenclatureSortChanged({ column: sortColumn, direction: sortDirection }));
-    void dispatch(fetchInventoryNomenclature(pageFromUrl));
-  }, [dispatch, pageFromUrl, searchFromUrl, sortColumn, sortDirection]);
+    dispatch(inventoryNomenclatureSortChanged(sortFromUrl));
+    void dispatch(fetchInventoryNomenclature(pageFromUrl, controller.signal)).then((pagination) => {
+      if (pagination && !controller.signal.aborted && pageFromUrl > pagination.total_pages) {
+        setNomenclatureUrl(searchFromUrl, sortFromUrl, Math.max(1, pagination.total_pages), 'replaceState');
+      }
+    });
+    return () => controller.abort();
+  }, [canManage, dispatch, pageFromUrl, revision, searchFromUrl, setNomenclatureUrl, sortFromUrl]);
 
   useEffect(() => {
     if (searchDraft === searchFromUrl) return;
@@ -147,13 +153,13 @@ export default function InventoryNomenclature() {
       );
       toast.success(editing ? 'Вид имущества обновлён' : 'Вид имущества добавлен');
       setDialogOpen(false);
-      void dispatch(fetchInventoryNomenclature(pageFromUrl));
+      reloadPage();
     } catch {
       // apiFetch уже показал тост: чаще всего имя занято другим видом
     } finally {
       setSubmitting(false);
     }
-  }, [categoryId, dispatch, editing, name, pageFromUrl]);
+  }, [categoryId, dispatch, editing, name]);
 
   const handleDelete = useCallback(
     async (item: InventoryNomenclature) => {
@@ -170,12 +176,12 @@ export default function InventoryNomenclature() {
       try {
         await dispatch(deleteInventoryNomenclature(item.id));
         toast.success('Вид имущества удалён');
-        void dispatch(fetchInventoryNomenclature(pageFromUrl));
+        reloadPage();
       } catch {
         // apiFetch уже показал тост: скорее всего по виду заведено имущество
       }
     },
-    [confirmDialog, dispatch, pageFromUrl],
+    [confirmDialog, dispatch],
   );
 
   if (!canManage) {

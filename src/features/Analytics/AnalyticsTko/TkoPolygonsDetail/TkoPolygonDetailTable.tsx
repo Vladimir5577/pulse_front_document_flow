@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { formatDayMonthRangeHumanized } from '@/lib/utils';
 import { useAppSelector } from '@/redux/hooks';
 
+import { sumMetricWeekDays } from '../utils/sumMetricWeekDays';
 import type { AnalyticsTkoDay, AnalyticsTkoMetric } from '@/types/features/analyticsTko';
 
 type AnalyticsTkoMetricWithUnit = AnalyticsTkoMetric & { unit?: string };
@@ -40,39 +41,6 @@ function formatMetricValueWithUnit(
       <span className="ml-1 text-muted-foreground">{metric.unit}</span>
     </>
   );
-}
-
-function sumMetricWeekDays(days: AnalyticsTkoDay[], metric: AnalyticsTkoMetric): string {
-  if (metric.type === 'text') {
-    const filledDaysCount = days.reduce((count, day) => {
-      const raw = day.values[metric.key]?.trim();
-      return raw ? count + 1 : count;
-    }, 0);
-
-    return filledDaysCount > 0 ? String(filledDaysCount) : '—';
-  }
-
-  let sum = 0;
-  let hasValue = false;
-
-  for (const day of days) {
-    const raw = day.values[metric.key];
-    if (!raw) {
-      continue;
-    }
-    const value = Number(raw);
-    if (!Number.isFinite(value)) {
-      continue;
-    }
-    sum += value;
-    hasValue = true;
-  }
-
-  if (!hasValue) {
-    return '—';
-  }
-
-  return Number.isInteger(sum) ? String(sum) : String(Number(sum.toFixed(2)));
 }
 
 function averageMetricDays(days: AnalyticsTkoDay[], metric: AnalyticsTkoMetric): string {

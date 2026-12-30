@@ -3,25 +3,28 @@
 import { ArrowLeft, ArrowRight } from '@gravity-ui/icons';
 import { Button, Modal, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useConfirm, usePrompt } from '@/components/Dialog';
 import { FilePreview } from '@/features/Purchases/PurchaseDetail/FilePreview';
 import { WikiText } from '@/components/WikiText';
 import { toast } from '@/components/Toast';
-import { useAppDispatch } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchPurchaseApprovers } from '@/redux/purchases/purchaseApproversThunk';
 import {
   decidePurchaseTask,
   deletePurchaseFile,
   detachPurchaseContract,
   attachPurchaseContract,
+  fetchPurchaseDecisionRequired,
+  fetchPurchaseDecisionWindow,
   sendPurchaseTriage,
   syncPurchaseDetail,
-  uploadPurchaseFile,
+  uploadPurchaseFiles,
 } from '@/redux/purchases/purchasesThunk';
 import type {
   PurchaseApprover,
+  PurchaseDecisionEntry,
   PurchaseDetail,
   PurchaseFile,
   PurchaseTriagePayload,
@@ -44,8 +47,7 @@ import { TriageStep } from './TriageStep';
 interface PurchaseDecisionModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Inbox — карточки целиком, отдаёт /decision-required. */
-  queue: PurchaseDetail[];
+  queue: (PurchaseDecisionEntry | PurchaseDetail)[];
   isLoading: boolean;
   /** Открыть сразу эту заявку; дальше карусель по остальным. */
   initialPurchaseId?: number | null;
@@ -71,9 +73,8 @@ export function PurchaseDecisionModal({
   const [isSaving, setSaving] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [previewFile, setPreviewFile] = useState<PurchaseFile | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [index, setIndex] = useState(0);
-  const didSeek = useRef(false);
+  const [pickerPurchaseId, setPickerPurchaseId] = useState<number | null>(null);
+  const [cursor, setCursor] = useState<{ id: number; index: number } | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -87,32 +88,43 @@ export function PurchaseDecisionModal({
   }, [dispatch, isOpen]);
 
   useEffect(() => {
-    didSeek.current = false;
+    setCursor(null);
   }, [initialPurchaseId, isOpen]);
 
+  const selectedId = cursor?.id ?? initialPurchaseId;
+  const found = queue.findIndex((item) => item.id === selectedId);
+  const index = found >= 0 ? found : Math.max(0, Math.min(cursor?.index ?? 0, queue.length - 1));
+  const indexFailed = useAppSelector((state) => state.purchases.decisionQueueError);
+  const entry = queue[index];
+  const cards = useAppSelector((state) => state.purchases.decisionWindow);
+  const [windowResult, setWindowResult] = useState<{ ids: number[]; failed: boolean } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const start = Math.floor(index / 5) * 5;
+  const ids = useMemo(() => queue.slice(start, start + 5)
+    .filter((item) => 'pay' in item)
+    .map((item) => item.id), [queue, start]);
+  const needsWindow = isOpen && !indexFailed && !isLoading && entry && 'pay' in entry;
   useEffect(() => {
-    if (!isOpen || didSeek.current) {
-      return;
-    }
-    if (initialPurchaseId == null) {
-      setIndex(0);
-      didSeek.current = true;
-      return;
-    }
-    const found = queue.findIndex((item) => item.id === initialPurchaseId);
-    if (found >= 0) {
-      setIndex(found);
-      didSeek.current = true;
-    }
-  }, [initialPurchaseId, isOpen, queue]);
+    if (!needsWindow) return;
+    const controller = new AbortController();
+    const finish = (failed: boolean) => {
+      if (!controller.signal.aborted) setWindowResult({ ids, failed });
+    };
+    void dispatch(fetchPurchaseDecisionWindow(ids, controller.signal)).then(() => finish(false), () => finish(true));
+    return () => controller.abort();
+  }, [dispatch, ids, needsWindow, retry]);
+
+  const draftPurchase = entry && !('pay' in entry) ? entry : cards.find((item) => item.id === entry?.id);
+  const failed = needsWindow && windowResult?.ids === ids && windowResult.failed;
+  const purchase = isLoading || indexFailed || failed || (needsWindow && windowResult?.ids !== ids) ? undefined : draftPurchase;
 
   useEffect(() => {
-    if (index >= queue.length) {
-      setIndex(Math.max(0, queue.length - 1));
+    if (!isOpen || isLoading || !purchase || (!cursor && initialPurchaseId != null && found < 0)) return;
+    if (cursor?.id !== purchase.id || cursor.index !== index) {
+      setCursor({ id: purchase.id, index });
     }
-  }, [index, queue.length]);
+  }, [cursor, found, index, initialPurchaseId, isLoading, isOpen, purchase]);
 
-  const purchase = queue[index];
   const myTask = purchase?.stages
     .flatMap((stage) => stage.tasks)
     .find((task) => task.id === purchase.actions.activeTaskId);
@@ -123,26 +135,27 @@ export function PurchaseDecisionModal({
   /** Состав правят директор на разборе и отдел закупок в том же окне решения. */
   const editsLines = isTriage || myTask?.approverRole?.value === 'PURCHASE_DEPARTMENT';
   const { items, setItems, hasIncluded } = useItemDraft(
-    purchase,
+    draftPurchase,
     isOpen,
     editsLines || myStage?.allowsExclude === true,
   );
 
-  const purchaseId = purchase?.id;
+  const purchaseId = draftPurchase?.id;
   useEffect(() => {
     setAssignments({});
     setFiles([]);
     setPreviewFile(null);
+    setPickerPurchaseId(null);
   }, [purchaseId, isOpen]);
 
   const bindings = usePurchaseBindings(purchaseId);
 
   useEffect(() => {
-    if (isOpen && !isLoading && queue.length === 0) {
+    if (isOpen && !isLoading && !indexFailed && queue.length === 0) {
       onOpenChange(false);
       toast.success('Заявок на решение больше нет');
     }
-  }, [isLoading, isOpen, onOpenChange, queue.length]);
+  }, [indexFailed, isLoading, isOpen, onOpenChange, queue.length]);
 
   const isFinalDecision = useMemo(() => {
     if (!purchase) {
@@ -242,7 +255,7 @@ export function PurchaseDecisionModal({
     setSaving(true);
     try {
       await dispatch(attachPurchaseContract(purchase.id, contractId));
-      setPickerOpen(false);
+      setPickerPurchaseId(null);
     } catch {
       // apiFetch показывает toast
     } finally {
@@ -301,9 +314,8 @@ export function PurchaseDecisionModal({
 
     setSaving(true);
     try {
-      for (const file of files) {
-        await dispatch(uploadPurchaseFile(purchase.id, file, myTask?.requiresFileType ?? 'OTHER'));
-      }
+      const type = myTask?.requiresFileType ?? 'OTHER';
+      await dispatch(uploadPurchaseFiles(purchase.id, files.map(file => ({ file, type }))));
       await dispatch(decidePurchaseTask(
         purchase.id,
         purchase.actions.activeTaskId,
@@ -358,9 +370,7 @@ export function PurchaseDecisionModal({
 
     setSaving(true);
     try {
-      for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchase.id, file, 'OTHER'));
-      }
+      await dispatch(uploadPurchaseFiles(purchase.id, result.files.map(file => ({ file, type: 'OTHER' }))));
       if (isTriage) {
         await dispatch(sendPurchaseTriage(purchase.id, { action: 'reject', reason: result.value }));
         finish(purchase.id, 'Заявка возвращена заявителю на доработку');
@@ -398,9 +408,7 @@ export function PurchaseDecisionModal({
 
     setSaving(true);
     try {
-      for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchase.id, file, 'OTHER'));
-      }
+      await dispatch(uploadPurchaseFiles(purchase.id, result.files.map(file => ({ file, type: 'OTHER' }))));
       await dispatch(decidePurchaseTask(purchase.id, purchase.actions.activeTaskId, 'return', result.value));
       finish(purchase.id, 'Заявка возвращена в отдел закупок');
     } catch {
@@ -498,7 +506,7 @@ export function PurchaseDecisionModal({
               <Modal.Heading className="min-w-0 truncate" title={purchase?.title}>
                 {purchase ? purchase.title : 'Заявки на решение'}
               </Modal.Heading>
-              {queue.length > 0 ? (
+              {!indexFailed && queue.length > 0 ? (
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
@@ -506,7 +514,7 @@ export function PurchaseDecisionModal({
                     isIconOnly
                     aria-label="Предыдущая заявка"
                     isDisabled={index <= 0 || isSaving}
-                    onPress={() => setIndex((current) => Math.max(0, current - 1))}
+                    onPress={() => setCursor({ id: queue[index - 1].id, index: index - 1 })}
                   >
                     <ArrowLeft className="size-4" />
                   </Button>
@@ -519,7 +527,7 @@ export function PurchaseDecisionModal({
                     isIconOnly
                     aria-label="Следующая заявка"
                     isDisabled={index >= queue.length - 1 || isSaving}
-                    onPress={() => setIndex((current) => Math.min(queue.length - 1, current + 1))}
+                    onPress={() => setCursor({ id: queue[index + 1].id, index: index + 1 })}
                   >
                     <ArrowRight className="size-4" />
                   </Button>
@@ -528,7 +536,19 @@ export function PurchaseDecisionModal({
             </Modal.Header>
 
             <Modal.Body>
-              {isLoading || !purchase ? (
+              {indexFailed || failed ? (
+                <div className="flex items-center justify-center gap-3 py-16" role="alert">
+                  {indexFailed ? 'Не удалось загрузить очередь' : 'Не удалось загрузить заявку'}
+                  <Button onPress={() => {
+                    if (indexFailed) {
+                      void dispatch(fetchPurchaseDecisionRequired({ foreground: true })).catch(() => {});
+                    } else {
+                      setWindowResult(null);
+                      setRetry((value) => value + 1);
+                    }
+                  }}>Повторить</Button>
+                </div>
+              ) : isLoading || !purchase ? (
                 <div className="flex justify-center py-16">
                   <Spinner size="lg" color="accent" />
                 </div>
@@ -636,7 +656,7 @@ export function PurchaseDecisionModal({
                         onDetach={(contractId, name) => void handleDetachContract(contractId, name)}
                         onRemoveSaved={(file) => void handleRemoveContract(file)}
                         onRemovePending={(file) => setFiles((current) => current.filter((item) => item !== file))}
-                        onPickExisting={() => setPickerOpen(true)}
+                        onPickExisting={() => setPickerPurchaseId(purchase.id)}
                         onAddFiles={(added) => setFiles((current) => [...current, ...added])}
                       />
                     ) : null}
@@ -682,12 +702,12 @@ export function PurchaseDecisionModal({
       {previewFile != null && purchase?.id != null ? (
         <FilePreview file={previewFile} purchaseId={purchase.id} onClose={() => setPreviewFile(null)} />
       ) : null}
-      {purchase?.id != null ? (
+      {isOpen && purchase && pickerPurchaseId === purchase.id ? (
         <ContractConfirmedPickerModal
-          isOpen={pickerOpen}
+          isOpen
           purchaseId={purchase.id}
           isDisabled={isSaving}
-          onOpenChange={setPickerOpen}
+          onOpenChange={(open) => { if (!open) setPickerPurchaseId(null); }}
           onPick={(contractId) => void handleAttachContract(contractId)}
         />
       ) : null}

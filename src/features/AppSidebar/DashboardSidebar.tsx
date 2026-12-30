@@ -8,7 +8,7 @@ import { CreateProjectDialog } from '@/features/Projects/CreateProjectDialog';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchAckPendingCount } from '@/redux/acknowledgment/acknowledgmentThunk';
 import { fetchNewIncomingCount } from '@/redux/documentsFlow/documentsFlowThunk';
-import { fetchPurchaseDecisionRequired } from '@/redux/purchases/purchasesThunk';
+import { fetchPurchaseDecisionCount } from '@/redux/purchases/purchasesThunk';
 
 import { FOOTER_ITEMS, NAV_GROUPS } from '../NavItems';
 import { DashboardSidebarGroup } from './DashboardSidebarGroup';
@@ -35,7 +35,7 @@ export function DashboardSidebar({
     if (!accessToken) return;
     void dispatch(fetchAckPendingCount());
     void dispatch(fetchNewIncomingCount());
-    void dispatch(fetchPurchaseDecisionRequired({ silent: true }));
+    void dispatch(fetchPurchaseDecisionCount());
   }, [accessToken, dispatch]);
 
   const handleCreateProject = useCallback(() => {
@@ -82,8 +82,9 @@ function SidebarContents({
   pathname,
 }: SidebarContentsProps) {
   const { isMobile, setMobileOpen } = useSidebar();
-  const user = useAppSelector((state) => state.auth.user);
-  const userRoles = user?.roles ?? EMPTY_ROLES;
+  const userRoles = useAppSelector((state) => state.auth.user?.roles) ?? EMPTY_ROLES;
+  const avatarUrl = useAppSelector((state) => state.auth.user?.avatarUrl);
+  const displayName = useAppSelector((state) => state.auth.user?.respectname);
   const visibleGroups = NAV_GROUPS.filter(
     (group) => !group.requiredRoles || group.requiredRoles.some((role) => userRoles.includes(role)),
   );
@@ -109,14 +110,14 @@ function SidebarContents({
           onClick={handleMyTasksClick}
         >
           <AvatarWithNameLetters
-            avatarUrl={user?.avatarUrl}
+            avatarUrl={avatarUrl}
             className="size-9 ring-0"
-            name={user?.respectname ?? 'Пользователь'}
+            name={displayName ?? 'Пользователь'}
             size="lg"
           />
           <div className="flex min-w-0 flex-col" data-sidebar="label">
             <span className="text-foreground text-sm font-medium leading-tight">
-              {user?.respectname}
+              {displayName}
             </span>
             <span className="text-foreground text-xs font-normal leading-tight group-hover:underline underline-offset-2">
               Поиск задач →

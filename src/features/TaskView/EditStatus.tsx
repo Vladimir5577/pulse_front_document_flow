@@ -4,14 +4,14 @@ import { Check } from '@gravity-ui/icons';
 import { Popover, Spinner } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from '@/components/Toast';
-import { computePosition as computeBoardPosition, findBoardCard } from '@/features/Projects/utils/boardCards';
+import { findBoardCard } from '@/features/Projects/utils/boardCards';
 import { isActionAllowed, showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { notifyCardChanged } from '@/redux/taskView/events';
 import { patchBoardCard } from '@/redux/taskView/thunks/cards';
 import type { BoardCardDetail } from '@/types/features/projects';
 import { columnColorMix, resolveColor } from '@/features/Projects/utils/columnColor';
-import { sortByPosition } from '@/features/Projects/utils/fractionalPosition';
+import { computePosition, sortByPosition } from '@/features/Projects/utils/fractionalPosition';
 
 interface EditStatusProps {
   card: BoardCardDetail | null;
@@ -86,7 +86,7 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
       const targetKey = String(targetColumnId);
       const columnItems = liveBoard?.cardsByColumnId[targetKey] ?? [];
       const firstItem = columnItems[0];
-      const newPosition = computeBoardPosition(undefined, firstItem?.position);
+      const newPosition = computePosition(undefined, firstItem?.position);
       const nextStatus = targetKey;
       const previous = {
         columnId: card.columnId,

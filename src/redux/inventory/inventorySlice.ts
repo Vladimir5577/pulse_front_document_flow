@@ -71,7 +71,6 @@ const initialState: InventoryState = {
 
   nomenclature: [],
   nomenclatureLoading: false,
-  nomenclatureLoaded: false,
   nomenclaturePage: 1,
   nomenclatureTotal: 0,
   nomenclatureSearch: '',
@@ -233,20 +232,11 @@ const inventorySlice = createSlice({
     inventoryNomenclatureFetch: (state) => {
       state.nomenclatureLoading = true;
     },
-    inventoryNomenclatureFetched: (
-      state,
-      action: PayloadAction<{
-        nomenclature: InventoryNomenclature[];
-        pagination?: InventoryNomenclatureListApiResponse['pagination'];
-      }>,
-    ) => {
+    inventoryNomenclatureFetched: (state, action: PayloadAction<InventoryNomenclatureListApiResponse>) => {
       state.nomenclatureLoading = false;
-      state.nomenclatureLoaded = true;
       state.nomenclature = action.payload.nomenclature;
-      if (action.payload.pagination) {
-        state.nomenclaturePage = action.payload.pagination.current_page;
-        state.nomenclatureTotal = action.payload.pagination.total_items;
-      }
+      state.nomenclaturePage = action.payload.pagination.current_page;
+      state.nomenclatureTotal = action.payload.pagination.total_items;
     },
     inventoryNomenclatureFetchError: (state) => {
       state.nomenclatureLoading = false;

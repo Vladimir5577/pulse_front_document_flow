@@ -5,10 +5,9 @@
  * ponytail: BIFF5/HTML-xls не трогаем; SheetJS, если понадобятся экзотика и сводные.
  */
 
+import { DATE_FORMAT_IDS, excelDate, isDateFormat } from './excelDate';
 import { readCfbStream } from './oleCfb';
 import type { XlsxSheetPreview } from './parseXlsx';
-
-const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 
 function blobName(data: Blob, filename?: string): string {
   if (filename) return filename;
@@ -21,14 +20,6 @@ function u16(view: DataView, offset: number): number {
 
 function u32(view: DataView, offset: number): number {
   return view.getUint32(offset, true);
-}
-
-function excelDate(serial: number): string {
-  const date = new Date(Math.round((serial - 25569) * 86400 * 1000));
-  if (Number.isNaN(date.getTime())) return String(serial);
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${day}.${month}.${date.getUTCFullYear()}`;
 }
 
 function decodeRk(rk: number): number {
@@ -219,8 +210,7 @@ export async function parseXlsSheets(
     if ((op === 0x001e || op === 0x041e) && rec.length >= 3) {
       const id = u16(view, 0);
       const code = readBiffString(rec, 2, true);
-      const meaningful = code.replace(/\[[^\]]*\]|"[^"]*"|\\./g, '');
-      if (/[ymdhs]/i.test(meaningful)) customDateFormats.add(id);
+      if (isDateFormat(code)) customDateFormats.add(id);
       continue;
     }
     if (op === 0x00e0 && rec.length >= 4) {

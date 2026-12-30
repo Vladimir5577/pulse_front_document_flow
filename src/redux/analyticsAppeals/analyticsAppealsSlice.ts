@@ -24,6 +24,7 @@ const analyticsAppealsSlice = createSlice({
   initialState,
   reducers: {
     appealsDashboardDataFetch: (state) => {
+      state.dashboardData = null;
       state.loading = true;
       state.error = null;
     },
@@ -35,7 +36,9 @@ const analyticsAppealsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    clearAppealsDashboardData: (state) => {
+    clearAppealsDashboardData: (state, action: PayloadAction<'section' | undefined>) => {
+      if (action.payload === 'section') return initialState;
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

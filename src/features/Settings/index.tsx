@@ -3,12 +3,9 @@
 import { Button, Card, Spinner, Tabs } from '@heroui/react';
 import { logout as logoutThunk } from '@/redux/auth/authThunk';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ThemeToggle } from '@/features/Settings/ThemeToggle';
 import { ThemeFamilySelector } from '@/features/Settings/ThemeFamilySelector';
 import React from 'react';
-import { clearUser } from '@/redux/auth/authSlice';
-import { disablePushSubscription } from '@/features/Notifications/utils/pushUtils';
 import { AutosendOnBlurToggle } from '@/features/Settings/AutosendOnBlurToggle';
 import { BrowserNotificationsToggle } from '@/features/Settings/BrowserNotificationsToggle';
 import { ChartLinesToggle } from '@/features/Settings/ChartLinesToggle';
@@ -33,24 +30,14 @@ function SettingsField({ label, children, htmlFor }: SettingsFieldProps) {
 
 export default function Settings() {
   const dispatch = useAppDispatch();
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const isRefreshTokenInFlight = useAppSelector((state) => state.auth.isRefreshTokenInFlight);
-  const [, , removeToken] = useLocalStorage<string>('accessToken');
-  const [, , removeRefreshToken] = useLocalStorage<string>('refreshToken');
   const [isLogoutLoading, setIsLogoutLoading] = React.useState(false);
 
   const logout = async () => {
     setIsLogoutLoading(true);
-    await disablePushSubscription(accessToken).catch(() => undefined);
-    removeToken();
-    removeRefreshToken();
     try {
-      if (refreshToken) {
-        await dispatch(logoutThunk(refreshToken));
-      } else {
-        await dispatch(clearUser());
-      }
+      await dispatch(logoutThunk(refreshToken));
     } finally {
       setIsLogoutLoading(false);
     }

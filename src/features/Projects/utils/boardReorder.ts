@@ -1,17 +1,5 @@
+import { computePosition } from './fractionalPosition';
 import type { ProjectBoard } from '@/types/features/projects';
-
-function computePosition(prev: number | undefined, next: number | undefined): number {
-  if (prev !== undefined && next !== undefined) {
-    return (prev + next) / 2;
-  }
-  if (prev !== undefined) {
-    return prev + 1;
-  }
-  if (next !== undefined) {
-    return next / 2;
-  }
-  return 1;
-}
 
 export function sortBoards(boards: ProjectBoard[]): ProjectBoard[] {
   return [...boards].sort((a, b) => a.position - b.position);
@@ -51,4 +39,3 @@ export function commitBoardReorder(
     newPosition,
   };
 }
-

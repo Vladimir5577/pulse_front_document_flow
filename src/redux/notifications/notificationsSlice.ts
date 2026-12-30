@@ -20,6 +20,7 @@ const initialState: NotificationsState = {
   loading: false,
   error: null,
   latestLoading: false,
+  latestLoaded: false,
   latestError: null,
 };
 
@@ -50,6 +51,7 @@ const notificationsSlice = createSlice({
     },
     notificationsLatestFetched: (state, action: PayloadAction<NotificationsLatestResponse>) => {
       state.latestLoading = false;
+      state.latestLoaded = true;
       state.latest = action.payload.notifications;
       state.unreadCount = action.payload.unreadCount;
       state.unreadDocumentsCount = action.payload.unreadDocumentsCount;

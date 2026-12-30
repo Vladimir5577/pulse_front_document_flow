@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Spinner } from '@heroui/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import {
   PreviewModalShell,
@@ -12,7 +12,6 @@ import { fetchAuthedBlob } from '@/lib/download';
 import { parseXlsxSheets, type XlsxSheetPreview } from '@/lib/parsers/parseXlsx';
 import { useAppSelector } from '@/redux/hooks';
 
-// ponytail: first 2000 rows, virtualize if huge workbooks matter
 const MAX_PREVIEW_ROWS = 2000;
 
 function excelColLabel(index: number): string {
@@ -39,6 +38,7 @@ export function XlsxPreviewBody({
   const [sheets, setSheets] = useState<XlsxSheetPreview[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
   const tableRef = useRef<HTMLTableElement>(null);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -56,29 +56,29 @@ export function XlsxPreviewBody({
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     setFailed(false);
     setLoading(true);
     setSheets([]);
     setActiveSheet(0);
 
-    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string);
+    const source = blob ? Promise.resolve(blob) : fetchAuthedBlob(url as string, controller.signal);
 
     void source
       .then((data) => parseXlsxSheets(data, { maxRows: MAX_PREVIEW_ROWS, filename }))
       .then((parsed) => {
-        if (!cancelled) setSheets(parsed);
+        if (!controller.signal.aborted) setSheets(parsed);
       })
       .catch(() => {
-        if (!cancelled) setFailed(true);
+        if (!controller.signal.aborted) setFailed(true);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [accessToken, blob, filename, isOpen, url]);
 
@@ -88,20 +88,49 @@ export function XlsxPreviewBody({
     [sheet],
   );
   const truncated = sheet != null && sheet.totalRows > MAX_PREVIEW_ROWS;
-  const hasSheet = sheet != null;
 
-  useEffect(() => {
-    if (!hasSheet) {
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !sheet) {
       onPrintReady(null);
       return;
     }
+    body.replaceChildren();
+    let index = 0;
+    let frame = 0;
+    const appendRows = (end: number) => {
+      const rows = document.createDocumentFragment();
+      for (; index < end && index < sheet.rows.length; index++) {
+        const values = sheet.rows[index];
+        const row = document.createElement('tr');
+        const number = document.createElement('th');
+        number.className = 'bg-default text-muted border-border border px-2 py-1 text-right font-medium';
+        number.textContent = String(index + 1);
+        row.append(number);
+        for (let i = 0; i < colCount; i++) {
+          const cell = row.insertCell();
+          cell.className = 'border-border/80 border px-2 py-1 whitespace-nowrap';
+          cell.textContent = values[i] ?? '';
+        }
+        rows.append(row);
+      }
+      body.append(rows);
+    };
+
+    appendRows(80);
+    if (index < sheet.rows.length) {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => appendRows(sheet.rows.length));
+      });
+    }
+
     onPrintReady(() => {
       const table = tableRef.current;
       if (!table) return;
-
       const win = window.open('', '_blank');
       if (!win) return;
-
+      cancelAnimationFrame(frame);
+      appendRows(sheet.rows.length);
       win.document.head.innerHTML =
         '<style>body{margin:16px;font:14px/1.4 sans-serif}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px;white-space:pre-wrap}</style>';
       win.document.title = filename;
@@ -109,8 +138,11 @@ export function XlsxPreviewBody({
       win.focus();
       win.print();
     });
-    return () => onPrintReady(null);
-  }, [filename, hasSheet, onPrintReady]);
+    return () => {
+      cancelAnimationFrame(frame);
+      onPrintReady(null);
+    };
+  }, [colCount, filename, onPrintReady, sheet]);
 
   return (
     <>
@@ -159,23 +191,7 @@ export function XlsxPreviewBody({
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {sheet.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  <th className="bg-default text-muted border-border border px-2 py-1 text-right font-medium">
-                    {rowIndex + 1}
-                  </th>
-                  {Array.from({ length: colCount }, (_, colIndex) => (
-                    <td
-                      key={colIndex}
-                      className="border-border/80 border px-2 py-1 whitespace-nowrap"
-                    >
-                      {row[colIndex] ?? ''}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
+            <tbody ref={bodyRef} />
           </table>
         </div>
       ) : null}

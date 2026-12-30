@@ -18,7 +18,7 @@ import {
   revokePurchaseTask,
   transitionPurchase,
   updatePurchaseSourcing,
-  uploadPurchaseFile,
+  uploadPurchaseFiles,
 } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
@@ -163,9 +163,7 @@ export function CardInfo({ detail, purchaseId, actionLoading, onOpenDecision }: 
     if (!result) return;
 
     try {
-      for (const file of result.files) {
-        await dispatch(uploadPurchaseFile(purchaseId, file, 'OTHER'));
-      }
+      await dispatch(uploadPurchaseFiles(purchaseId, result.files.map(file => ({ file, type: 'OTHER' }))));
       await dispatch(decidePurchaseTask(purchaseId, myTask.id, 'return', result.value));
       toast.success('Заявка возвращена в отдел закупок');
     } catch {

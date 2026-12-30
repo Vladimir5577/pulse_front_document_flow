@@ -24,6 +24,7 @@ const analyticsClientsDepartmentSlice = createSlice({
   initialState,
   reducers: {
     clientsDepartmentDashboardDataFetch: (state) => {
+      state.dashboardData = null;
       state.loading = true;
       state.error = null;
     },
@@ -38,7 +39,9 @@ const analyticsClientsDepartmentSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    clearClientsDepartmentDashboardData: (state) => {
+    clearClientsDepartmentDashboardData: (state, action: PayloadAction<'section' | undefined>) => {
+      if (action.payload === 'section') return initialState;
+      state.loading = false;
       state.dashboardData = null;
       state.error = null;
     },

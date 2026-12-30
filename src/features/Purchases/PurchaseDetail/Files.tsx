@@ -11,7 +11,7 @@ import { toast } from '@/components/Toast';
 import { downloadAuthedFile } from '@/lib/download';
 import { formatDateTimeHumanized } from '@/lib/utils';
 import { useAppDispatch } from '@/redux/hooks';
-import { uploadPurchaseFile } from '@/redux/purchases/purchasesThunk';
+import { uploadPurchaseFiles } from '@/redux/purchases/purchasesThunk';
 import type { PurchaseDetail } from '@/types/features/purchases';
 
 import { usePurchaseBindings } from '../modals/PurchaseDecisionModal/BindingDocuments';
@@ -73,7 +73,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
     }
     setUploadPending(true);
     try {
-      await dispatch(uploadPurchaseFile(purchaseId, file, effectiveUploadType));
+      await dispatch(uploadPurchaseFiles(purchaseId, [{ file, type: effectiveUploadType }]));
       toast.success('Файл загружен');
     } catch {
       // apiFetch показывает toast

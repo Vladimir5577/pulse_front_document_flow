@@ -2,6 +2,7 @@
 
 import { ArrowDownToLine } from '@gravity-ui/icons';
 import { Button, Input, Label, Modal, Spinner, TextField } from '@heroui/react';
+import type { PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import {
   useCallback,
   useEffect,
@@ -96,61 +97,93 @@ export function DocumentFileSignDialog({
   useEffect(() => {
     if (!isOpen || !passwordOk || !pagesEl) return;
 
-    let cancelled = false;
-    let destroy: (() => Promise<void>) | null = null;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const active = new Map<Element, RenderTask>();
+    let observer: IntersectionObserver | undefined;
+    let destroy: (() => Promise<void>) | undefined;
     setLoading(true);
     setFailed(false);
 
     void (async () => {
-      // pdfjs трогает DOMMatrix при импорте — только в браузере.
       const pdfjs = await import('pdfjs-dist');
+      if (signal.aborted) return;
       pdfjs.GlobalWorkerOptions.workerSrc = new URL(
         'pdfjs-dist/build/pdf.worker.min.mjs',
         import.meta.url,
       ).toString();
 
-      const blob = await fetchAuthedBlob(
-        signedAttachmentPath(documentId, fileId, true),
-      );
-      const task = pdfjs.getDocument({
-        data: new Uint8Array(await blob.arrayBuffer()),
-      });
+      const blob = await fetchAuthedBlob(signedAttachmentPath(documentId, fileId, true), signal);
+      const data = await blob.arrayBuffer();
+      if (signal.aborted) return;
+      const task = pdfjs.getDocument({ data: new Uint8Array(data) });
       destroy = () => task.destroy();
       const pdf = await task.promise;
-
       const hostWidth = pagesEl.parentElement?.clientWidth ?? pagesEl.clientWidth;
-      // Как страница docx-preview: лист A4 по центру, не на всю ширину окна.
       const cssWidth = Math.min(794, Math.max(280, hostWidth - 64));
       const ratio = window.devicePixelRatio || 1;
-      const canvases: HTMLCanvasElement[] = [];
+      const pages = new Map<Element, PDFPageProxy>();
+
       for (let n = 1; n <= pdf.numPages; n++) {
         const page = await pdf.getPage(n);
+        if (signal.aborted) return;
         const base = page.getViewport({ scale: 1 });
-        const viewport = page.getViewport({
-          scale: (cssWidth / base.width) * ratio,
-        });
-        const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        canvas.style.width = `${cssWidth}px`;
-        canvas.style.height = `${viewport.height / ratio}px`;
-        canvas.dataset.page = String(n);
-        canvas.className = 'cursor-crosshair bg-white shadow-[0_0_10px_rgba(0,0,0,0.5)]';
-        await page.render({ canvas, viewport }).promise;
-        if (cancelled) return;
-        canvases.push(canvas);
+        const slot = document.createElement('div');
+        slot.style.width = `${cssWidth}px`;
+        slot.style.height = `${cssWidth * base.height / base.width}px`;
+        slot.className = 'shrink-0 bg-white shadow-[0_0_10px_rgba(0,0,0,0.5)]';
+        pages.set(slot, page);
       }
-      pagesEl.replaceChildren(...canvases);
-    })()
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+
+      observer = new IntersectionObserver((entries) => {
+        if (signal.aborted) return;
+        for (const { target, isIntersecting } of entries) {
+          const page = pages.get(target);
+          if (!page) continue;
+          if (!isIntersecting) {
+            active.get(target)?.cancel();
+            active.delete(target);
+            target.replaceChildren();
+            page.cleanup();
+            continue;
+          }
+          if (target.firstChild || active.has(target)) continue;
+          const viewport = page.getViewport({
+            scale: cssWidth * ratio / page.getViewport({ scale: 1 }).width,
+          });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          canvas.className = 'block h-full w-full cursor-crosshair';
+          canvas.dataset.page = String(page.pageNumber);
+          const render = page.render({ canvas, viewport });
+          active.set(target, render);
+          void render.promise.then(() => {
+            if (signal.aborted || active.get(target) !== render) return;
+            active.delete(target);
+            target.replaceChildren(canvas);
+            setLoading(false);
+          }, () => {
+            if (signal.aborted || active.get(target) !== render) return;
+            active.delete(target);
+            setFailed(true);
+            setLoading(false);
+          });
+        }
+      }, { root: stageRef.current?.parentElement, rootMargin: '600px 0px' });
+      pagesEl.replaceChildren(...pages.keys());
+      for (const slot of pages.keys()) observer.observe(slot);
+    })().catch(() => {
+      if (signal.aborted) return;
+      setFailed(true);
+      setLoading(false);
+    });
 
     return () => {
-      cancelled = true;
+      controller.abort();
+      observer?.disconnect();
+      for (const render of active.values()) render.cancel();
+      for (const slot of pagesEl.children) slot.replaceChildren();
       void destroy?.();
     };
   }, [documentId, fileId, isOpen, pagesEl, passwordOk, version]);

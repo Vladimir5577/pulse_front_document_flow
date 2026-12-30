@@ -683,6 +683,11 @@ export interface PurchaseSourcingPayload {
  */
 export type PurchaseTransitionAction = 'submit';
 
+export interface PurchaseDecisionEntry {
+  id: number;
+  pay: boolean;
+}
+
 export interface PurchasesState {
   items: PurchaseListItem[];
   page: number;
@@ -708,10 +713,13 @@ export interface PurchasesState {
   access: PurchaseMyAccess | null;
   accessLoading: boolean;
   accessLoaded: boolean;
-  /** Заявки, ждущие моего решения. Одно место для бейджа меню и кнопок очереди. */
-  decisionQueue: PurchaseDetail[];
+  decisionCount: number;
+  decisionQueueActive: boolean;
+  decisionQueue: (PurchaseDecisionEntry | PurchaseDetail)[];
+  decisionWindow: PurchaseDetail[];
   decisionQueueLoading: boolean;
   decisionQueueLoaded: boolean;
+  decisionQueueError: boolean;
 }
 
 /** Тело POST /{id}/triage — все кнопки модалки разбора. */

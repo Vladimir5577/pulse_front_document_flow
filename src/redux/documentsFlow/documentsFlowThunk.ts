@@ -165,30 +165,24 @@ export const fetchDocumentsFlowOrganizations = (force = false) =>
   };
 
 let newIncomingCountTicket = 0;
+let incomingListTicket = 0;
 
-/** Сколько входящих ещё в статусе «Новый». Тот же список, страница из одной строки. */
 export const fetchNewIncomingCount = () =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const { accessToken, user } = getState().auth;
+    if (!accessToken || !user) return;
     const ticket = ++newIncomingCountTicket;
     try {
-      const query = new URLSearchParams({
-        page: '1',
-        page_size: '1',
-        status: 'NEW',
+      const { total } = await apiFetch<{ total: number }>(documentsFlowUrl('/incoming/count'), {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(accessToken),
+        isCustomErrorHandler: true,
       });
-      const data = await apiFetch<IncomingDocumentsListResponse>(
-        documentsFlowUrl('/incoming', query),
-        {
-          method: 'GET',
-          credentials: 'include',
-          headers: authHeaders(getState().auth.accessToken),
-          isCustomErrorHandler: true,
-        },
-      );
-      if (ticket !== newIncomingCountTicket) return;
-      dispatch(newIncomingCountFetched(data.pagination.total_items));
+      if (ticket !== newIncomingCountTicket || getState().auth.user?.id !== user.id) return;
+      if (Number.isSafeInteger(total) && total >= 0) dispatch(newIncomingCountFetched(total));
     } catch {
-      // бейдж фоновый: тост на каждом тике только шумит
+      return;
     }
   };
 
@@ -202,10 +196,14 @@ export interface FetchIncomingDocumentsParams {
 
 export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
+    const ticket = ++incomingListTicket;
+    const userId = getState().auth.user?.id;
+    const state = getState().documentsFlow.inDocuments;
     const silent = params.silent === true;
+    const isCurrent = () => ticket === incomingListTicket && userId === getState().auth.user?.id
+      && (!state.active || getState().documentsFlow.inDocuments.active);
     try {
       if (!silent) dispatch(incomingListFetch());
-      const state = getState().documentsFlow.inDocuments;
       const page = params.page ?? state.page ?? DEFAULT_PAGE;
       const pageSize = params.pageSize ?? state.pageSize ?? DEFAULT_PAGE_SIZE;
       const filters = { ...state.filters, ...params.filters };
@@ -234,13 +232,14 @@ export const fetchIncomingDocuments = (params: FetchIncomingDocumentsParams = {}
         },
       );
 
+      if (!isCurrent()) return;
       dispatch(incomingListFetched({ response: data, page, pageSize, filters }));
       return data;
     } catch (e: unknown) {
-      if (silent) return;
+      if (!isCurrent() || (silent && !state.loading)) return;
       const message = e instanceof Error ? e.message : 'An unknown error occurred';
       dispatch(incomingListFetchError(message));
-      throw e;
+      if (!silent) throw e;
     }
   };
 

@@ -5,6 +5,7 @@ import type {
   PurchaseClassificationPayload,
   PurchaseChoice,
   PurchaseComment,
+  PurchaseDecisionEntry,
   PurchaseDetail,
   PurchaseFile,
   PurchaseFileEditorOpen,
@@ -26,9 +27,11 @@ import {
   purchaseAccessFetch,
   purchaseAccessFetched,
   purchaseAccessFetchError,
+  purchaseDecisionCountFetched,
   purchaseDecisionQueueFetch,
   purchaseDecisionQueueFetched,
   purchaseDecisionQueueFetchError,
+  purchaseDecisionWindowFetched,
   purchaseAction,
   purchaseActionDone,
   purchaseDeleted,
@@ -137,22 +140,27 @@ export const fetchPurchaseMyAccess = () =>
     }
   };
 
+const samePurchaseSession = (initial: RootState['auth'], current: RootState['auth']) =>
+  initial.user?.id === current.user?.id && initial.sessionId === current.sessionId;
+
 export const fetchPurchaseDetail = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const session = getState().auth;
     try {
       dispatch(purchaseDetailFetch());
 
-      const accessToken = getState().auth.accessToken;
       const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}`, {
         method: 'GET',
         credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: { Authorization: `Bearer ${session.accessToken}` },
       });
 
-      dispatch(purchaseDetailFetched(responseData));
+      if (samePurchaseSession(session, getState().auth)) dispatch(purchaseDetailFetched(responseData));
       return responseData;
     } catch (e: unknown) {
-      dispatch(purchaseDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      if (samePurchaseSession(session, getState().auth)) {
+        dispatch(purchaseDetailFetchError(e instanceof Error ? e.message : 'An unknown error occurred'));
+      }
       throw e;
     }
   };
@@ -459,33 +467,45 @@ export const fetchPurchaseRoutePreview = (kind: PurchaseRequestKind) =>
 
 
 
-export const uploadPurchaseFile = (
+export const uploadPurchaseFiles = (
   purchaseId: number,
-  file: File,
-  type?: string,
-  refresh = fetchPurchaseDetail,
-  contractFileId?: number,
+  attachments: { file: File; type?: string }[],
+  { refresh = fetchPurchaseDetail, contractFileId, onFileError }: {
+    refresh?: typeof fetchPurchaseDetail;
+    contractFileId?: number;
+    onFileError?: () => void;
+  } = {},
 ) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseFile> => {
-    const accessToken = getState().auth.accessToken;
-    const formData = new FormData();
-    formData.append('file', file);
-    if (type) {
-      formData.append('type', type);
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    if (!attachments.length) return;
+    const session = getState().auth;
+    const sameUser = () => session.user != null && samePurchaseSession(session, getState().auth);
+    let uploaded = false;
+    try {
+      for (const { file, type } of attachments) {
+        const { accessToken } = getState().auth;
+        if (!accessToken || !sameUser()) throw new Error('Сессия изменилась');
+        const body = new FormData();
+        body.append('file', file);
+        if (type) body.append('type', type);
+        if (contractFileId != null) body.append('contractFileId', String(contractFileId));
+        try {
+          await apiFetch<PurchaseFile>(`/spa/api/purchase/purchases/${purchaseId}/files`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { Authorization: `Bearer ${accessToken}` },
+            body,
+          });
+          uploaded = true;
+        } catch (error) {
+          if (!onFileError || !sameUser()) throw error;
+          onFileError();
+        }
+      }
+    } finally {
+      if (uploaded && sameUser()) await dispatch(refresh(purchaseId));
     }
-    if (contractFileId != null) {
-      formData.append('contractFileId', String(contractFileId));
-    }
-
-    const responseData = await apiFetch<PurchaseFile>(`/spa/api/purchase/purchases/${purchaseId}/files`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: formData,
-    });
-
-    await dispatch(refresh(purchaseId));
-    return responseData;
+    if (!sameUser()) throw new Error('Сессия изменилась');
   };
 
 /** Ссылка на договор справочника. Рецензии по ней не повторяются. */
@@ -588,11 +608,12 @@ export const savePurchaseBindings = (purchaseId: number, payload: PurchaseBindin
 /** Перечитать заявку после загрузки или удаления файла в модалке решения, не трогая чужую открытую карточку. */
 export const syncPurchaseDetail = (purchaseId: number) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail> => {
+    const session = getState().auth;
     const responseData = await apiFetch<PurchaseDetail>(`/spa/api/purchase/purchases/${purchaseId}`, {
       credentials: 'include',
-      headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+      headers: { Authorization: `Bearer ${session.accessToken}` },
     });
-    dispatch(purchaseDetailSynced(responseData));
+    if (samePurchaseSession(session, getState().auth)) dispatch(purchaseDetailSynced(responseData));
     return responseData;
   };
 
@@ -757,42 +778,104 @@ export const savePurchaseFileEditor = (
     });
 
 
-/** Поздний ответ предыдущего запроса очереди не затирает более новый. */
 let decisionQueueTicket = 0;
+let decisionCountTicket = 0;
 
-/**
- * Inbox: заявки, ждущие моего решения, в порядке показа.
- * Карточками целиком — модалка сразу рисует позиции и обоснование.
- * Пишет в стор: бейдж меню и кнопки очереди читают одно и то же.
- */
-export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; foreground?: boolean }) =>
-  async (dispatch: AppDispatch, getState: () => RootState): Promise<PurchaseDetail[]> => {
-    const ticket = ++decisionQueueTicket;
-    dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
+export const fetchPurchaseDecisionCount = () =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const session = getState().auth;
+    const { accessToken, user } = session;
+    if (!accessToken || !user) return;
+    const ticket = ++decisionCountTicket;
     try {
-      const data = await apiFetch<{ items: PurchaseDetail[]; total: number }>(
-        '/spa/api/purchase/purchases/decision-required',
+      const { total } = await apiFetch<{ total: number }>(
+        '/spa/api/purchase/purchases/decision-required/count',
         {
           method: 'GET',
           credentials: 'include',
-          headers: { Authorization: `Bearer ${getState().auth.accessToken}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
+          isCustomErrorHandler: true,
+        },
+      );
+      if (ticket !== decisionCountTicket || !samePurchaseSession(session, getState().auth)) return;
+      if (Number.isSafeInteger(total) && total >= 0) dispatch(purchaseDecisionCountFetched(total));
+    } catch {
+      return;
+    }
+  };
+
+export const fetchPurchaseDecisionRequired = (options?: { silent?: boolean; foreground?: boolean }) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const session = getState().auth;
+    const { accessToken, user } = session;
+    if (!accessToken || !user) return null;
+    const ticket = ++decisionQueueTicket;
+    const countTicket = decisionCountTicket;
+    const previousQueue = getState().purchases.decisionQueue;
+    dispatch(purchaseDecisionQueueFetch(Boolean(options?.foreground)));
+    try {
+      const data = await apiFetch<{ items: PurchaseDecisionEntry[]; total: number; cards?: PurchaseDetail[] }>(
+        '/spa/api/purchase/purchases/decision-required/index',
+        {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${accessToken}` },
           isCustomErrorHandler: options?.silent,
         },
       );
-      if (ticket !== decisionQueueTicket) {
-        return data.items;
+      if (ticket !== decisionQueueTicket || !samePurchaseSession(session, getState().auth)) return null;
+      if (!Array.isArray(data?.items) || data.total !== data.items.length || data.items.some((item) =>
+        !Number.isSafeInteger(item.id) || item.id < 1 || typeof item.pay !== 'boolean'
+      ) || new Set(data.items.map((item) => item.id)).size !== data.total) throw new Error('Некорректная очередь закупок');
+      const currentQueue = getState().purchases.decisionQueue;
+      const cards = data.cards?.length === data.total && data.cards.every((card, i) =>
+        card.id === data.items[i].id && card.actions && Array.isArray(card.stages)
+      ) ? data.cards.map((card) => {
+          const current = currentQueue.find((item) => item.id === card.id);
+          return current && !('pay' in current) && !previousQueue.includes(current) ? current : card;
+        }) : data.items;
+      if (countTicket === decisionCountTicket) {
+        ++decisionCountTicket;
+        dispatch(purchaseDecisionCountFetched(data.total));
       }
-      dispatch(purchaseDecisionQueueFetched(data.items));
-      return data.items;
+      dispatch(purchaseDecisionQueueFetched(cards));
+      return cards;
     } catch (error) {
-      if (ticket === decisionQueueTicket) {
-        dispatch(purchaseDecisionQueueFetchError());
-      }
+      if (ticket !== decisionQueueTicket || !samePurchaseSession(session, getState().auth)) return null;
+      dispatch(purchaseDecisionQueueFetchError());
       if (options?.silent) {
+        void dispatch(fetchPurchaseDecisionCount());
         return getState().purchases.decisionQueue;
       }
       throw error;
     }
+  };
+
+export const fetchPurchaseDecisionWindow = (ids: number[], signal: AbortSignal) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const { auth: session, purchases: { decisionQueue, decisionWindow } } = getState();
+    const { user, accessToken } = session;
+    if (!user || !accessToken || !ids.length) return;
+    const { items } = await apiFetch<{ items: PurchaseDetail[] }>(
+      `/spa/api/purchase/purchases/decision-required?ids=${ids.join(',')}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal,
+        isCustomErrorHandler: true,
+      },
+    );
+    const { auth, purchases } = getState();
+    if (signal.aborted || !samePurchaseSession(session, auth) || purchases.decisionQueue !== decisionQueue) return;
+    if (!Array.isArray(items) || items.some((item) => !ids.includes(item.id) || !item.actions || !Array.isArray(item.stages))) {
+      throw new Error('Некорректные данные закупки');
+    }
+    const cards = items.map((item) => {
+      const current = purchases.decisionWindow.find((card) => card.id === item.id);
+      return current && !decisionWindow.includes(current) ? current : item;
+    });
+    dispatch(purchaseDecisionWindowFetched({ ids, items: cards }));
   };
 
 /**

@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp } from '@gravity-ui/icons';
 import { Spinner } from '@heroui/react';
 import { useState } from 'react';
 
+import { selectAnalyticsOwner } from '@/redux/analyticsFilters/createDashboardLoader';
+import { useAppSelector } from '@/redux/hooks';
 import { ButtonLink } from '@/components/ButtonLink';
 import type { FinanceReportsApiResponse } from '@/types/features/analytics';
 
@@ -24,16 +26,21 @@ export function AnalyticsFullTable({
   loading,
   onLoad,
 }: AnalyticsFullTableProps) {
+  const owner = useAppSelector(selectAnalyticsOwner);
   const [isOpen, setIsOpen] = useState(false);
-  const [loadedForTable, setLoadedForTable] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  if (loadedFor !== null && loadedFor !== owner) {
+    setLoadedFor(null);
+    setIsOpen(false);
+  }
 
   const resolvedHideTitle = hideTitle ?? `Скрыть ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
 
   const handleToggle = () => {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
-    if (nextOpen && !loadedForTable) {
-      setLoadedForTable(true);
+    if (nextOpen && (loadedFor !== owner || (!loading && !dashboardData))) {
+      setLoadedFor(owner);
       onLoad();
     }
   };

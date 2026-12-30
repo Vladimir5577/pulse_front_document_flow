@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 
 import { KpiCard } from '@/components/KpiCard';
@@ -13,10 +13,7 @@ import {
   resolveOverviewPeriodWeeks,
 } from '@/features/Analytics/utils/overviewUtils';
 import { setAppealsOverviewPeriod } from '@/redux/analyticsAppeals/analyticsAppealsSlice';
-import {
-  fetchAppealsDashboardData,
-  fetchAppealsOverview,
-} from '@/redux/analyticsAppeals/analyticsAppealsThunk';
+import { fetchAppealsDashboardData } from '@/redux/analyticsAppeals/analyticsAppealsThunk';
 import { DEFAULT_ANALYTICS_PERIOD_WEEKS } from '@/redux/analyticsFilters/analyticsFiltersSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { CitizenAppealsRootMetricKey } from '@/types/features/analyticsAppeals';
@@ -59,10 +56,6 @@ export default function AnalyticsPage() {
   const { dashboardData, loading, overviewData } = useAppSelector((state) => state.analyticsAppeals);
   const { period: overviewPeriod, setPeriod: handlePeriodChange } =
     useAnalyticsOverviewPeriod(setAppealsOverviewPeriod);
-
-  useEffect(() => {
-    void dispatch(fetchAppealsOverview());
-  }, [dispatch]);
 
   const metricsByKey = useMemo(
     () => new Map((overviewData?.metrics ?? []).map((m) => [m.metric_key, m])),

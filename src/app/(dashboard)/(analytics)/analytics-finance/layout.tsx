@@ -1,20 +1,20 @@
 'use client';
 
-import { type ReactNode, useEffect, useLayoutEffect, useMemo } from 'react';
+import { type ReactNode, Suspense, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
 import AnalyticsHeader from '@/features/Analytics/components/AnalyticsHeader';
 import { AnalyticsChartSkeleton } from '@/features/Analytics/components/AnalyticsChartSkeleton';
+import { useAnalyticsDashboard } from '@/features/Analytics/hooks/useAnalyticsDashboard';
 import { useAnalyticsRangeUrl } from '@/features/Analytics/hooks/useAnalyticsRangeUrl';
 import { clearFinanceDashboardData } from '@/redux/analyticsFinance/analyticsSlice';
-import { fetchDashboardData } from '@/redux/analyticsFinance/analyticsThunk';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { fetchDashboardData, fetchFinanceOverview } from '@/redux/analyticsFinance/analyticsThunk';
+import { useAppSelector } from '@/redux/hooks';
 
 export default function AnalyticsLayout({ children }: { children: ReactNode }) {
-  const dispatch = useAppDispatch();
   const pathname = usePathname();
   const { limit, offset } = useAnalyticsRangeUrl();
-  const { dashboardData, error } = useAppSelector((state) => state.analytics);
+  const dashboard = useAppSelector((state) => state.analytics);
 
   const normalizedPathname = useMemo(() => pathname.replace(/\/+$/, '') || '/', [pathname]);
   const isOverviewPage = normalizedPathname === '/analytics-finance';
@@ -23,28 +23,23 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
     return isOverviewPage ? '' : 'Аналитика финансов';
   }, [isOverviewPage]);
 
-  useLayoutEffect(() => {
-    if (isOverviewPage) {
-      return;
-    }
-    dispatch(clearFinanceDashboardData());
-    return () => {
-      dispatch(clearFinanceDashboardData());
-    };
-  }, [dispatch, isOverviewPage, normalizedPathname]);
+  useAnalyticsDashboard(
+    fetchDashboardData,
+    clearFinanceDashboardData,
+    isOverviewPage ? null : { limit, offset },
+    dashboard,
+    fetchFinanceOverview,
+  );
 
-  useEffect(() => {
-    if (isOverviewPage) {
-      return;
-    }
-    void dispatch(fetchDashboardData({ limit, offset }));
-  }, [dispatch, isOverviewPage, normalizedPathname, limit, offset]);
+  const skeleton = <AnalyticsChartSkeleton />;
 
   return (
     <>
       <AnalyticsHeader backLinkTitle={backLinkTitle} />
       <div className="p-2 md:p-6">
-        {!isOverviewPage && !dashboardData && !error ? <AnalyticsChartSkeleton /> : children}
+        <Suspense fallback={isOverviewPage ? null : skeleton}>
+          {!isOverviewPage && !dashboard.dashboardData && !dashboard.error ? skeleton : children}
+        </Suspense>
       </div>
     </>
   );

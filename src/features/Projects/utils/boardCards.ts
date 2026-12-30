@@ -76,16 +76,3 @@ export function reuseBoardCard(
 
   return subtasks !== undefined ? { ...item, status: columnKey, subtasks } : { ...item, status: columnKey };
 }
-
-export function computePosition(prev: number | undefined, next: number | undefined): number {
-  if (prev !== undefined && next !== undefined) {
-    return (prev + next) / 2;
-  }
-  if (prev !== undefined) {
-    return prev + 1;
-  }
-  if (next !== undefined) {
-    return next / 2;
-  }
-  return 1;
-}
