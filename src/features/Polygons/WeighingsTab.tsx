@@ -3,6 +3,7 @@
 import {
   ArrowRotateRight,
   Camera,
+  Car,
   FunnelXmark,
   GeoPolygons,
   Pencil,
@@ -23,9 +24,14 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   deletePolygonWeighing,
   fetchPolygons,
+  fetchPolygonVehicle,
   fetchPolygonWeighings,
 } from '@/redux/polygons/polygonsThunk';
-import type { PolygonWeighingFilters, PolygonWeighingItem } from '@/types/features/polygons';
+import type {
+  PolygonVehicleItem,
+  PolygonWeighingFilters,
+  PolygonWeighingItem,
+} from '@/types/features/polygons';
 
 import {
   ALL_FILTER_KEY,
@@ -38,6 +44,7 @@ import {
   formatWeightKg,
   formatWeightTonnes,
 } from './utils';
+import { VehicleFormDialog } from './VehicleFormDialog';
 import { WeighingEditDialog } from './WeighingEditDialog';
 
 const EMPTY_FILTERS: PolygonWeighingFilters = {
@@ -51,13 +58,13 @@ const EMPTY_FILTERS: PolygonWeighingFilters = {
 const BASE_COLUMNS = [
   { id: 'weighedAt', name: 'Дата и время', className: 'w-[170px]' },
   { id: 'polygon', name: 'Полигон', className: 'min-w-[200px]' },
-  { id: 'weight', name: 'Вес', className: 'w-[140px]' },
+  { id: 'weight', name: 'Полный вес', className: 'w-[140px]' },
+  { id: 'netWeight', name: 'Нетто груза', className: 'w-[140px]' },
   { id: 'volume', name: 'Объём кузова', className: 'w-[130px]' },
+  { id: 'density', name: 'Нетто/Объём', className: 'w-[140px]' },
   { id: 'plate', name: 'Госномер', className: 'w-[200px]' },
   { id: 'status', name: 'Справочник', className: 'w-[170px]' },
 ] as const;
-
-const ACTIONS_COLUMN = { id: 'actions', name: '', className: 'w-[96px]' } as const;
 
 function TableSkeleton() {
   return (
@@ -82,6 +89,7 @@ export function WeighingsTab() {
   const isAdmin = userRoles.includes('ROLE_ADMIN');
   const {
     polygons,
+    organizations,
     weighings,
     weighingsSummary,
     weighingsPagination,
@@ -90,7 +98,10 @@ export function WeighingsTab() {
   } = useAppSelector((state) => state.polygons);
 
   const columns = useMemo(
-    () => (isAdmin ? [...BASE_COLUMNS, ACTIONS_COLUMN] : [...BASE_COLUMNS]),
+    () => [
+      ...BASE_COLUMNS,
+      { id: 'actions', name: '', className: isAdmin ? 'w-[128px]' : 'w-[56px]' },
+    ],
     [isAdmin],
   );
 
@@ -98,6 +109,8 @@ export function WeighingsTab() {
   const [filters, setFilters] = useState<PolygonWeighingFilters>(EMPTY_FILTERS);
   const [plateDraft, setPlateDraft] = useState('');
   const [editingWeighing, setEditingWeighing] = useState<PolygonWeighingItem | null>(null);
+  const [editingVehicle, setEditingVehicle] = useState<PolygonVehicleItem | null>(null);
+  const [loadingVehicleWeighingId, setLoadingVehicleWeighingId] = useState<number | null>(null);
   const [photoWeighing, setPhotoWeighing] = useState<PolygonWeighingItem | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -141,6 +154,22 @@ export function WeighingsTab() {
     setFilters(EMPTY_FILTERS);
     setPage(1);
   }, []);
+
+  const handleEditVehicle = useCallback(
+    async (item: PolygonWeighingItem) => {
+      if (!item.vehicle || loadingVehicleWeighingId !== null) return;
+      setLoadingVehicleWeighingId(item.id);
+      try {
+        const vehicle = await dispatch(fetchPolygonVehicle(item.vehicle.id));
+        setEditingVehicle(vehicle);
+      } catch {
+        // apiFetch уже показал тост с ошибкой
+      } finally {
+        setLoadingVehicleWeighingId(null);
+      }
+    },
+    [dispatch, loadingVehicleWeighingId],
+  );
 
   const handleDelete = useCallback(
     async (item: PolygonWeighingItem) => {
@@ -361,7 +390,7 @@ export function WeighingsTab() {
         ) : (
           <Table variant="primary" className="p-0">
             <Table.ScrollContainer className="overflow-x-auto">
-              <Table.Content aria-label="Журнал взвешиваний" className="w-full min-w-[900px]">
+              <Table.Content aria-label="Журнал взвешиваний" className="w-full min-w-[1180px]">
                 <Table.Header
                   className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
                   columns={columns}
@@ -377,109 +406,172 @@ export function WeighingsTab() {
                   )}
                 </Table.Header>
                 <Table.Body>
-                  {weighings.map((item, idx) => (
-                    <Table.Row
-                      key={item.id}
-                      id={String(item.id)}
-                      className={idx === weighings.length - 1 ? '[&_td]:border-b-0' : undefined}
-                    >
-                      <Table.Cell>
-                        <span className="whitespace-nowrap font-mono text-xs tabular-nums">
-                          {formatDateTimeRu(item.weighed_at)}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <span className="text-foreground text-sm font-medium">
-                          {item.polygon?.name ?? '—'}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <span className="text-foreground font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
-                          {formatWeightKg(item.weight_kg)}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <span
-                          className={
-                            item.vehicle?.volume != null
-                              ? 'text-foreground text-sm whitespace-nowrap tabular-nums'
-                              : 'text-muted text-sm'
-                          }
-                        >
-                          {item.vehicle?.volume != null
-                            ? `${item.vehicle.volume.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м³`
-                            : '—'}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex items-center gap-1.5">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-foreground font-mono text-sm font-semibold">
-                              {item.plate}
+                  {weighings.map((item, idx) => {
+                    const netKg =
+                      item.vehicle?.net_weight != null
+                        ? Math.round((item.weight_kg - item.vehicle.net_weight) * 1000) / 1000
+                        : null;
+                    const density =
+                      netKg !== null && item.vehicle?.volume != null && item.vehicle.volume > 0
+                        ? netKg / item.vehicle.volume
+                        : null;
+
+                    return (
+                      <Table.Row
+                        key={item.id}
+                        id={String(item.id)}
+                        className={idx === weighings.length - 1 ? '[&_td]:border-b-0' : undefined}
+                      >
+                        <Table.Cell>
+                          <span className="whitespace-nowrap font-mono text-xs tabular-nums">
+                            {formatDateTimeRu(item.weighed_at)}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className="text-foreground text-sm font-medium">
+                            {item.polygon?.name ?? '—'}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className="text-foreground font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
+                            {formatWeightKg(item.weight_kg)}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          {netKg !== null && item.vehicle?.net_weight != null ? (
+                            <span
+                              className={
+                                netKg < 0
+                                  ? 'text-danger font-mono text-sm font-semibold whitespace-nowrap tabular-nums'
+                                  : 'text-foreground font-mono text-sm font-semibold whitespace-nowrap tabular-nums'
+                              }
+                              title={`Полный вес ${formatWeightKg(item.weight_kg)} − масса нетто ТС ${formatWeightKg(item.vehicle.net_weight)}`}
+                            >
+                              {formatWeightKg(netKg)}
                             </span>
-                            {item.vehicle && (item.vehicle.model || item.vehicle.type) ? (
-                              <span className="text-muted text-xs">
-                                {[item.vehicle.model, item.vehicle.type].filter(Boolean).join(' · ')}
+                          ) : (
+                            <span className="text-muted text-sm">—</span>
+                          )}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span
+                            className={
+                              item.vehicle?.volume != null
+                                ? 'text-foreground text-sm whitespace-nowrap tabular-nums'
+                                : 'text-muted text-sm'
+                            }
+                          >
+                            {item.vehicle?.volume != null
+                              ? `${item.vehicle.volume.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м³`
+                              : '—'}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          {density !== null && netKg !== null && item.vehicle?.volume != null ? (
+                            <span
+                              className={
+                                density < 0
+                                  ? 'text-danger font-mono text-sm whitespace-nowrap tabular-nums'
+                                  : 'text-foreground font-mono text-sm whitespace-nowrap tabular-nums'
+                              }
+                              title={`${formatWeightKg(netKg)} / ${item.vehicle.volume.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} м³`}
+                            >
+                              {density.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} кг/м³
+                            </span>
+                          ) : (
+                            <span className="text-muted text-sm">—</span>
+                          )}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex items-center gap-1.5">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-foreground font-mono text-sm font-semibold">
+                                {item.plate}
                               </span>
+                              {item.vehicle && (item.vehicle.model || item.vehicle.type) ? (
+                                <span className="text-muted text-xs">
+                                  {[item.vehicle.model, item.vehicle.type].filter(Boolean).join(' · ')}
+                                </span>
+                              ) : null}
+                            </div>
+                            {item.has_photo ? (
+                              <ButtonIcon
+                                label="Посмотреть фото"
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => setPhotoWeighing(item)}
+                              >
+                                <Camera className="text-accent size-4" />
+                              </ButtonIcon>
                             ) : null}
                           </div>
-                          {item.has_photo ? (
-                            <ButtonIcon
-                              label="Посмотреть фото"
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => setPhotoWeighing(item)}
-                            >
-                              <Camera className="text-accent size-4" />
-                            </ButtonIcon>
-                          ) : null}
-                        </div>
-                      </Table.Cell>
-                      <Table.Cell>
-                        {(() => {
-                          const isUnrecognized = item.plate.toUpperCase() === 'UNKNOWN';
-                          const color = isUnrecognized
-                            ? 'danger'
-                            : item.vehicle !== null
-                              ? 'success'
-                              : 'warning';
-                          const label = isUnrecognized
-                            ? 'Нераспознан'
-                            : item.vehicle !== null
-                              ? 'В справочнике'
-                              : 'Нет в справочнике';
-                          return (
-                            <Chip color={color} size="sm" variant="soft">
-                              <Chip.Label>{label}</Chip.Label>
-                            </Chip>
-                          );
-                        })()}
-                      </Table.Cell>
-                      {isAdmin ? (
+                        </Table.Cell>
+                        <Table.Cell>
+                          {(() => {
+                            const isUnrecognized = item.plate.toUpperCase() === 'UNKNOWN';
+                            const color = isUnrecognized
+                              ? 'danger'
+                              : item.vehicle !== null
+                                ? 'success'
+                                : 'warning';
+                            const label = isUnrecognized
+                              ? 'Нераспознан'
+                              : item.vehicle !== null
+                                ? 'В справочнике'
+                                : 'Нет в справочнике';
+                            return (
+                              <Chip color={color} size="sm" variant="soft">
+                                <Chip.Label>{label}</Chip.Label>
+                              </Chip>
+                            );
+                          })()}
+                        </Table.Cell>
                         <Table.Cell>
                           <div className="flex items-center justify-end gap-1">
                             <ButtonIcon
-                              label="Редактировать взвешивание"
+                              isDisabled={
+                                item.vehicle === null ||
+                                (loadingVehicleWeighingId !== null &&
+                                  loadingVehicleWeighingId !== item.id)
+                              }
+                              isPending={loadingVehicleWeighingId === item.id}
+                              label={
+                                item.vehicle !== null
+                                  ? 'Редактировать ТС'
+                                  : 'ТС нет в справочнике'
+                              }
                               size="sm"
                               variant="ghost"
-                              onPress={() => setEditingWeighing(item)}
+                              onPress={() => void handleEditVehicle(item)}
                             >
-                              <Pencil className="size-4" />
+                              <Car className="size-4" />
                             </ButtonIcon>
-                            <ButtonIcon
-                              isPending={deletingId === item.id}
-                              label="Удалить взвешивание"
-                              size="sm"
-                              variant="ghost"
-                              onPress={() => void handleDelete(item)}
-                            >
-                              <TrashBin className="text-danger size-4" />
-                            </ButtonIcon>
+                            {isAdmin ? (
+                              <>
+                                <ButtonIcon
+                                  label="Редактировать взвешивание"
+                                  size="sm"
+                                  variant="ghost"
+                                  onPress={() => setEditingWeighing(item)}
+                                >
+                                  <Pencil className="size-4" />
+                                </ButtonIcon>
+                                <ButtonIcon
+                                  isPending={deletingId === item.id}
+                                  label="Удалить взвешивание"
+                                  size="sm"
+                                  variant="ghost"
+                                  onPress={() => void handleDelete(item)}
+                                >
+                                  <TrashBin className="text-danger size-4" />
+                                </ButtonIcon>
+                              </>
+                            ) : null}
                           </div>
                         </Table.Cell>
-                      ) : null}
-                    </Table.Row>
-                  ))}
+                      </Table.Row>
+                    );
+                  })}
                 </Table.Body>
               </Table.Content>
             </Table.ScrollContainer>
@@ -501,6 +593,17 @@ export function WeighingsTab() {
       <WeighingEditDialog
         weighing={editingWeighing}
         onClose={() => setEditingWeighing(null)}
+        onSaved={load}
+      />
+
+      <VehicleFormDialog
+        isOpen={editingVehicle !== null}
+        organizations={organizations}
+        polygons={polygons}
+        vehicle={editingVehicle}
+        onOpenChange={(open) => {
+          if (!open) setEditingVehicle(null);
+        }}
         onSaved={load}
       />
 

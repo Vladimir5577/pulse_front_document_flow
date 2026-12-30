@@ -52,6 +52,7 @@ export interface PolygonWeighingVehicleRef {
   model: string | null;
   type: string | null;
   volume: number | null;
+  net_weight: number | null;
   status: PolygonVehicleStatus | string;
 }
 

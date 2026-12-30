@@ -217,6 +217,19 @@ export const fetchPolygonVehicles = (params: {
   }
 };
 
+export const fetchPolygonVehicle = (id: number) =>
+  async (_dispatch: AppDispatch, getState: () => RootState) => {
+    const res = await apiFetch<PolygonVehicleDetailApiResponse>(
+      `${POLYGONS_API_PREFIX}/vehicles/${id}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(getState().auth.accessToken),
+      },
+    );
+    return res.data;
+  };
+
 export const savePolygonVehicle = (
   id: number | null,
   payload: PolygonVehicleWritePayload,
