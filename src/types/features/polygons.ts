@@ -1,4 +1,6 @@
 export type PolygonVehicleStatus = 'active' | 'inactive' | 'written_off';
+export type PolygonScaleStatus = 'ok' | 'malfunction' | 'offline';
+export type PolygonCameraStatus = 'ok' | 'offline';
 
 export interface PolygonRef {
   id: number;
@@ -20,7 +22,31 @@ export interface PolygonItem {
   weigh_gate_online: boolean;
   weigh_gate_camera_connected: boolean;
   weigh_gate_scale_connected: boolean;
+  weigh_gate_scale_malfunction: boolean;
+  weigh_gate_scale_zero_kg: number | null;
   weigh_gate_last_seen_at: string | null;
+}
+
+export interface PolygonActivityItem {
+  id: number;
+  polygon: PolygonRef | null;
+  scale_status: PolygonScaleStatus | string;
+  camera_status: PolygonCameraStatus | string;
+  scale_zero_kg: number | null;
+  created_at: string | null;
+}
+
+export interface PolygonActivityListApiResponse {
+  items: PolygonActivityItem[];
+  pagination: PolygonPagination;
+}
+
+export interface PolygonActivityFilters {
+  polygonId: string;
+  scaleStatus: string;
+  cameraStatus: string;
+  dateFrom: string;
+  dateTo: string;
 }
 
 export interface PolygonsListApiResponse {
@@ -207,6 +233,11 @@ export interface PolygonsState {
   polygonsLoading: boolean;
   polygonsError: string | null;
   polygonSaveLoading: boolean;
+
+  activity: PolygonActivityItem[];
+  activityPagination: PolygonPagination;
+  activityLoading: boolean;
+  activityError: string | null;
 
   weighings: PolygonWeighingItem[];
   weighingsSummary: PolygonWeighingSummary;

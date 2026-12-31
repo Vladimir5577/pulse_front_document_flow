@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type {
+  PolygonActivityItem,
   PolygonItem,
   PolygonPagination,
   PolygonsState,
@@ -23,6 +24,11 @@ const initialState: PolygonsState = {
   polygonsLoading: false,
   polygonsError: null,
   polygonSaveLoading: false,
+
+  activity: [],
+  activityPagination: EMPTY_PAGINATION,
+  activityLoading: false,
+  activityError: null,
 
   weighings: [],
   weighingsSummary: {
@@ -73,6 +79,26 @@ const polygonsSlice = createSlice({
     },
     polygonsReordered(state, action: PayloadAction<PolygonItem[]>) {
       state.polygons = action.payload;
+    },
+
+    activityFetch(state) {
+      state.activityLoading = true;
+      state.activityError = null;
+    },
+    activityFetched(
+      state,
+      action: PayloadAction<{
+        items: PolygonActivityItem[];
+        pagination: PolygonPagination;
+      }>,
+    ) {
+      state.activityLoading = false;
+      state.activity = action.payload.items;
+      state.activityPagination = action.payload.pagination;
+    },
+    activityFetchError(state, action: PayloadAction<string>) {
+      state.activityLoading = false;
+      state.activityError = action.payload;
     },
 
     weighingsFetch(state) {
@@ -152,6 +178,9 @@ export const {
   polygonSaveStart,
   polygonSaveEnd,
   polygonsReordered,
+  activityFetch,
+  activityFetched,
+  activityFetchError,
   weighingsFetch,
   weighingsFetched,
   weighingsFetchError,

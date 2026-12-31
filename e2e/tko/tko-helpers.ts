@@ -72,6 +72,7 @@ export function cleanupTestPolygonsByIds(polygonIds: number[]): void {
     `DELETE FROM vehicle_polygons WHERE polygon_id IN (${idList});`,
     `DELETE FROM polygons WHERE id IN (${idList}) AND name LIKE 'e2e-tko-%';`,
     'SELECT setval(pg_get_serial_sequence(\'polygons\', \'id\'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM polygons;',
+    'SELECT setval(pg_get_serial_sequence(\'polygons_activity\', \'id\'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM polygons_activity;',
     'SELECT setval(pg_get_serial_sequence(\'analytics_tko\', \'id\'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM analytics_tko;',
     'SELECT setval(pg_get_serial_sequence(\'weighings\', \'id\'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM weighings;',
   ].join(' ');

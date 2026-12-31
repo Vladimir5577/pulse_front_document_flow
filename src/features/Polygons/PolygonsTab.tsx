@@ -5,6 +5,7 @@ import { Feedback, PointerActivationConstraints } from '@dnd-kit/dom';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 import {
   ArrowRotateRight,
+  ClockArrowRotateLeft,
   GeoPolygons,
   Grip,
   MapPin,
@@ -13,6 +14,7 @@ import {
 } from '@gravity-ui/icons';
 import { Button, Chip, SearchField, Skeleton } from '@heroui/react';
 import { EmptyState } from '@heroui-pro/react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { ButtonCopy } from '@/components/ButtonCopy';
@@ -28,6 +30,7 @@ import {
   buildWeighGateCarsUrl,
   buildWeighGatePostUrl,
   formatDateTimeRu,
+  formatSignedWeightKg,
 } from './utils';
 
 const subscribeOrigin = () => () => {};
@@ -38,24 +41,24 @@ type SortablePolygonRowProps = {
   polygon: PolygonItem;
   index: number;
   isLast: boolean;
-  isAdmin: boolean;
   canDrag: boolean;
   origin: string;
   weighGatePassword: string;
   showFullUrls: boolean;
   onEdit: (polygon: PolygonItem) => void;
+  onOpenActivity: (polygon: PolygonItem) => void;
 };
 
 function SortablePolygonRow({
   polygon: p,
   index,
   isLast,
-  isAdmin,
   canDrag,
   origin,
   weighGatePassword,
   showFullUrls,
   onEdit,
+  onOpenActivity,
 }: SortablePolygonRowProps) {
   const { ref, handleRef, isDragging } = useSortable({
     id: p.id,
@@ -80,29 +83,27 @@ function SortablePolygonRow({
         isDragging && 'bg-accent/10 opacity-60',
       )}
     >
-      {isAdmin ? (
-        <td className="w-[44px] px-2 py-3 text-center align-middle">
-          <button
-            ref={handleRef}
-            aria-label={`Переместить «${p.name}»`}
-            className={cn(
-              'text-muted inline-flex size-7 touch-none items-center justify-center rounded-md transition-colors',
-              canDrag
-                ? 'hover:bg-default/50 hover:text-foreground cursor-grab active:cursor-grabbing'
-                : 'cursor-not-allowed opacity-35',
-            )}
-            disabled={!canDrag}
-            title={
-              canDrag
-                ? 'Перетащите для изменения порядка'
-                : 'Очистите поиск, чтобы менять порядок'
-            }
-            type="button"
-          >
-            <Grip className="size-4" />
-          </button>
-        </td>
-      ) : null}
+      <td className="w-[44px] px-2 py-3 text-center align-middle">
+        <button
+          ref={handleRef}
+          aria-label={`Переместить «${p.name}»`}
+          className={cn(
+            'text-muted inline-flex size-7 touch-none items-center justify-center rounded-md transition-colors',
+            canDrag
+              ? 'hover:bg-default/50 hover:text-foreground cursor-grab active:cursor-grabbing'
+              : 'cursor-not-allowed opacity-35',
+          )}
+          disabled={!canDrag}
+          title={
+            canDrag
+              ? 'Перетащите для изменения порядка'
+              : 'Очистите поиск, чтобы менять порядок'
+          }
+          type="button"
+        >
+          <Grip className="size-4" />
+        </button>
+      </td>
 
       <td className="min-w-[220px] px-3 py-3 align-middle">
         <div className="flex flex-wrap items-center gap-2">
@@ -134,17 +135,25 @@ function SortablePolygonRow({
             </Chip>
             <Chip
               color={
-                p.weigh_gate_scale_connected
-                  ? 'success'
-                  : p.weigh_gate_online
-                    ? 'danger'
-                    : 'default'
+                p.weigh_gate_scale_malfunction
+                  ? 'warning'
+                  : p.weigh_gate_scale_connected
+                    ? 'success'
+                    : p.weigh_gate_online
+                      ? 'danger'
+                      : 'default'
               }
               size="sm"
               variant="soft"
             >
               <Chip.Label>
-                {p.weigh_gate_scale_connected ? 'Весы: да' : 'Весы: нет'}
+                {p.weigh_gate_scale_malfunction
+                  ? p.weigh_gate_scale_zero_kg !== null
+                    ? `Весы: сбой (${formatSignedWeightKg(p.weigh_gate_scale_zero_kg)})`
+                    : 'Весы: неправильно'
+                  : p.weigh_gate_scale_connected
+                    ? 'Весы: да'
+                    : 'Весы: нет'}
               </Chip.Label>
             </Chip>
           </div>
@@ -207,41 +216,47 @@ function SortablePolygonRow({
         </span>
       </td>
 
-      {isAdmin ? (
-        <td className="min-w-[250px] px-3 py-3 align-middle">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ButtonCopy
-                isDisabled={!weighGatePassword}
-                size="sm"
-                successMessage={`URL номеров для «${p.name}» скопирован`}
-                textToCopy={carsUrl}
-                variant="secondary"
-              >
-                Справочник (GET)
-              </ButtonCopy>
-              <ButtonCopy
-                isDisabled={!weighGatePassword}
-                size="sm"
-                successMessage={`URL отправки для «${p.name}» скопирован`}
-                textToCopy={postUrl}
-                variant="secondary"
-              >
-                Отправка (POST)
-              </ButtonCopy>
-            </div>
-            {showFullUrls ? (
-              <div className="text-muted space-y-1 font-mono text-[11px] break-all">
-                <div>GET: {carsUrl}</div>
-                <div>POST: {postUrl}</div>
-              </div>
-            ) : null}
+      <td className="min-w-[250px] px-3 py-3 align-middle">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ButtonCopy
+              isDisabled={!weighGatePassword}
+              size="sm"
+              successMessage={`URL номеров для «${p.name}» скопирован`}
+              textToCopy={carsUrl}
+              variant="secondary"
+            >
+              Справочник (GET)
+            </ButtonCopy>
+            <ButtonCopy
+              isDisabled={!weighGatePassword}
+              size="sm"
+              successMessage={`URL отправки для «${p.name}» скопирован`}
+              textToCopy={postUrl}
+              variant="secondary"
+            >
+              Отправка (POST)
+            </ButtonCopy>
           </div>
-        </td>
-      ) : null}
+          {showFullUrls ? (
+            <div className="text-muted space-y-1 font-mono text-[11px] break-all">
+              <div>GET: {carsUrl}</div>
+              <div>POST: {postUrl}</div>
+            </div>
+          ) : null}
+        </div>
+      </td>
 
-      {isAdmin ? (
-        <td className="w-[56px] px-2 py-3 text-right align-middle">
+      <td className="w-[88px] px-2 py-3 text-right align-middle">
+        <div className="flex items-center justify-end gap-1">
+          <ButtonIcon
+            label="История активности"
+            size="sm"
+            variant="ghost"
+            onPress={() => onOpenActivity(p)}
+          >
+            <ClockArrowRotateLeft className="size-4" />
+          </ButtonIcon>
           <ButtonIcon
             label="Редактировать полигон"
             size="sm"
@@ -250,16 +265,15 @@ function SortablePolygonRow({
           >
             <Pencil className="size-4" />
           </ButtonIcon>
-        </td>
-      ) : null}
+        </div>
+      </td>
     </tr>
   );
 }
 
 export function PolygonsTab() {
   const dispatch = useAppDispatch();
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const isAdmin = userRoles.includes('ROLE_ADMIN');
+  const router = useRouter();
   const { polygons, weighGatePassword, polygonsLoading, polygonsError } = useAppSelector(
     (state) => state.polygons,
   );
@@ -271,7 +285,7 @@ export function PolygonsTab() {
   const origin = useSyncExternalStore(subscribeOrigin, getClientOrigin, getServerOrigin);
 
   const isSearchEmpty = search.trim() === '';
-  const canDrag = isAdmin && isSearchEmpty && polygons.length > 1;
+  const canDrag = isSearchEmpty && polygons.length > 1;
 
   const filteredPolygons = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -298,6 +312,13 @@ export function PolygonsTab() {
     setEditingPolygon(polygon);
     setFormOpen(true);
   }, []);
+
+  const handleOpenActivity = useCallback(
+    (polygon: PolygonItem) => {
+      router.push(`/weighing/activity?polygon_id=${polygon.id}`);
+    },
+    [router],
+  );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -337,7 +358,7 @@ export function PolygonsTab() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {isAdmin && !polygonsLoading && !weighGatePassword ? (
+      {!polygonsLoading && !weighGatePassword ? (
         <div
           className="border-warning/40 bg-warning/10 text-warning rounded-xl border px-3.5 py-2.5 text-sm"
           role="alert"
@@ -347,27 +368,25 @@ export function PolygonsTab() {
         </div>
       ) : null}
 
-      {isAdmin ? (
-        <div className="border-border bg-default/30 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-foreground text-sm font-medium">
-              Общий справочник активных номеров (без фильтра по полигону)
-            </p>
-            <p className="text-muted mt-0.5 truncate font-mono text-xs" title={commonCarsUrl}>
-              {commonCarsUrl}
-            </p>
-          </div>
-          <ButtonCopy
-            isDisabled={!weighGatePassword}
-            size="sm"
-            successMessage="Общий URL справочника скопирован"
-            textToCopy={commonCarsUrl}
-            variant="secondary"
-          >
-            Копировать общий URL
-          </ButtonCopy>
+      <div className="border-border bg-default/30 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-foreground text-sm font-medium">
+            Общий справочник активных номеров (без фильтра по полигону)
+          </p>
+          <p className="text-muted mt-0.5 truncate font-mono text-xs" title={commonCarsUrl}>
+            {commonCarsUrl}
+          </p>
         </div>
-      ) : null}
+        <ButtonCopy
+          isDisabled={!weighGatePassword}
+          size="sm"
+          successMessage="Общий URL справочника скопирован"
+          textToCopy={commonCarsUrl}
+          variant="secondary"
+        >
+          Копировать общий URL
+        </ButtonCopy>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-full sm:w-80">
@@ -387,15 +406,13 @@ export function PolygonsTab() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-          {isAdmin ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={() => setShowFullUrls((prev) => !prev)}
-            >
-              {showFullUrls ? 'Скрыть полные URL' : 'Показать полные URL'}
-            </Button>
-          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => setShowFullUrls((prev) => !prev)}
+          >
+            {showFullUrls ? 'Скрыть полные URL' : 'Показать полные URL'}
+          </Button>
           <ButtonIcon
             isPending={polygonsLoading}
             label="Обновить список полигонов"
@@ -405,16 +422,14 @@ export function PolygonsTab() {
           >
             <ArrowRotateRight className="size-4" />
           </ButtonIcon>
-          {isAdmin ? (
-            <Button size="sm" variant="primary" onPress={handleCreate}>
-              <Plus className="size-4" />
-              Добавить полигон
-            </Button>
-          ) : null}
+          <Button size="sm" variant="primary" onPress={handleCreate}>
+            <Plus className="size-4" />
+            Добавить полигон
+          </Button>
         </div>
       </div>
 
-      {isAdmin && polygons.length > 1 ? (
+      {polygons.length > 1 ? (
         <p className="text-muted text-xs">
           {isSearchEmpty
             ? 'Перетаскивайте строки за значок слева, чтобы изменить порядок полигонов. Сохранение происходит автоматически.'
@@ -451,7 +466,7 @@ export function PolygonsTab() {
                 {search ? 'Измените поисковый запрос.' : 'В базе данных пока нет полигонов.'}
               </EmptyState.Description>
             </EmptyState.Header>
-            {isAdmin && !search ? (
+            {!search ? (
               <EmptyState.Content>
                 <Button size="sm" variant="primary" onPress={handleCreate}>
                   <Plus className="size-4" />
@@ -489,16 +504,11 @@ export function PolygonsTab() {
             >
               <table
                 aria-label="Полигоны и настройки весовых"
-                className={cn(
-                  'w-full border-collapse text-left',
-                  isAdmin ? 'min-w-[1220px]' : 'min-w-[920px]',
-                )}
+                className="w-full min-w-[1220px] border-collapse text-left"
               >
                 <thead>
                   <tr className="bg-surface-secondary border-separator text-muted border-b text-xs font-medium">
-                    {isAdmin ? (
-                      <th className="bg-surface-secondary sticky top-0 z-10 w-[44px] px-2 py-2.5" />
-                    ) : null}
+                    <th className="bg-surface-secondary sticky top-0 z-10 w-[44px] px-2 py-2.5" />
                     <th className="bg-surface-secondary sticky top-0 z-10 min-w-[220px] px-3 py-2.5">
                       Полигон
                     </th>
@@ -517,14 +527,10 @@ export function PolygonsTab() {
                     <th className="bg-surface-secondary sticky top-0 z-10 w-[160px] px-3 py-2.5">
                       Последнее взвешивание
                     </th>
-                    {isAdmin ? (
-                      <th className="bg-surface-secondary sticky top-0 z-10 min-w-[250px] px-3 py-2.5">
-                        URL для weigh-gate
-                      </th>
-                    ) : null}
-                    {isAdmin ? (
-                      <th className="bg-surface-secondary sticky top-0 z-10 w-[56px] px-2 py-2.5" />
-                    ) : null}
+                    <th className="bg-surface-secondary sticky top-0 z-10 min-w-[250px] px-3 py-2.5">
+                      URL для weigh-gate
+                    </th>
+                    <th className="bg-surface-secondary sticky top-0 z-10 w-[88px] px-2 py-2.5" />
                   </tr>
                 </thead>
                 <tbody>
@@ -533,13 +539,13 @@ export function PolygonsTab() {
                       key={p.id}
                       canDrag={canDrag}
                       index={idx}
-                      isAdmin={isAdmin}
                       isLast={idx === filteredPolygons.length - 1}
                       origin={origin}
                       polygon={p}
                       showFullUrls={showFullUrls}
                       weighGatePassword={weighGatePassword}
                       onEdit={handleEdit}
+                      onOpenActivity={handleOpenActivity}
                     />
                   ))}
                 </tbody>
@@ -549,14 +555,12 @@ export function PolygonsTab() {
         )}
       </div>
 
-      {isAdmin ? (
-        <PolygonFormDialog
-          isOpen={formOpen}
-          polygon={editingPolygon}
-          onOpenChange={setFormOpen}
-          onSaved={() => void dispatch(fetchPolygons())}
-        />
-      ) : null}
+      <PolygonFormDialog
+        isOpen={formOpen}
+        polygon={editingPolygon}
+        onOpenChange={setFormOpen}
+        onSaved={() => void dispatch(fetchPolygons())}
+      />
     </div>
   );
 }

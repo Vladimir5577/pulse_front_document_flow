@@ -1,4 +1,9 @@
-import type { PolygonVehicleDriverRef, PolygonVehicleStatus } from '@/types/features/polygons';
+import type {
+  PolygonCameraStatus,
+  PolygonScaleStatus,
+  PolygonVehicleDriverRef,
+  PolygonVehicleStatus,
+} from '@/types/features/polygons';
 
 const LATIN_LETTER_RE = /[A-Za-z]/;
 
@@ -12,6 +17,30 @@ export function formatPlateInput(raw: string): string {
 
 export function formatWeightKg(weightKg: number): string {
   return `${weightKg.toLocaleString('ru-RU')} кг`;
+}
+
+export function formatSignedWeightKg(weightKg: number): string {
+  const prefix = weightKg > 0 ? '+' : '';
+  return `${prefix}${weightKg.toLocaleString('ru-RU')} кг`;
+}
+
+export function getScaleStatusMeta(status: PolygonScaleStatus | string): {
+  label: string;
+  color: 'success' | 'warning' | 'danger' | 'default';
+} {
+  if (status === 'ok') return { label: 'Работают правильно', color: 'success' };
+  if (status === 'malfunction') return { label: 'Работают неправильно', color: 'warning' };
+  if (status === 'offline') return { label: 'Не работают', color: 'danger' };
+  return { label: status || '—', color: 'default' };
+}
+
+export function getCameraStatusMeta(status: PolygonCameraStatus | string): {
+  label: string;
+  color: 'success' | 'danger' | 'default';
+} {
+  if (status === 'ok') return { label: 'Работает', color: 'success' };
+  if (status === 'offline') return { label: 'Не работает', color: 'danger' };
+  return { label: status || '—', color: 'default' };
 }
 
 export function formatWeightTonnes(weightKg: number): string {

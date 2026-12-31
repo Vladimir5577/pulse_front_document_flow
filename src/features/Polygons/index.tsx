@@ -53,7 +53,7 @@ export function PolygonsLayout({ children }: { children: ReactNode }) {
             </EmptyState.Media>
             <EmptyState.Title>Недостаточно прав</EmptyState.Title>
             <EmptyState.Description>
-              Раздел «Полигоны» доступен ролям ТКО, Аналитик и Администратор.
+              Раздел «Полигоны» доступен роли Администратор.
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>

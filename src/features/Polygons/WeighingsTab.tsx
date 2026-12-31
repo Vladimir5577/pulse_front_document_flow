@@ -12,7 +12,7 @@ import {
 import type { Key } from '@heroui/react';
 import { Button, Chip, Label, ListBox, SearchField, Select, Skeleton, Table } from '@heroui/react';
 import { EmptyState, Segment } from '@heroui-pro/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { ButtonIcon } from '@/components/ButtonIcon';
 import { useConfirm } from '@/components/Dialog';
@@ -55,7 +55,7 @@ const EMPTY_FILTERS: PolygonWeighingFilters = {
   hasVehicle: '',
 };
 
-const BASE_COLUMNS = [
+const COLUMNS = [
   { id: 'weighedAt', name: 'Дата и время', className: 'w-[170px]' },
   { id: 'polygon', name: 'Полигон', className: 'min-w-[200px]' },
   { id: 'weight', name: 'Полный вес', className: 'w-[140px]' },
@@ -64,6 +64,7 @@ const BASE_COLUMNS = [
   { id: 'density', name: 'Нетто/Объём', className: 'w-[140px]' },
   { id: 'plate', name: 'Госномер', className: 'w-[200px]' },
   { id: 'status', name: 'Справочник', className: 'w-[170px]' },
+  { id: 'actions', name: '', className: 'w-[128px]' },
 ] as const;
 
 function TableSkeleton() {
@@ -85,8 +86,6 @@ function TableSkeleton() {
 export function WeighingsTab() {
   const dispatch = useAppDispatch();
   const confirm = useConfirm();
-  const userRoles = useAppSelector((state) => state.auth.user?.roles ?? []);
-  const isAdmin = userRoles.includes('ROLE_ADMIN');
   const {
     polygons,
     organizations,
@@ -96,14 +95,6 @@ export function WeighingsTab() {
     weighingsLoading,
     weighingsError,
   } = useAppSelector((state) => state.polygons);
-
-  const columns = useMemo(
-    () => [
-      ...BASE_COLUMNS,
-      { id: 'actions', name: '', className: isAdmin ? 'w-[128px]' : 'w-[56px]' },
-    ],
-    [isAdmin],
-  );
 
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<PolygonWeighingFilters>(EMPTY_FILTERS);
@@ -393,7 +384,7 @@ export function WeighingsTab() {
               <Table.Content aria-label="Журнал взвешиваний" className="w-full min-w-[1180px]">
                 <Table.Header
                   className="[&_th]:bg-surface-secondary [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
-                  columns={columns}
+                  columns={COLUMNS}
                 >
                   {(column) => (
                     <Table.Column
@@ -546,27 +537,23 @@ export function WeighingsTab() {
                             >
                               <Car className="size-4" />
                             </ButtonIcon>
-                            {isAdmin ? (
-                              <>
-                                <ButtonIcon
-                                  label="Редактировать взвешивание"
-                                  size="sm"
-                                  variant="ghost"
-                                  onPress={() => setEditingWeighing(item)}
-                                >
-                                  <Pencil className="size-4" />
-                                </ButtonIcon>
-                                <ButtonIcon
-                                  isPending={deletingId === item.id}
-                                  label="Удалить взвешивание"
-                                  size="sm"
-                                  variant="ghost"
-                                  onPress={() => void handleDelete(item)}
-                                >
-                                  <TrashBin className="text-danger size-4" />
-                                </ButtonIcon>
-                              </>
-                            ) : null}
+                            <ButtonIcon
+                              label="Редактировать взвешивание"
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => setEditingWeighing(item)}
+                            >
+                              <Pencil className="size-4" />
+                            </ButtonIcon>
+                            <ButtonIcon
+                              isPending={deletingId === item.id}
+                              label="Удалить взвешивание"
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => void handleDelete(item)}
+                            >
+                              <TrashBin className="text-danger size-4" />
+                            </ButtonIcon>
                           </div>
                         </Table.Cell>
                       </Table.Row>

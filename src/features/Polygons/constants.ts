@@ -1,6 +1,10 @@
-import type { PolygonVehicleStatus } from '@/types/features/polygons';
+import type {
+  PolygonCameraStatus,
+  PolygonScaleStatus,
+  PolygonVehicleStatus,
+} from '@/types/features/polygons';
 
-export const POLYGONS_ALLOWED_ROLES = ['ROLE_TKO', 'ROLE_ANALYTIC', 'ROLE_ADMIN'] as const;
+export const POLYGONS_ALLOWED_ROLES = ['ROLE_ADMIN'] as const;
 
 export const DEFAULT_PAGE_SIZE = 25;
 
@@ -10,7 +14,25 @@ export const POLYGONS_TABS: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/weighing', label: 'Взвешивания' },
   { href: '/weighing/vehicles', label: 'Автомобили' },
   { href: '/weighing/polygons', label: 'Полигоны' },
+  { href: '/weighing/activity', label: 'Активность полигонов' },
   { href: '/weighing/organizations', label: 'Организации' },
+];
+
+export const SCALE_STATUS_CHOICES: ReadonlyArray<{
+  value: PolygonScaleStatus;
+  label: string;
+}> = [
+  { value: 'ok', label: 'Работают правильно' },
+  { value: 'malfunction', label: 'Работают неправильно' },
+  { value: 'offline', label: 'Не работают' },
+];
+
+export const CAMERA_STATUS_CHOICES: ReadonlyArray<{
+  value: PolygonCameraStatus;
+  label: string;
+}> = [
+  { value: 'ok', label: 'Работает' },
+  { value: 'offline', label: 'Не работает' },
 ];
 
 export const ORGANIZATION_ACTIVITY_TABS: ReadonlyArray<{ value: string; label: string }> = [

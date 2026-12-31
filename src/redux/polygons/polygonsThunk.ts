@@ -1,5 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  PolygonActivityFilters,
+  PolygonActivityListApiResponse,
   PolygonDetailApiResponse,
   PolygonItem,
   PolygonReorderItem,
@@ -21,6 +23,9 @@ import type {
 
 import type { AppDispatch, RootState } from '../store';
 import {
+  activityFetch,
+  activityFetched,
+  activityFetchError,
   organizationSaveEnd,
   organizationSaveStart,
   organizationsFetch,
@@ -121,6 +126,43 @@ export const reorderPolygons = (orderedPolygons: PolygonItem[]) =>
       throw e;
     }
   };
+
+export const fetchPolygonActivity = (params: {
+  page: number;
+  pageSize?: number;
+  filters: PolygonActivityFilters;
+}) => async (dispatch: AppDispatch, getState: () => RootState) => {
+  dispatch(activityFetch());
+  try {
+    const query = new URLSearchParams({
+      page: String(params.page),
+      page_size: String(params.pageSize ?? 25),
+    });
+    if (params.filters.polygonId) query.set('polygon_id', params.filters.polygonId);
+    if (params.filters.scaleStatus) query.set('scale_status', params.filters.scaleStatus);
+    if (params.filters.cameraStatus) query.set('camera_status', params.filters.cameraStatus);
+    if (params.filters.dateFrom) query.set('date_from', params.filters.dateFrom);
+    if (params.filters.dateTo) query.set('date_to', params.filters.dateTo);
+
+    const data = await apiFetch<PolygonActivityListApiResponse>(
+      `${POLYGONS_API_PREFIX}/activity?${query.toString()}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: authHeaders(getState().auth.accessToken),
+      },
+    );
+    dispatch(activityFetched(data));
+    return data;
+  } catch (e: unknown) {
+    dispatch(
+      activityFetchError(
+        e instanceof Error ? e.message : 'Не удалось загрузить активность полигонов',
+      ),
+    );
+    return null;
+  }
+};
 
 export const fetchPolygonWeighings = (params: {
   page: number;
