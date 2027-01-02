@@ -1,8 +1,12 @@
 {
+  "private": true,
+  "scripts": {
+    "postinstall": "node patchAppLayout.mjs"
+  },
   "dependencies": {
-    "@heroui-pro/react": "^1.0.0-beta.8",
-    "@heroui/react": "^3.2.4",
-    "@heroui/styles": "^3.2.4",
+    "@heroui-pro/react": "1.1.1",
+    "@heroui/react": "3.2.9",
+    "@heroui/styles": "3.2.9",
     "@number-flow/react": "^0.6.2",
     "@react-aria/utils": "^3.34.1",
     "@tiptap/core": "^3.30.2",
@@ -17,19 +21,21 @@
     "embla-carousel-react": "^8.6.0",
     "maplibre-gl": "^6.4.1",
     "marked": "^18.0.10",
-    "motion": "^13.1.1",
-    "react": "^19.2.8",
-    "react-aria-components": "^1.20.0",
-    "react-dom": "^19.2.8",
+    "motion": "15.1.0",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
-    "react-resizable-panels": "^4.12.3",
-    "recharts": "^3.10.1",
+    "react-resizable-panels": "4.28.3",
+    "recharts": "3.11.3",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "shiki": "^4.4.3",
     "streamdown": "^2.5.0",
-    "tailwind-merge": "^3.6.0",
-    "tailwind-variants": "^3.3.1",
-    "tailwindcss": "^4.3.3"
+    "tailwind-merge": "3.7.3",
+    "tailwind-variants": "4.2.2",
+    "tailwindcss": "4.3.5",
+    "react-aria": "3.54.0",
+    "react-stately": "3.52.0"
   }
 }

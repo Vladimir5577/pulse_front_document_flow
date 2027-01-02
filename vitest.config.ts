@@ -9,6 +9,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },
   resolve: {
+    dedupe: ['react', 'react-dom', 'react-aria', 'react-aria-components', 'react-stately'],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

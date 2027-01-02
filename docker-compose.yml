@@ -2,9 +2,9 @@ services:
   # Сборка идёт на ХОСТЕ (npm run build -> .next), контейнер лишь запускает next start.
   # Проект бинд-маунтится внутрь, поэтому docker build для фронта не нужен:
   # обновление = git pull + npm run build + docker compose restart next.
-  # node:24-slim (glibc) совместим с хостовыми node_modules; alpine (musl) — нет.
+  # node:26.15.1-slim (glibc) совместим с хостовыми node_modules; alpine (musl) — нет.
   next:
-    image: node:24-slim
+    image: node:26.15.1-slim
     container_name: analytics_next
     restart: unless-stopped
     working_dir: /app

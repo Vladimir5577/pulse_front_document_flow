@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Иначе /excalidraw/editor/ теряет слэш, а сервер схем ставит его обратно — цикл редиректов.
   skipTrailingSlashRedirect: true,
+  turbopack: {
+    resolveAlias: {
+      'react-aria': './node_modules/react-aria',
+      'react-aria/*': './node_modules/react-aria/*',
+      'react-aria-components': './node_modules/react-aria-components',
+      'react-aria-components/*': './node_modules/react-aria-components/*',
+      'react-stately': './node_modules/react-stately',
+      'react-stately/*': './node_modules/react-stately/*',
+    },
+  },
   experimental: {
     optimizePackageImports: ['@gravity-ui/icons', '@heroui/react', '@heroui-pro/react'],
     proxyTimeout: 120_000,

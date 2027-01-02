@@ -1,8 +1,11 @@
 ## С чего начать
 
-Запустите сервер для разработки;
+Используйте Node.js из `.nvmrc`. Перед первой установкой войдите в [HeroUI Pro](https://heroui.pro/docs/react/getting-started/installation) через `npx heroui-pro login`. Для CI задайте `HEROUI_AUTH_TOKEN` в секретах сборки.
+
+Команда `npm ci` устанавливает также зависимости из `heroui_pro` и применяет настройки боковой панели. Для этого нужны включённые скрипты установки.
 
 ```bash
+npm ci
 npm run dev
 ```
 
@@ -58,7 +61,7 @@ npm run dev
    ```bash
    cd analytics_platform
    cp .env.example .env
-   npm ci              # зависимости (только при первом запуске / смене package-lock.json)
+   npm ci
    npm run build       # сборка .next на хосте
    docker-compose up -d
    ```
@@ -69,7 +72,7 @@ npm run dev
 
 ```bash
 git pull
-npm ci                        # только если менялся package-lock.json
+npm ci                        # при изменении package-lock.json или файлов в heroui_pro
 npm run build                 # пересобрать .next на хосте
 docker-compose restart next   # перезапустить контейнер, чтобы подхватил новый билд
 ```
