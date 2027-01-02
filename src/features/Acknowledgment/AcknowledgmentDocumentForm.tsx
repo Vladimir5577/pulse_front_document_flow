@@ -222,7 +222,7 @@ export function AcknowledgmentDocumentForm({
                     className="hover:bg-default/60 flex items-center gap-3 rounded-xl px-1.5 py-2"
                   >
                     <span
-                      className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.name)}`}
+                      className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold uppercase ${getExtensionBadgeClass(file.name)}`}
                     >
                       {ext.slice(0, 4)}
                     </span>

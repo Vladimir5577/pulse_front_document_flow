@@ -6,3 +6,17 @@
 @import "../styles/themes/balanced-overrides.css";
 @import "../features/DocumentsFlow/DocumentDetail/documentStatusColors.css";
 @import "../styles/themes/graphite.css";
+
+@theme inline {
+  --text-2xs: calc(var(--text-xs) * 11 / 12);
+  --text-3xs: calc(var(--text-xs) * 5 / 6);
+}
+
+:root {
+  --analytics-series-blue: var(--accent);
+  --analytics-series-violet: light-dark(#9333ea, #c084fc);
+  --analytics-series-cyan: light-dark(#0891b2, #22d3ee);
+  --analytics-series-rose: light-dark(#d63875, #fb7185);
+  --analytics-series-yellow: light-dark(#c2a000, #ffde00);
+  --analytics-series-gray: var(--muted);
+}

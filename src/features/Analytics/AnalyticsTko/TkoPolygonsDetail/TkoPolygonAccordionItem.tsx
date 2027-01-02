@@ -36,7 +36,7 @@ function TkoPolygonAccordionItem({
         <Accordion.Trigger>
           <span className="flex items-center gap-2">
             {polygon.name}
-            <span className="text-sm font-medium tabular-nums text-muted-foreground">
+            <span className="text-sm font-medium tabular-nums text-muted">
               ({formatPolygonTotalValue(totalValue, polygon.unit)})
             </span>
           </span>
@@ -65,7 +65,7 @@ function TkoPolygonAccordionItem({
                   weightKey={TkoRootMetricKey.ContainersScrapWeight}
                 />
                 <ButtonLink
-                  className="mb-2 text-md font-semibold underline-offset-4"
+                  className="mb-2 font-semibold underline-offset-4"
                   onPress={() => setIsCalcDataOpen((prev) => !prev)}
                 >
                   <span className="inline-flex items-center gap-1">

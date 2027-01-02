@@ -72,7 +72,7 @@ export default function TkoWeekPolygonsDetail() {
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
             Детализация недели по полигонам и видам отходов
           </h2>
-          {periodLabel && <p className="text-xl font-bold text-muted-foreground tabular-nums">
+          {periodLabel && <p className="text-xl font-bold text-muted tabular-nums">
             {periodLabel}
           </p>}
         </div>
@@ -116,7 +116,7 @@ export default function TkoWeekPolygonsDetail() {
       {!weekPolygonsLoading && !weekPolygonsError && weekPolygonsData && (
         <>
           <ButtonLink
-            className="mb-2 text-md font-semibold underline-offset-4 print:hidden"
+            className="mb-2 font-semibold underline-offset-4 print:hidden"
             onPress={() => setIsRatingOpen((prev) => !prev)}
           >
             <span className="inline-flex items-center gap-1">

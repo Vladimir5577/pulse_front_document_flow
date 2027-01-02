@@ -150,7 +150,7 @@ export function Files({ detail, purchaseId }: FilesProps) {
                     {file.originalName}
                   </button>
                   {file.type.value !== 'OTHER' ? (
-                    <Chip size="sm" color="accent" variant="primary" className="shrink-0 text-white">
+                    <Chip size="sm" color="accent" variant="primary" className="shrink-0">
                       {file.type.label}
                     </Chip>
                   ) : null}

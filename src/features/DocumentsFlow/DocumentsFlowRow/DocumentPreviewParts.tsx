@@ -60,7 +60,7 @@ export function DocumentPreviewFields({
     >
       {fields.map((field) => (
         <div key={field.label} className="min-w-0">
-          <dt className={compact ? 'text-muted text-[11px]' : 'text-muted text-xs'}>
+          <dt className={compact ? 'text-muted text-2xs' : 'text-muted text-xs'}>
             {field.label}
           </dt>
           <dd className={cn('break-words', fieldToneClass(field.tone))}>{field.value}</dd>
@@ -86,11 +86,11 @@ export function DocumentPreviewComment({
       }
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={compact ? 'text-muted text-[11px] font-medium' : 'text-muted text-xs font-medium'}>
+        <span className={compact ? 'text-muted text-2xs font-medium' : 'text-muted text-xs font-medium'}>
           {comment.label}
         </span>
         {comment.actedAt ? (
-          <span className={compact ? 'text-muted text-[11px]' : 'text-muted text-xs'}>
+          <span className={compact ? 'text-muted text-2xs' : 'text-muted text-xs'}>
             {formatDateTimeHumanized(comment.actedAt)}
           </span>
         ) : null}
@@ -139,7 +139,7 @@ export function DocumentPreviewCoverageCard({
       <div
         className={
           compact
-            ? 'text-muted flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums'
+            ? 'text-muted flex flex-wrap gap-x-3 gap-y-0.5 text-2xs tabular-nums'
             : 'text-muted flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums'
         }
       >

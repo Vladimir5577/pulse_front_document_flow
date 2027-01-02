@@ -167,7 +167,7 @@ export function TourWidget() {
       }}
       transition={motionTransition as never}
     >
-      <Card className="border-border gap-0 overflow-hidden border p-0 shadow-2xl">
+      <Card className="border-border gap-0 overflow-hidden border p-0 shadow-overlay">
         <Card.Header
           className={cn(
             'bg-default/40 flex-row gap-1.5 px-3',
@@ -202,7 +202,7 @@ export function TourWidget() {
                   />
                 </div>
                 {activeLesson ? (
-                  <span className="text-muted text-[10px] font-medium tracking-wider uppercase">
+                  <span className="text-muted text-3xs font-medium tracking-wider uppercase">
                     Шаг {currentStepIndex + 1} из {activeLesson.steps.length}
                   </span>
                 ) : null}

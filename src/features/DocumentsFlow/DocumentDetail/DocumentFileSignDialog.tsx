@@ -135,7 +135,7 @@ export function DocumentFileSignDialog({
         canvas.style.width = `${cssWidth}px`;
         canvas.style.height = `${viewport.height / ratio}px`;
         canvas.dataset.page = String(n);
-        canvas.className = 'cursor-crosshair bg-white shadow-[0_0_10px_rgba(0,0,0,0.5)]';
+        canvas.className = 'cursor-crosshair bg-white shadow-overlay';
         await page.render({ canvas, viewport }).promise;
         if (cancelled) return;
         canvases.push(canvas);
@@ -310,7 +310,7 @@ export function DocumentFileSignDialog({
                 {failed ? <p className="text-muted text-sm">Не удалось загрузить PDF</p> : null}
                 <div className="relative min-h-0 flex-1">
                   <div
-                    className="absolute inset-0 overflow-auto bg-[#808080]"
+                    className="absolute inset-0 overflow-auto bg-surface-tertiary"
                     onPointerLeave={hidePreview}
                     onPointerMove={handlePointerMove}
                     onScroll={hidePreview}
@@ -333,7 +333,7 @@ export function DocumentFileSignDialog({
                     </div>
                   </div>
                   {loading || busy ? (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/20">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-backdrop">
                       <Spinner color="accent" size="lg" />
                     </div>
                   ) : null}

@@ -313,9 +313,9 @@ export function PurchaseRouteEditor({
         ) : (
           <ol className="space-y-3">
             {draft.stages.map((stage, stageIndex) => (
-              <li key={stage.key} className="border-default-200 space-y-3 rounded-lg border p-3">
+              <li key={stage.key} className="border-border space-y-3 rounded-lg border p-3">
                 <div className="flex flex-wrap items-start gap-2">
-                  <Chip size="sm" color="accent" variant="primary" className="mt-6 text-white">
+                  <Chip size="sm" color="accent" variant="primary" className="mt-6">
                     {stageIndex + 1}
                   </Chip>
 

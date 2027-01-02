@@ -7,7 +7,7 @@ export const cardColumnClassName = 'inline-block min-w-[85px] w-[85px]';
 export const cardColumnLastClassName = 'ml-auto inline-block min-w-[70px] w-[80px] shrink-0 text-right';
 export const cardTotalsColumnClassName = `${cardColumnClassName} mr-2 border-r border-border print:border-black`;
 
-export const cardTitleClassName = 'text-sm font-medium text-muted-foreground';
+export const cardTitleClassName = 'text-sm font-medium text-muted';
 export const cardHeaderClassName = 'flex flex-col items-start gap-1 border-b border-border pb-4 print:border-black';
 export const cardValueClassName = 'text-xs font-bold text-foreground mt-3';
 export const cardValueMultiClassName = `${cardValueClassName} flex w-full items-center`;
@@ -29,13 +29,13 @@ export type MetricCardProps = {
 
 export function formatValueWithUnit(value: number | null | undefined, unit: string) {
   if (value == null) {
-    return <span className="text-muted-foreground">—</span>;
+    return <span className="text-muted">—</span>;
   }
 
   return (
     <span className="tabular-nums">
       {formatValueMillions(value)}
-      {unit && <span className="ml-1 text-muted-foreground">{unit}</span>}
+      {unit && <span className="ml-1 text-muted">{unit}</span>}
     </span>
   );
 }

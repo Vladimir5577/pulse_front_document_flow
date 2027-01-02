@@ -65,13 +65,13 @@ export function RadialChartLegend({ data, unit, onChartClick, selectedLegendInde
         const labelContent = (
           <span
             className={cn(
-              'flex min-w-0 flex-1 items-center gap-1 text-sm text-accent underline-offset-3 decoration-[1.3px] hover:underline',
+              'flex min-w-0 flex-1 items-center gap-1 text-sm text-accent-soft-foreground underline-offset-3 decoration-[1.3px] hover:underline',
               isLegendSelected && 'underline decoration-[1.3px] underline-offset-3',
             )}
           >
             <span
               className="inline-block size-2 shrink-0 rounded-sm"
-              style={{ backgroundColor: item.fill ?? 'var(--muted-foreground)' }}
+              style={{ backgroundColor: item.fill ?? 'var(--muted)' }}
             />
             <span className="pl-1">{label}</span>
           </span>
@@ -88,7 +88,7 @@ export function RadialChartLegend({ data, unit, onChartClick, selectedLegendInde
             {onChartClick ? (
               <button
                 type="button"
-                className="flex min-w-0 flex-1 border-0 bg-transparent p-1 text-left font-inherit [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none"
+                className="flex min-w-0 flex-1 border-0 bg-transparent p-1 text-left [&_*:focus]:!outline-none [&_*:focus-visible]:!outline-none"
                 onClick={() => handleLegendClick(index)}
               >
                 {labelContent}

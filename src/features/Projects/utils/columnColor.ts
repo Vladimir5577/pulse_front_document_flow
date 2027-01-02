@@ -1,4 +1,4 @@
-const DEFAULT_KANBAN_COLOR = 'var(--color-default)';
+const DEFAULT_KANBAN_COLOR = 'var(--default)';
 
 /**
  * Палитра колонок и меток: 2 ряда по 8, как в YouGile (верхний — приглушённые,
@@ -20,12 +20,12 @@ export const COLOR_MAP = {
   'bg-lilac': { color: '#AD71DD', label: 'Сиреневый' },
   // Ряд 2 — насыщенные
   'bg-gray': { color: '#667085', label: 'Серый' },
-  'bg-danger': { color: 'var(--color-danger)', label: 'Красный' },
+  'bg-danger': { color: 'var(--danger)', label: 'Красный' },
   'bg-orange': { color: '#D86727', label: 'Оранжевый' },
-  'bg-warning': { color: 'var(--color-warning)', label: 'Жёлтый' },
-  'bg-success': { color: 'var(--color-success)', label: 'Зелёный' },
-  'bg-info': { color: 'var(--chart-4)', label: 'Голубой' },
-  'bg-primary': { color: 'var(--color-accent)', label: 'Синий' },
+  'bg-warning': { color: 'var(--warning)', label: 'Жёлтый' },
+  'bg-success': { color: 'var(--success)', label: 'Зелёный' },
+  'bg-info': { color: 'var(--analytics-series-cyan)', label: 'Голубой' },
+  'bg-primary': { color: 'var(--analytics-series-blue)', label: 'Синий' },
   'bg-magenta': { color: '#BF48CD', label: 'Пурпурный' },
 } as const;
 
@@ -69,6 +69,14 @@ export function resolveColor(colorKey: string): string {
   }
 
   return DEFAULT_KANBAN_COLOR;
+}
+
+export function getKanbanLabelStyle(colorKey: string) {
+  const color = resolveColor(colorKey);
+  return {
+    backgroundColor: `color-mix(in oklab, ${color} 22%, var(--glass-pinned-surface, var(--surface)))`,
+    boxShadow: `inset 0 0 0 1px ${color}`,
+  };
 }
 
 export function columnColorMix(color: string, percent: number) {

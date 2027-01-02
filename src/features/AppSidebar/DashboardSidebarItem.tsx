@@ -70,7 +70,7 @@ export function DashboardSidebarItem({
       {shownBadge ? (
         <Sidebar.MenuChip>
           <Chip
-            className={liveCount > 0 ? 'font-bold text-white' : undefined}
+            className={liveCount > 0 ? 'font-bold' : undefined}
             color={liveCount > 0 ? 'danger' : 'success'}
             size="sm"
             variant={liveCount > 0 ? 'primary' : 'soft'}

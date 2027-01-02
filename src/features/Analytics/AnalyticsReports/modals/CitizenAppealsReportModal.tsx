@@ -150,7 +150,7 @@ function SectionBreakdownTable({
                   <td className="px-3 py-1.5">
                     <div className="font-medium">{branch.label}</div>
                     {branch.note ? (
-                      <div className="text-muted/80 text-[11px]">{branch.note}</div>
+                      <div className="text-muted/80 text-2xs">{branch.note}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
@@ -162,7 +162,7 @@ function SectionBreakdownTable({
                       />
                     </div>
                     {nonZeroBreakdown.length > 0 ? (
-                      <div className="text-muted mt-0.5 text-[11px] leading-tight">
+                      <div className="text-muted mt-0.5 text-2xs leading-tight">
                         {nonZeroBreakdown
                           .map((item) => `${item.label}: ${formatCount(item.count)}`)
                           .join(' · ')}

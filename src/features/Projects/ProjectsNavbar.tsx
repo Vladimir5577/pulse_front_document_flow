@@ -110,7 +110,7 @@ export function ProjectsNavbar({
         <AppLayout.MenuToggle className="relative z-10 shrink-0 min-h-9 min-w-9 before:absolute before:content-[''] before:top-1/2 before:-translate-y-1/2 before:-left-6 before:-right-6 before:h-16 md:before:hidden" />
         <Sidebar.Trigger />
         <div className="flex min-w-0 items-center gap-1 sm:gap-3">
-          <h1 className="text-foreground truncate text-md md:text-xl font-semibold">{projectName}</h1>
+          <h1 className="text-foreground truncate text-base md:text-xl font-semibold">{projectName}</h1>
           {!hideActions ? (
             <Dropdown>
               <ButtonIcon label="Действия проекта" size="sm" variant="tertiary" className="shrink-0">

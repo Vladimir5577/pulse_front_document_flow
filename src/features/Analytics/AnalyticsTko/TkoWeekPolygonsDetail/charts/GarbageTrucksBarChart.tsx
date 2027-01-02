@@ -17,10 +17,10 @@ function colorByValue(value: number, min: number, max: number): string {
 
   const normalized = (value - min) / (max - min);
   if (normalized > 7 / 8) {
-    return 'var(--color-success)';
+    return 'var(--success)';
   }
 
-  return 'var(--color-warning)';
+  return 'var(--warning)';
 }
 
 interface GarbageTrucksBarChartDatum extends Record<string, string | number> {
@@ -94,7 +94,7 @@ function UnresolvedPolygonsList({ polygons }: { polygons: UnresolvedPolygon[] })
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted-foreground">Некорректные данные либо их недостаточно для расчета удельного веса:</p>
+      <p className="text-xs text-muted">Некорректные данные либо их недостаточно для расчета удельного веса:</p>
       <div className="flex flex-wrap gap-2">
         {polygons.map((polygon) => (
           <Tooltip key={polygon.name} delay={300}>
@@ -132,7 +132,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
           <Card.Title className="text-sm font-semibold">Удельный вес Вывоз ТКО Мусоровозы</Card.Title>
         </Card.Header>
         <Card.Content className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">Недостаточно данных для расчета</p>
+          <p className="text-sm text-muted">Недостаточно данных для расчета</p>
           <UnresolvedPolygonsList polygons={unresolvedPolygons} />
         </Card.Content>
       </Card>
@@ -165,7 +165,7 @@ export function GarbageTrucksBarChart({ data }: GarbageTrucksBarChartProps) {
               const index = typeof label === 'string' ? chartData.findIndex((item) => item.polygon === label) : -1;
               const item = index >= 0 ? chartData[index] : null;
               const indicatorColor =
-                value == null ? 'var(--chart-3)' : colorByValue(value, minDensity, maxDensity);
+                value == null ? 'var(--analytics-series-violet)' : colorByValue(value, minDensity, maxDensity);
 
               return (
                 <ChartTooltip>

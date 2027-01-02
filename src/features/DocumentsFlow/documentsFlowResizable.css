@@ -1,7 +1,7 @@
 @layer components {
   .documents-flow-detail-panel {
     background-color: var(--background);
-    border-radius: 10px;
+    border-radius: calc(var(--radius) * 1.25);
     overflow: auto;
   }
 }
@@ -94,6 +94,6 @@
   bottom: 0;
   left: 0;
   height: 2px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: calc(var(--radius) * 0.75);
   background-color: var(--accent);
 }

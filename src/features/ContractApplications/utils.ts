@@ -34,18 +34,17 @@ export function getContractApplicationStatusColor(
 export function getContractApplicationStatusButtonClass(status: string): string {
   switch (status) {
     case 'in_review':
-      return 'bg-warning text-white hover:bg-warning';
+      return 'bg-warning text-warning-foreground hover:bg-warning';
     case 'contract_sent':
-      // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
-      return 'bg-[#AD71DD] text-white hover:bg-[#AD71DD]';
+      return 'bg-[var(--analytics-series-violet)]/20 text-foreground hover:bg-[var(--analytics-series-violet)]/30';
     case 'signed':
-      return 'bg-success text-white hover:bg-success';
+      return 'bg-success text-success-foreground hover:bg-success';
     case 'rejected':
-      return 'bg-danger text-white hover:bg-danger';
+      return 'bg-danger text-danger-foreground hover:bg-danger';
     case 'other':
-      return 'bg-[#777] text-white hover:bg-[#999]';
+      return 'bg-default text-default-foreground hover:bg-default-hover';
     default:
-      return 'bg-accent text-white hover:bg-accent';
+      return 'bg-accent text-accent-foreground hover:bg-accent';
   }
 }
 

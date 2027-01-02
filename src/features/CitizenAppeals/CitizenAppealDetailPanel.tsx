@@ -206,8 +206,8 @@ export function CitizenAppealDetailPanel({
                       key={choice.value}
                       className={
                         choice.value === 'done'
-                          ? 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success'
-                          : 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning'
+                          ? 'data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success'
+                          : 'data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning'
                       }
                       id={choice.value}
                     >

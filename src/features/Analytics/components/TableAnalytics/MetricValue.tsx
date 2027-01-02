@@ -38,7 +38,7 @@ export function MetricValue({
   const valueContent = (
     <>
       {short}
-      {unit && <span className="ml-1 text-muted-foreground">{unit}</span>}
+      {unit && <span className="ml-1 text-muted">{unit}</span>}
     </>
   );
 

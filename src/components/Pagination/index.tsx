@@ -58,7 +58,7 @@ export function Pagination({
           ) : (
             <HeroPagination.Item key={pageNumber}>
               <HeroPagination.Link
-                className={pageNumber === currentPage ? 'bg-accent text-white' : ''}
+                className={pageNumber === currentPage ? 'bg-accent text-accent-foreground' : ''}
                 isActive={pageNumber === currentPage}
                 isDisabled={isLoading}
                 onPress={() => onPageChange(pageNumber)}

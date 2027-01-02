@@ -32,7 +32,7 @@ function renderInline(text: string): ReactNode {
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
-        <code key={key} className="bg-default rounded px-1 py-0.5 font-mono text-[0.9em]">
+        <code key={key} className="bg-default rounded-sm px-1 py-0.5 font-mono text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       );
@@ -142,7 +142,7 @@ export function Markdown({ text }: { text: string }) {
           return (
             <pre
               key={key}
-              className="bg-default overflow-x-auto rounded-[calc(var(--radius)*1.5)] p-3 font-mono text-xs"
+              className="bg-default overflow-x-auto rounded-xl p-3 font-mono text-xs"
             >
               <code>{block.lines.join('\n')}</code>
             </pre>

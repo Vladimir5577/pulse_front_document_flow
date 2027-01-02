@@ -35,12 +35,6 @@ export function ContractApplicationStatusChip({
   size = 'sm',
 }: ContractApplicationStatusChipProps) {
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
-  const customBg =
-    status === 'contract_sent'
-      ? 'bg-[#AD71DD] text-white'
-      : status === 'other'
-        ? 'bg-[#777] text-white'
-        : null;
 
   return (
     <Chip
@@ -51,28 +45,11 @@ export function ContractApplicationStatusChip({
       aria-label={statusLabel}
       className={cn(
         'max-w-full shrink-0 flex-nowrap whitespace-nowrap',
-        // #AD71DD = Kanban `bg-lilac` (в HeroUI нет purple)
-        customBg,
+        status === 'contract_sent' && 'bg-[var(--analytics-series-violet)]/20 text-foreground',
       )}
     >
-      <StatusIcon
-        className={cn(
-          'size-3.5 shrink-0',
-          customBg
-            ? 'text-white'
-            : 'text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]',
-        )}
-      />
-      <Chip.Label
-        className={cn(
-          'whitespace-nowrap',
-          customBg
-            ? 'text-white'
-            : 'text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]',
-        )}
-      >
-        {statusLabel}
-      </Chip.Label>
+      <StatusIcon className="size-3.5 shrink-0" />
+      <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
     </Chip>
   );
 }

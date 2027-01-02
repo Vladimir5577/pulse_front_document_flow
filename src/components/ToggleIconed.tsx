@@ -38,13 +38,13 @@ export function ToggleIconed({
       variant="tertiary"
       onPress={toggleValue}
     >
-      <span className="bg-content1 relative flex h-7 w-16 items-center rounded-full border border-none px-1">
+      <span className="bg-default text-default-foreground relative flex h-7 w-16 items-center rounded-full px-1">
         <span
-          className={`bg-background absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-transform ${
+          className={`bg-surface absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-field transition-transform ${
             isSecondOptionSelected ? 'translate-x-8' : 'translate-x-0'
           }`}
         />
-        <span className="relative z-10 flex w-full items-center justify-between px-[6px]">
+        <span className="relative z-10 flex w-full items-center justify-between px-1.5">
           <Tooltip>
             <Tooltip.Trigger>
               <span className="inline-flex">

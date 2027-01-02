@@ -52,7 +52,7 @@ export function InventoryPickerField({
           <div className="flex shrink-0 items-center gap-2">
             {value && onClear ? (
               <button
-                className="text-muted hover:text-foreground cursor-pointer text-xs outline-none focus-visible:outline-accent focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="text-muted hover:text-foreground cursor-pointer text-xs outline-none focus-visible:outline-focus focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={disabled}
                 type="button"
                 onClick={(event) => {

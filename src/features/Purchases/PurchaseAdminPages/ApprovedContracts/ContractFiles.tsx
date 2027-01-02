@@ -64,7 +64,7 @@ export function ContractFiles({
                   <li key={file.id}>
                     <button
                       type="button"
-                      className="text-primary block w-full cursor-pointer truncate text-left underline-offset-2 hover:underline"
+                      className="text-accent block w-full cursor-pointer truncate text-left underline-offset-2 hover:underline"
                       title={file.name}
                       onClick={() => onOpen(contract.id, file.purchaseId, file.id, file.name)}
                     >

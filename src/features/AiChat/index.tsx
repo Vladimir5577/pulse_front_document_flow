@@ -213,8 +213,8 @@ function ChatFileChip({
     <div
       className={
         isImage
-          ? 'relative size-16 shrink-0 overflow-hidden rounded-[calc(var(--radius)*1.5)] border border-border'
-          : 'flex h-16 max-w-64 shrink-0 items-center gap-2.5 rounded-[calc(var(--radius)*1.5)] border border-border px-3'
+          ? 'relative size-16 shrink-0 overflow-hidden rounded-xl border border-border'
+          : 'flex h-16 max-w-64 shrink-0 items-center gap-2.5 rounded-xl border border-border px-3'
       }
       onClick={onOpen}
     >
@@ -527,7 +527,7 @@ export default function AiChat() {
   const composer = (
     <div ref={composerRef} className="mx-auto w-full max-w-3xl">
       {atLimit ? (
-        <div className="mb-3 flex flex-col items-center gap-2 rounded-[calc(var(--radius)*1.5)] border border-border p-3 text-center">
+        <div className="mb-3 flex flex-col items-center gap-2 rounded-xl border border-border p-3 text-center">
           <p className="text-sm">
             Контекст заполнен: {MAX_CONTEXT_MESSAGES} {pluralMessages(MAX_CONTEXT_MESSAGES)}. Чтобы
             продолжить, начните новый чат.

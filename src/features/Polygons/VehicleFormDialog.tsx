@@ -14,8 +14,8 @@ import {
   Select,
   Spinner,
   TextField,
+  Sheet,
 } from '@heroui/react';
-import { Sheet } from '@heroui-pro/react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { toast } from '@/components/Toast';

@@ -150,7 +150,7 @@ export default function Notifications() {
     }
 
     return (
-      <div className="divide-divider divide-y">
+      <div className="divide-separator divide-y">
         {items.map((notification) => {
           const href = notification.link || '#';
           const taskMatch = /\/task-(\d+)/.exec(href);

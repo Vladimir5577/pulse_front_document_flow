@@ -1238,7 +1238,7 @@ export function FileGroupBrowser({
                 variant="secondary"
                 isDisabled={creating || transferring !== null}
               >
-                <FileLetterW className="size-4 text-blue-600" />
+                <FileLetterW className="size-4 text-accent" />
                 <span className="hidden sm:inline">Из шаблона</span>
               </Button>
               <Dropdown.Popover placement="bottom end" className="min-w-[230px]">
@@ -1251,7 +1251,7 @@ export function FileGroupBrowser({
                 >
                   {OFFICE_TEMPLATES.map((item) => (
                     <Dropdown.Item key={item.id} id={item.id} textValue={item.label}>
-                      <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                      <FileLetterW className="size-4 shrink-0 text-accent" />
                       <Label>{item.label}</Label>
                     </Dropdown.Item>
                   ))}

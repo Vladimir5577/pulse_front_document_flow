@@ -18,14 +18,14 @@ interface PartyChartProps {
 
 function partyMembersBarColor(index: number, total: number): string {
   if (total <= 1 || index === total - 1) {
-    return 'var(--color-success)';
+    return 'var(--success)';
   }
 
   if (index === 0) {
-    return 'var(--color-danger)';
+    return 'var(--danger)';
   }
 
-  return 'var(--color-warning)';
+  return 'var(--warning)';
 }
 
 export function PartyChart({ data }: PartyChartProps) {
@@ -55,7 +55,9 @@ export function PartyChart({ data }: PartyChartProps) {
                 <ChartTooltip>
                   <ChartTooltip.Header>{label}</ChartTooltip.Header>
                   <ChartTooltip.Item>
-                    <ChartTooltip.Indicator color="var(--color-accent)" />
+                    <ChartTooltip.Indicator
+                      color={index >= 0 ? partyMembersBarColor(index, data.length) : 'var(--analytics-series-blue)'}
+                    />
                     <ChartTooltip.Label>Вступившие в партию</ChartTooltip.Label>
                     <ChartTooltip.Value>
                       {current

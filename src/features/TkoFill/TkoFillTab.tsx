@@ -886,7 +886,7 @@ export function TkoFillTab() {
                         className="bg-surface-secondary text-foreground sticky top-0 z-10 min-w-[58px] px-2 py-[7px] text-center"
                       >
                         <div className="font-semibold">{day.dow}</div>
-                        <div className="text-muted font-mono text-[11px] font-normal">
+                        <div className="text-muted font-mono text-2xs font-normal">
                           {day.short}
                         </div>
                       </th>
@@ -939,8 +939,8 @@ export function TkoFillTab() {
                                   aria-invalid={isInvalid}
                                   aria-label={`${vehicle.name} (ч) — ${day.dow} ${day.short}`}
                                   className={cn(
-                                    'bg-background text-foreground placeholder:text-muted/60 h-8 w-full min-w-[46px] rounded-lg border px-2 text-right font-mono text-sm tabular-nums transition-colors outline-none',
-                                    'focus:border-accent focus:ring-2 focus:ring-accent/25',
+                                    'bg-field text-field-foreground placeholder:text-field-placeholder h-8 w-full min-w-[46px] rounded-lg border px-2 text-right font-mono text-sm tabular-nums transition-colors outline-none',
+                                    'focus:border-focus focus:ring-2 focus:ring-focus/25',
                                     isInvalid
                                       ? 'border-danger bg-danger/5 ring-1 ring-danger/40'
                                       : 'border-border',
@@ -994,8 +994,8 @@ export function TkoFillTab() {
                           };
 
                           const baseInputClass = cn(
-                            'bg-background text-foreground placeholder:text-muted/60 h-8 w-full rounded-lg border px-2 text-sm transition-colors outline-none',
-                            'focus:border-accent focus:ring-2 focus:ring-accent/25',
+                            'bg-field text-field-foreground placeholder:text-field-placeholder h-8 w-full rounded-lg border px-2 text-sm transition-colors outline-none',
+                            'focus:border-focus focus:ring-2 focus:ring-focus/25',
                             isInvalid
                               ? 'border-danger bg-danger/5 ring-1 ring-danger/40'
                               : 'border-border',

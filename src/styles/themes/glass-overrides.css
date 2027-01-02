@@ -1,5 +1,21 @@
 @import "@heroui-pro/react/themes/glass";
 
+html.glass-light,
+html.glass-dark,
+html[data-theme^='glass-'] {
+  --analytics-series-blue: light-dark(#255cc9, #74a8ff);
+  --field-placeholder: var(--muted);
+
+  & .search-field__input::placeholder {
+    color: var(--field-placeholder);
+    opacity: 1;
+  }
+
+  & .table__header {
+    background-color: color-mix(in oklab, var(--glass-pinned-surface-secondary, var(--background)) 24%, transparent);
+  }
+}
+
 /* Glass: по доке HeroUI Pro градиент нужно применить к body вручную */
 
 /* glass-dark в пакете не задаёт --foreground и ряд токенов — остаётся светлая :root-палитра */
@@ -11,7 +27,7 @@ html[data-theme='glass-dark'] {
   --overlay-foreground: var(--foreground);
   --default-foreground: var(--snow);
   --field-foreground: var(--foreground);
-  --muted: oklch(70.5% 0.015 286.067);
+  --muted: color-mix(in oklab, var(--foreground) 85%, var(--background));
   /* пакет оставляет светлые --*-soft (15% + transparent) — грязь и ореол на тёмном стекле */
   --accent-soft: color-mix(in oklab, var(--accent) 36%, var(--background));
   --success-soft: color-mix(in oklab, var(--success) 36%, var(--background));
@@ -23,7 +39,7 @@ html[data-theme='glass-dark'] {
   --board-toolbar-bg: oklch(100% 0 0 / 0.045);
   --board-toolbar-border-top: oklch(100% 0 0 / 0.05);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.04);
-  --board-tab-radius: 4px;
+  --board-tab-radius: calc(var(--radius) / 2);
   --board-tab-inactive-text: oklch(68% 0.01 286);
   --board-tab-active-text: oklch(92% 0.005 286);
   --board-tab-active-bg: oklch(100% 0 0 / 0.06);
@@ -85,7 +101,7 @@ html[data-theme='glass-light'] .sidebar [data-slot='sidebar-group-label'] .sideb
 html.glass-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading,
 html[data-theme='glass-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading {
   color: var(--foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.01em;
   transition:
     color 140ms ease,
@@ -137,10 +153,11 @@ html[data-theme='glass-dark'] .app-chrome-header .button--icon-only svg:not([dat
 html.glass-light,
 html[data-theme='glass-light'] {
   color-scheme: light;
+  --muted: color-mix(in oklab, var(--foreground) 72%, var(--background));
   --board-toolbar-bg: oklch(100% 0 0 / 0.48);
   --board-toolbar-border-top: oklch(0% 0 0 / 0.05);
   --board-toolbar-border-bottom: oklch(0% 0 0 / 0.04);
-  --board-tab-radius: 4px;
+  --board-tab-radius: calc(var(--radius) / 2);
   --board-tab-inactive-text: oklch(52% 0.015 286);
   --board-tab-active-text: oklch(26% 0.02 286);
   --board-tab-active-bg: oklch(0% 0 0 / 0.05);
@@ -230,7 +247,7 @@ html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs_
 
 html.glass-dark .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']),
 html[data-theme='glass-dark'] .documents-flow-detail-tabs.tabs--secondary .tabs__tab:not([data-selected='true']) {
-  color: oklch(70.5% 0.015 286);
+  color: var(--muted);
 }
 
 /* Kanban: панель редактора карточки — непрозрачный фон (без glass blur) */
@@ -299,7 +316,7 @@ html[data-theme='glass-dark'] .projects-board-toolbar {
   background-color: var(--board-toolbar-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
-  border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
+  border-radius: 0 0 calc(var(--radius) * 1.5) calc(var(--radius) * 1.5);
   margin-top: -0.5rem;
   padding-top: 0.375rem;
   padding-bottom: 0.375rem;
@@ -327,12 +344,12 @@ html[data-theme='glass-light'] .projects-board-toolbar {
 
 html.glass-light .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-light'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-bottom-color: oklch(0% 0 0 / 0.08);
+  border-bottom-color: var(--border);
 }
 
 html.glass-dark .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list,
 html[data-theme='glass-dark'] .projects-board-toolbar .tabs--secondary > .tabs__list-container > .tabs__list {
-  border-bottom-color: oklch(100% 0 0 / 0.06);
+  border-bottom-color: var(--board-tab-active-bg);
 }
 
 html.glass-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
@@ -372,7 +389,7 @@ html.glass-light .projects-board-toolbar .tabs__indicator,
 html[data-theme='glass-light'] .projects-board-toolbar .tabs__indicator,
 html.glass-dark .projects-board-toolbar .tabs__indicator,
 html[data-theme='glass-dark'] .projects-board-toolbar .tabs__indicator {
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
   height: var(--board-tab-indicator-height);
   min-height: var(--board-tab-indicator-height);
   top: auto;

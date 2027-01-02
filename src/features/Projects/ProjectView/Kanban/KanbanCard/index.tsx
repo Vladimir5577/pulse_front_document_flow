@@ -18,7 +18,7 @@ import { showRightsDeniedModal } from '@/features/Projects/utils/rightsUtils';
 import { projectTaskPath } from '@/features/Projects/utils/projectViewPaths';
 import { completeBoardCard, openTaskFromBoard } from '@/redux/taskView/thunks/cards';
 import { setTaskViewActiveTab } from '@/redux/taskView/slices';
-import { resolveColor } from '../../../utils/columnColor';
+import { getKanbanLabelStyle } from '../../../utils/columnColor';
 import { CARD_BORDER_COLOR_SWATCH } from './CardColorPalette';
 import { CardSubtasks } from './CardSubtasks';
 import { KanbanCardMenuTrigger } from './KanbanCardMenuTrigger';
@@ -113,12 +113,12 @@ export const KanbanCard = memo(function KanbanCard({
 
   const priorityColor =
     task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default';
-  const priorityBgColor =
+  const priorityClassName =
     task.priority === 'high'
-      ? 'bg-danger'
+      ? 'bg-danger text-danger-foreground'
       : task.priority === 'medium'
-        ? 'bg-warning'
-        : 'bg-default';
+        ? 'bg-warning text-warning-foreground'
+        : 'bg-default text-default-foreground';
 
   const handleOpen = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -306,14 +306,12 @@ export const KanbanCard = memo(function KanbanCard({
               <span
                 className={cn(
                   'inline-flex size-3.5 shrink-0 items-center justify-center rounded-md mr-0.5',
-                  task.priority === 'low' ? 'text-foreground' : priorityBgColor,
+                  task.priority === 'low' ? 'text-foreground' : priorityClassName,
                 )}
                 aria-label="Приоритет"
                 title={i18n(task.priority)}
               >
-                <BarsAscendingAlignLeft
-                  className={cn('size-2', task.priority === 'low' ? 'text-current' : 'text-white')}
-                />
+                <BarsAscendingAlignLeft className="size-2" />
               </span>
               {i18n(task.priority)}
             </Chip>
@@ -339,10 +337,10 @@ export const KanbanCard = memo(function KanbanCard({
           >
             <Chip
               title="Метка"
-              className="text-background cursor-pointer border-0 font-medium"
+              className="text-surface-foreground cursor-pointer border-0 font-medium"
               size="sm"
               variant="secondary"
-              style={{ backgroundColor: resolveColor(label.color) }}
+              style={getKanbanLabelStyle(label.color)}
             >
               {label.name}
             </Chip>

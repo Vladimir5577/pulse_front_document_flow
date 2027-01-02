@@ -1,139 +1,35 @@
-:root,
-html.light,
-html[data-theme='light'],
-html.balanced-light,
-html[data-theme='balanced-light'],
-html.glass-light,
-html[data-theme='glass-light'] {
-  --status-completed: oklch(52% 0.22 305);
-  --status-completed-foreground: var(--snow);
-  --status-completed-soft: color-mix(in oklab, var(--status-completed) 15%, transparent);
-  --status-completed-soft-foreground: oklch(36% 0.2 305);
-
-  --doc-status-accent-soft-fg: oklch(38% 0.18 254);
-  --doc-status-success-soft-fg: oklch(36% 0.17 151);
-  --doc-status-warning-soft-fg: oklch(40% 0.15 72);
-  --doc-status-danger-soft-fg: oklch(42% 0.2 25);
-  --doc-status-default-soft-fg: oklch(30% 0.02 286);
-}
-
-html.dark,
-html[data-theme='dark'],
-html.balanced-dark,
-html[data-theme='balanced-dark'],
-html.glass-dark,
-html[data-theme='glass-dark'] {
-  --status-completed: oklch(58% 0.24 305);
-  --status-completed-foreground: var(--snow);
-  --status-completed-soft: oklch(42% 0.14 305);
-  --status-completed-soft-foreground: oklch(82% 0.14 305);
-
-  /* Opaque, mid-light: glass rows/headers are ~15–30% L, 12%+transparent looked like a stain */
-  --doc-status-accent-soft-bg: oklch(48% 0.12 254);
-  --doc-status-success-soft-bg: oklch(48% 0.13 151);
-  --doc-status-warning-soft-bg: oklch(50% 0.12 72);
-  --doc-status-danger-soft-bg: oklch(48% 0.14 25);
-  --doc-status-default-soft-bg: oklch(46% 0.018 286);
+:root {
+  --document-status-surface: var(--glass-pinned-surface, var(--surface));
+  --status-completed: color-mix(in oklab, var(--analytics-series-violet) 65%, var(--foreground));
+  --status-completed-foreground: var(--background);
+  --status-completed-soft: color-mix(in oklab, var(--analytics-series-violet) 16%, var(--document-status-surface));
+  --status-completed-soft-foreground: color-mix(in oklab, var(--analytics-series-violet) 48%, var(--foreground));
 }
 
 @layer components {
-  html.dark .document-status-chip.chip--soft,
-  html[data-theme='dark'] .document-status-chip.chip--soft,
-  html.balanced-dark .document-status-chip.chip--soft,
-  html[data-theme='balanced-dark'] .document-status-chip.chip--soft,
-  html.glass-dark .document-status-chip.chip--soft,
-  html[data-theme='glass-dark'] .document-status-chip.chip--soft {
-    --accent-soft: var(--doc-status-accent-soft-bg);
-    --success-soft: var(--doc-status-success-soft-bg);
-    --warning-soft: var(--doc-status-warning-soft-bg);
-    --danger-soft: var(--doc-status-danger-soft-bg);
-    --default-soft: var(--doc-status-default-soft-bg);
+  :is(.document-status-chip.chip--soft, .document-status-segment) {
+    --accent-soft-foreground: color-mix(in oklab, var(--accent) 45%, var(--foreground));
+    --success-soft-foreground: color-mix(in oklab, var(--success) 45%, var(--foreground));
+    --warning-soft-foreground: color-mix(in oklab, var(--warning) 45%, var(--foreground));
+    --danger-soft-foreground: color-mix(in oklab, var(--danger) 45%, var(--foreground));
+    --default-soft-foreground: var(--foreground);
+  }
+
+  html:is(.dark, .balanced-dark, .glass-dark, [data-theme='dark'], [data-theme='balanced-dark'], [data-theme='glass-dark']) .document-status-chip.chip--soft {
+    --accent-soft: color-mix(in oklab, var(--accent) 28%, var(--document-status-surface));
+    --success-soft: color-mix(in oklab, var(--success) 28%, var(--document-status-surface));
+    --warning-soft: color-mix(in oklab, var(--warning) 28%, var(--document-status-surface));
+    --danger-soft: color-mix(in oklab, var(--danger) 28%, var(--document-status-surface));
+    --default-soft: color-mix(in oklab, var(--muted) 28%, var(--document-status-surface));
     box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 32%, transparent);
   }
 
   .document-status-chip--completed.chip--soft {
-    background-color: var(--status-completed-soft);
-    color: var(--status-completed-soft-foreground);
+    --chip-bg: var(--status-completed-soft);
+    --chip-fg: var(--status-completed-soft-foreground);
   }
 
-  .document-status-chip--completed.chip--soft .chip__label {
-    color: var(--status-completed-soft-foreground);
-  }
-
-  html.light .document-status-chip.chip--soft.chip--accent,
-  html[data-theme='light'] .document-status-chip.chip--soft.chip--accent,
-  html.balanced-light .document-status-chip.chip--soft.chip--accent,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--accent,
-  html.glass-light .document-status-chip.chip--soft.chip--accent,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--accent {
-    --chip-fg: var(--doc-status-accent-soft-fg);
-    color: var(--doc-status-accent-soft-fg);
-  }
-
-  html.light .document-status-chip.chip--soft.chip--success,
-  html[data-theme='light'] .document-status-chip.chip--soft.chip--success,
-  html.balanced-light .document-status-chip.chip--soft.chip--success,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--success,
-  html.glass-light .document-status-chip.chip--soft.chip--success,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--success {
-    --chip-fg: var(--doc-status-success-soft-fg);
-    color: var(--doc-status-success-soft-fg);
-  }
-
-  html.light .document-status-chip.chip--soft.chip--warning,
-  html[data-theme='light'] .document-status-chip.chip--soft.chip--warning,
-  html.balanced-light .document-status-chip.chip--soft.chip--warning,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--warning,
-  html.glass-light .document-status-chip.chip--soft.chip--warning,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--warning {
-    --chip-fg: var(--doc-status-warning-soft-fg);
-    color: var(--doc-status-warning-soft-fg);
-  }
-
-  html.light .document-status-chip.chip--soft.chip--danger,
-  html[data-theme='light'] .document-status-chip.chip--soft.chip--danger,
-  html.balanced-light .document-status-chip.chip--soft.chip--danger,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--danger,
-  html.glass-light .document-status-chip.chip--soft.chip--danger,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--danger {
-    --chip-fg: var(--doc-status-danger-soft-fg);
-    color: var(--doc-status-danger-soft-fg);
-  }
-
-  html.light .document-status-chip.chip--soft.chip--default,
-  html[data-theme='light'] .document-status-chip.chip--soft.chip--default,
-  html.balanced-light .document-status-chip.chip--soft.chip--default,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft.chip--default,
-  html.glass-light .document-status-chip.chip--soft.chip--default,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft.chip--default {
-    --chip-fg: var(--doc-status-default-soft-fg);
-    color: var(--doc-status-default-soft-fg);
-  }
-
-  html.light .document-status-chip.chip--soft .chip__label,
-  html[data-theme='light'] .document-status-chip.chip--soft .chip__label,
-  html.balanced-light .document-status-chip.chip--soft .chip__label,
-  html[data-theme='balanced-light'] .document-status-chip.chip--soft .chip__label,
-  html.glass-light .document-status-chip.chip--soft .chip__label,
-  html[data-theme='glass-light'] .document-status-chip.chip--soft .chip__label {
+  .document-status-chip.chip--soft .chip__label {
     color: inherit;
-  }
-
-  html.light .document-status-segment,
-  html[data-theme='light'] .document-status-segment,
-  html.balanced-light .document-status-segment,
-  html[data-theme='balanced-light'] .document-status-segment,
-  html.glass-light .document-status-segment,
-  html[data-theme='glass-light'] .document-status-segment {
-    --accent-soft-foreground: var(--doc-status-accent-soft-fg);
-    --color-accent-soft-foreground: var(--doc-status-accent-soft-fg);
-    --success-soft-foreground: var(--doc-status-success-soft-fg);
-    --color-success-soft-foreground: var(--doc-status-success-soft-fg);
-    --warning-soft-foreground: var(--doc-status-warning-soft-fg);
-    --color-warning-soft-foreground: var(--doc-status-warning-soft-fg);
-    --danger-soft-foreground: var(--doc-status-danger-soft-fg);
-    --color-danger-soft-foreground: var(--doc-status-danger-soft-fg);
-    --status-completed-soft: color-mix(in oklab, var(--status-completed) 15%, transparent);
-    --status-completed-soft-foreground: oklch(36% 0.2 305);
   }
 }

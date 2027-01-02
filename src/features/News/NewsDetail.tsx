@@ -199,7 +199,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       </div>
 
       {/* Main Article Container */}
-      <article className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
+      <article className="overflow-hidden rounded-3xl border border-border bg-surface shadow-surface">
         
         {/* Big Beautiful Title & Meta in Header */}
         <div id="tour-news-detail-header" className="p-6 md:p-8 space-y-4">
@@ -259,7 +259,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           )}
 
           {/* Author info card style */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-default-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-separator pt-4">
             <div className="flex items-center gap-3">
               <AvatarWithNameLetters
                 name={detail.author?.name ?? 'Автор'}
@@ -267,19 +267,19 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                   detail.author?.avatarUrl ??
                   (detail.author?.id && detail.author.id === currentUser?.id ? currentUser.avatarUrl : null)
                 }
-                className="size-10 border border-default-100"
+                className="size-10 border border-separator"
               />
               <div>
                 <span className="block min-w-0 break-words text-sm font-bold text-foreground leading-tight">
                   {detail.author?.name ?? 'Автор не указан'}
                 </span>
-                <span className="block text-xs text-muted-foreground mt-0.5 font-medium">
+                <span className="block text-xs text-muted mt-0.5 font-medium">
                   {detail.createdAt ? formatDateTimeHumanized(detail.createdAt) : 'Дата не указана'}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
+            <div className="flex items-center gap-3 text-xs text-muted font-medium">
               {detail.userStatus && (
                 <Chip size="sm" color="default" variant="soft" className="font-medium text-xs">
                   {detail.userStatus.label}
@@ -296,7 +296,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             >
               <div className="space-y-0.5">
                 <span className="block text-sm font-bold text-warning-soft-foreground">Обязательное ознакомление</span>
-                <span className="block text-xs text-muted-foreground">Пожалуйста, прочтите текст и подтвердите прочтение</span>
+                <span className="block text-xs text-muted">Пожалуйста, прочтите текст и подтвердите прочтение</span>
               </div>
               <Button
                 size="sm"
@@ -313,7 +313,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
 
         {/* Big gorgeous Cover Image */}
         {coverUrl && (
-          <div className="relative border-y border-default-100 bg-default-50 overflow-hidden aspect-[21/9]">
+          <div className="relative border-y border-separator bg-surface-secondary overflow-hidden aspect-[21/9]">
             <NewsPostCover
               src={coverUrl}
               alt={title}
@@ -330,26 +330,26 @@ export function NewsDetail({ postId }: NewsDetailProps) {
               {detail.content}
             </div>
           ) : (
-            <p className="text-center py-8 text-sm text-muted-foreground italic">Текст отсутствует.</p>
+            <p className="text-center py-8 text-sm text-muted italic">Текст отсутствует.</p>
           )}
 
           {/* Attachments Section */}
-          <div id="tour-news-detail-files" className="border-t border-default-100 pt-6 space-y-4">
+          <div id="tour-news-detail-files" className="border-t border-separator pt-6 space-y-4">
             <h3 className="text-sm font-bold text-muted uppercase tracking-wider">
               Вложенные файлы ({files.length})
             </h3>
             
             {files.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Вложений нет.</p>
+              <p className="text-xs text-muted">Вложений нет.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {files.map((file) => (
                   <Card
                     key={file.id ?? `${file.title}-${file.downloadUrl}`}
-                    className="flex flex-row items-center gap-3 p-3 border border-default-100 hover:border-accent/30 transition-all duration-200"
+                    className="flex flex-row items-center gap-3 p-3 border border-separator hover:border-accent/30 transition-all duration-200"
                   >
                     {file.previewUrl ? (
-                      <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-default-100 bg-default-50">
+                      <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-separator bg-surface-secondary">
                         {/* Публичное превью LiipImagine (/media/cache) — без JWT. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -369,7 +369,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                       <h4 className="text-xs font-bold text-foreground truncate" title={file.title ?? 'Файл'}>
                         {file.title ?? 'Файл'}
                       </h4>
-                      <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase">
+                      <p className="text-3xs text-muted mt-0.5 font-medium uppercase">
                         {file.extension ?? 'BIN'}
                       </p>
                     </div>
@@ -378,7 +378,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-8 w-8 min-w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+                          className="h-8 w-8 min-w-8 p-0 rounded-lg text-muted hover:text-foreground"
                           isDisabled={downloadingFileId === file.id}
                           onPress={() => void handleDownloadFile(file)}
                         >
@@ -401,9 +401,9 @@ export function NewsDetail({ postId }: NewsDetailProps) {
       {/* Discussion stream below article */}
       <Widget
         id="tour-news-detail-comments"
-        className="w-full rounded-3xl border border-default-200 bg-surface shadow-sm"
+        className="w-full rounded-3xl border border-border bg-surface shadow-surface"
       >
-        <Widget.Header className="flex items-center justify-between border-b border-default-100 pb-3 p-6">
+        <Widget.Header className="flex items-center justify-between border-b border-separator pb-3 p-6">
           <div className="flex items-center gap-2">
             <Comment className="size-5 text-accent" />
             <h2 className="text-base font-bold text-foreground">Обсуждение публикации</h2>
@@ -425,7 +425,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
             <AvatarWithNameLetters
               name={currentUser?.respectname ?? 'Вы'}
               avatarUrl={currentUser?.avatarUrl}
-              className="size-10 shrink-0 border border-default-100"
+              className="size-10 shrink-0 border border-separator"
             />
             <div className="flex-1 space-y-2">
               <TextArea
@@ -458,19 +458,19 @@ export function NewsDetail({ postId }: NewsDetailProps) {
           </div>
 
           {/* Comments list stream */}
-          <div className="space-y-4 pt-4 border-t border-default-100">
+          <div className="space-y-4 pt-4 border-t border-separator">
             {commentsLoading && comments.length === 0 ? (
               <div className="flex justify-center py-8">
                 <Spinner size="md" color="accent" />
               </div>
             ) : comments.length === 0 ? (
-              <p className="text-center py-6 text-sm text-muted-foreground">Комментариев пока нет. Напишите первый комментарий!</p>
+              <p className="text-center py-6 text-sm text-muted">Комментариев пока нет. Напишите первый комментарий!</p>
             ) : (
               <div className="space-y-3.5">
                 {comments.map((comment) => (
                   <article
                     key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
-                    className="flex gap-3 p-3.5 rounded-2xl border border-default-100/80 bg-default-50/40"
+                    className="flex gap-3 p-3.5 rounded-2xl border border-separator/80 bg-surface-secondary/40"
                   >
                     <AvatarWithNameLetters
                       name={comment.author?.name ?? 'Пользователь'}
@@ -485,7 +485,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
                         <span className="text-xs font-bold text-foreground">
                           {comment.author?.name ?? 'Пользователь'}
                         </span>
-                        <span className="text-[10px] text-muted-foreground font-medium">
+                        <span className="text-3xs text-muted font-medium">
                           {comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : ''}
                         </span>
                       </div>
@@ -501,7 +501,7 @@ export function NewsDetail({ postId }: NewsDetailProps) {
         </Widget.Content>
 
         {commentsTotal > COMMENTS_PAGE_SIZE && (
-          <Widget.Footer className="border-t border-default-100/80 p-4">
+          <Widget.Footer className="border-t border-separator/80 p-4">
             <Pagination
               className="w-full"
               currentPage={commentsPage}

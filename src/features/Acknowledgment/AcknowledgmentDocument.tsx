@@ -276,8 +276,7 @@ export function AcknowledgmentDocumentDetailPanel({
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2">
               <Button
-                variant="primary"
-                className="!bg-danger !text-white hover:!bg-danger/90"
+                variant="danger"
                 isDisabled={actionLoading || !disagreeComment.trim() || !detailReady}
                 onPress={() => void saveStatus('DISAGREED', disagreeComment)}
               >

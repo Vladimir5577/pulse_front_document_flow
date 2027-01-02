@@ -71,7 +71,7 @@ export function ContractApplicationFiles({ files }: ContractApplicationFilesProp
                   onPress={() => setPreviewFileId(file.id)}
                 >
                   <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.originalName)}`}
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold uppercase ${getExtensionBadgeClass(file.originalName)}`}
                   >
                     {ext.slice(0, 4)}
                   </span>

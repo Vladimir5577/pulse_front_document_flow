@@ -23,10 +23,11 @@ body {
   justify-content: center;
   width: 100%;
   height: 100%;
+  color-scheme: dark;
   background: radial-gradient(circle at 50% 44%, #08333d 0%, #031920 62%, #010c10 100%);
   overflow: hidden;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #edf8f1;
+  color: var(--foreground, CanvasText);
   user-select: none;
 }
 
@@ -55,34 +56,34 @@ body {
   align-items: baseline;
   gap: 6px;
   padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(183, 216, 196, 0.24);
-  background: rgba(5, 29, 35, 0.84);
+  border-radius: var(--field-radius, 0.625rem);
+  border: 1px solid var(--border, ButtonBorder);
+  background: var(--surface, Canvas);
   backdrop-filter: blur(8px);
 }
 
 .metric-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #a9d1bc;
+  font-size: calc((var(--text-xs, 0.75rem) + var(--text-sm, 0.875rem)) / 2);
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--muted, CanvasText);
 }
 
 .metric-value {
-  font-size: clamp(1rem, 2.3vw, 1.3rem);
-  font-weight: 750;
+  font-size: clamp(var(--text-base, 1rem), 2.3vw, var(--text-xl, 1.25rem));
+  font-weight: var(--font-weight-bold, bold);
   font-variant-numeric: tabular-nums;
-  color: #f4fbf7;
+  color: var(--foreground, CanvasText);
 }
 
 .combo-pill {
   padding: 6px 11px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  color: #fff;
-  font-size: 0.8125rem;
-  font-weight: 750;
+  border-radius: calc(infinity * 1px);
+  background: var(--warning, Highlight);
+  color: var(--warning-foreground, HighlightText);
+  font-size: calc((var(--text-xs, 0.75rem) + var(--text-sm, 0.875rem)) / 2);
+  font-weight: var(--font-weight-bold, bold);
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.36);
+  box-shadow: var(--surface-shadow, none);
 }
 
 .container {
@@ -252,7 +253,7 @@ body {
 .container .player .marble-2 {
   position: absolute;
   z-index: 3;
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
 }
 
 .container .player .marble-1 {
@@ -295,7 +296,7 @@ body {
 .container .start-hole {
   width: 96px;
   height: 96px;
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
   background: radial-gradient(circle, #02080a 45%, #0d2b33 75%, rgba(0, 0, 0, 0) 100%);
   position: absolute;
   z-index: 2;
@@ -305,7 +306,7 @@ body {
 .container .final-hole {
   width: 104px;
   height: 104px;
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
   background: radial-gradient(circle, #04070a 34%, #183a42 68%, rgba(245, 158, 11, 0.25) 100%);
   border: 3px solid rgba(253, 224, 71, 0.38);
   box-shadow: 0 0 24px rgba(0, 0, 0, 0.65);
@@ -321,7 +322,7 @@ body {
 }
 
 .marble {
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
   position: absolute;
   top: 0;
   left: 0;
@@ -381,12 +382,12 @@ body {
 .game-controls button {
   min-height: 44px;
   padding: 0.55rem 0.95rem;
-  border: 1px solid rgba(183, 216, 196, 0.34);
-  border-radius: 10px;
-  background: rgba(7, 36, 42, 0.9);
-  color: #edf8f1;
-  font-size: 0.875rem;
-  font-weight: 600;
+  border: 1px solid var(--border, ButtonBorder);
+  border-radius: var(--field-radius, 0.625rem);
+  background: var(--surface-secondary, ButtonFace);
+  color: var(--foreground, CanvasText);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
   cursor: pointer;
   touch-action: manipulation;
   backdrop-filter: blur(8px);
@@ -394,8 +395,8 @@ body {
 
 .leaderboard summary:hover,
 .game-controls button:hover {
-  background: rgba(13, 56, 65, 0.95);
-  border-color: rgba(183, 216, 196, 0.56);
+  background: var(--surface-tertiary, ButtonFace);
+  border-color: var(--muted, ButtonText);
 }
 
 .leaderboard-panel {
@@ -404,22 +405,22 @@ body {
   margin-top: 6px;
   padding: 10px 12px;
   overflow: auto;
-  border-radius: 12px;
-  border: 1px solid rgba(183, 216, 196, 0.28);
-  background: rgba(6, 32, 38, 0.95);
-  color: #edf8f1;
-  font-size: 0.85rem;
+  border-radius: var(--radius, 0.75rem);
+  border: 1px solid var(--border, ButtonBorder);
+  background: var(--overlay, Canvas);
+  color: var(--overlay-foreground, CanvasText);
+  font-size: var(--text-sm, 0.875rem);
   line-height: 1.45;
   text-align: left;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--overlay-shadow, none);
 }
 
 .personal-record {
   padding-bottom: 6px;
   margin-bottom: 6px;
-  border-bottom: 1px solid rgba(183, 216, 196, 0.18);
-  color: #fde68a;
-  font-weight: 650;
+  border-bottom: 1px solid var(--border, ButtonBorder);
+  color: var(--warning, CanvasText);
+  font-weight: var(--font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
 }
 
@@ -433,8 +434,8 @@ body {
 }
 
 .leaderboard .rank {
-  color: #9dc5b0;
-  font-weight: 600;
+  color: var(--muted, CanvasText);
+  font-weight: var(--font-weight-semibold, 600);
 }
 
 .leaderboard .name {
@@ -444,13 +445,13 @@ body {
 }
 
 .leaderboard .pts {
-  font-weight: 750;
-  color: #f4fbf7;
+  font-weight: var(--font-weight-bold, bold);
+  color: var(--foreground, CanvasText);
 }
 
 .leaderboard-empty {
-  color: #a9d1bc;
-  font-size: 0.8125rem;
+  color: var(--muted, CanvasText);
+  font-size: calc((var(--text-xs, 0.75rem) + var(--text-sm, 0.875rem)) / 2);
 }
 
 .game-controls {
@@ -470,7 +471,7 @@ body {
 button:focus-visible,
 summary:focus-visible,
 .container:focus-visible {
-  outline: 2px solid #fde047;
+  outline: 2px solid var(--focus, Highlight);
   outline-offset: 2px;
 }
 
@@ -480,7 +481,7 @@ summary:focus-visible,
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: #06252c;
+  color: var(--overlay-foreground, CanvasText);
   position: absolute;
   inset: 0;
   z-index: 25;
@@ -492,31 +493,29 @@ summary:focus-visible,
   max-height: calc(100% - 2.5rem);
   overflow: auto;
   padding: clamp(1.15rem, 4vh, 1.85rem);
-  border: 1px solid #c5e2cd;
-  border-radius: 16px;
+  border: 1px solid var(--border, ButtonBorder);
+  border-radius: calc(var(--radius, 0.75rem) * 4 / 3);
   opacity: 0;
-  background: #edf6f0;
+  background: var(--overlay, Canvas);
   position: absolute;
   transform: translateY(16px);
   transition: opacity 180ms ease-out, transform 180ms ease-out;
   pointer-events: none;
   z-index: 2;
   visibility: hidden;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.46);
+  box-shadow: var(--overlay-shadow, none);
 }
 
 .popup-container .popup .title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl, 1.5rem);
   text-align: center;
-  font-weight: 750;
+  font-weight: var(--font-weight-bold, bold);
   margin-bottom: 0.75rem;
-  color: #042229;
 }
 
 .popup-container .popup .popup-details {
-  font-size: 0.9375rem;
+  font-size: var(--text-base, 1rem);
   line-height: 1.45;
-  color: #123840;
   text-align: center;
 }
 
@@ -533,20 +532,20 @@ summary:focus-visible,
 
 .final-score-line {
   margin-top: 0.6rem;
-  font-size: 1.05rem;
+  font-size: var(--text-base, 1rem);
 }
 
 .popup-container .popup .popup-details .num {
-  font-size: 1.45rem;
-  font-weight: 800;
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: var(--font-weight-extrabold, bold);
   font-variant-numeric: tabular-nums;
 }
 
 .popup-container .popup .record {
   margin-top: 0.75rem;
-  font-size: 1rem;
-  font-weight: 750;
-  color: #057a55;
+  font-size: var(--text-base, 1rem);
+  font-weight: var(--font-weight-bold, bold);
+  color: var(--success-soft-foreground, CanvasText);
   text-align: center;
 }
 
@@ -560,28 +559,28 @@ summary:focus-visible,
 
 .popup-container .popup .button-container .button {
   min-height: 44px;
-  font-weight: 700;
-  color: #f4fbf7;
-  font-size: 0.95rem;
+  font-weight: var(--font-weight-bold, bold);
+  color: var(--accent-foreground, HighlightText);
+  font-size: var(--text-base, 1rem);
   text-align: center;
-  background-color: #052c34;
-  border-radius: 10px;
+  background-color: var(--accent, Highlight);
+  border-radius: var(--field-radius, 0.625rem);
   padding: 0.65rem 1.25rem;
   cursor: pointer;
   transition: background-color 150ms ease-out;
 }
 
 .popup-container .popup .button-container .button:hover {
-  background-color: #0a424e;
+  background-color: var(--accent-hover, Highlight);
 }
 
 .popup-container .popup .button-container .button.button-secondary {
-  color: #062b33;
-  background-color: rgba(5, 44, 52, 0.09);
+  color: var(--foreground, ButtonText);
+  background-color: var(--surface-secondary, ButtonFace);
 }
 
 .popup-container .popup .button-container .button.button-secondary:hover {
-  background-color: rgba(5, 44, 52, 0.16);
+  background-color: var(--surface-tertiary, ButtonFace);
 }
 
 .popup-container .popup.active {
@@ -598,7 +597,7 @@ summary:focus-visible,
 .popup-container .mask {
   width: 100%;
   height: 100%;
-  background-color: rgba(1, 12, 16, 0.58);
+  background-color: var(--backdrop, color-mix(in srgb, Canvas 60%, transparent));
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -619,7 +618,7 @@ summary:focus-visible,
   }
 
   .metric-label {
-    font-size: 0.75rem;
+    font-size: var(--text-xs, 0.75rem);
   }
 
   .game-controls {
@@ -630,7 +629,7 @@ summary:focus-visible,
   .game-controls button,
   .leaderboard summary {
     padding: 0.45rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: calc((var(--text-xs, 0.75rem) + var(--text-sm, 0.875rem)) / 2);
   }
 }
 

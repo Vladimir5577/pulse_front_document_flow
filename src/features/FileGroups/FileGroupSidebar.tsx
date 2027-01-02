@@ -575,7 +575,7 @@ export function FileGroupSidebar({
                         ? `Свернуть папку «${node.name}»`
                         : `Раскрыть папку «${node.name}»`
                     }
-                    className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded transition-colors"
+                    className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded-sm transition-colors"
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation();
@@ -665,7 +665,7 @@ export function FileGroupSidebar({
     const treeNodes = buildFolderTree(folders);
     if (treeNodes.length === 0) {
       if (isActive) return null;
-      return <p className="text-muted/80 py-1 pl-8 text-[11px]">Папок нет</p>;
+      return <p className="text-muted/80 py-1 pl-8 text-2xs">Папок нет</p>;
     }
 
     return <div className="mt-1 pl-3">{renderFolderNodes(group, treeNodes, 0)}</div>;
@@ -711,7 +711,7 @@ export function FileGroupSidebar({
             <button
               aria-expanded={isExpanded}
               aria-label={isExpanded ? `Свернуть папки «${group.name}»` : `Показать папки «${group.name}»`}
-              className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded transition-colors"
+              className="text-muted hover:text-foreground grid size-5 shrink-0 place-items-center rounded-sm transition-colors"
               type="button"
               onClick={(event) => {
                 event.stopPropagation();
@@ -764,7 +764,7 @@ export function FileGroupSidebar({
                 {group.name}
               </span>
               {subtitle ? (
-                <span className="text-muted block truncate text-[11px] leading-4">
+                <span className="text-muted block truncate text-2xs leading-4">
                   {subtitle}
                 </span>
               ) : null}
@@ -849,7 +849,7 @@ export function FileGroupSidebar({
           <div className="flex flex-col gap-5">
             {personalGroup ? (
               <section className="flex flex-col gap-1">
-                <h2 className="text-muted px-2 text-[11px] font-medium tracking-wider uppercase">
+                <h2 className="text-muted px-2 text-2xs font-medium tracking-wider uppercase">
                   Личное пространство
                 </h2>
                 {renderCatalogRow(personalGroup)}
@@ -858,7 +858,7 @@ export function FileGroupSidebar({
 
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-1 px-2">
-                <h2 className="text-muted text-[11px] font-medium tracking-wider uppercase">
+                <h2 className="text-muted text-2xs font-medium tracking-wider uppercase">
                   Общие каталоги
                 </h2>
                 <ButtonIcon
@@ -911,7 +911,7 @@ export function FileGroupSidebar({
                   {ownedShared.length > 0 ? (
                     <div className="flex flex-col gap-0.5">
                       {invitedShared.length > 0 ? (
-                        <span className="text-muted/80 px-2 pb-0.5 text-[11px]">Мои</span>
+                        <span className="text-muted/80 px-2 pb-0.5 text-2xs">Мои</span>
                       ) : null}
                       {ownedShared.map(renderCatalogRow)}
                     </div>
@@ -919,7 +919,7 @@ export function FileGroupSidebar({
 
                   {invitedShared.length > 0 ? (
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-muted/80 px-2 pb-0.5 text-[11px]">Доступные мне</span>
+                      <span className="text-muted/80 px-2 pb-0.5 text-2xs">Доступные мне</span>
                       {invitedShared.map(renderCatalogRow)}
                     </div>
                   ) : null}

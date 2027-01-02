@@ -27,8 +27,8 @@ export function AnalyticsChartSkeleton({ showSlider = true }: AnalyticsChartSkel
                   <div className="grid gap-2 pr-[15px] pt-1.5">
                     <Skeleton className="h-5 w-full rounded-xl" />
                     <div className="flex justify-between">
-                      <Skeleton className="h-3 w-14 rounded" />
-                      <Skeleton className="h-3 w-14 rounded" />
+                      <Skeleton className="h-3 w-14 rounded-sm" />
+                      <Skeleton className="h-3 w-14 rounded-sm" />
                     </div>
                   </div>
                 ) : null}
@@ -43,9 +43,9 @@ export function AnalyticsChartSkeleton({ showSlider = true }: AnalyticsChartSkel
             </Card.Header>
             <Card.Content className="flex flex-1 flex-col items-center gap-4 pb-6 pt-4">
               <div className="flex w-full flex-wrap justify-center gap-2">
-                <Skeleton className="h-4 w-24 rounded" />
-                <Skeleton className="h-4 w-28 rounded" />
-                <Skeleton className="h-4 w-20 rounded" />
+                <Skeleton className="h-4 w-24 rounded-sm" />
+                <Skeleton className="h-4 w-28 rounded-sm" />
+                <Skeleton className="h-4 w-20 rounded-sm" />
               </div>
               <Skeleton className="my-auto size-56 rounded-full" />
             </Card.Content>
@@ -53,7 +53,7 @@ export function AnalyticsChartSkeleton({ showSlider = true }: AnalyticsChartSkel
         </div>
       </div>
 
-      <Skeleton className="mt-4 h-3.5 w-44 rounded" />
+      <Skeleton className="mt-4 h-3.5 w-44 rounded-sm" />
     </div>
   );
 }

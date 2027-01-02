@@ -354,7 +354,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
           <button
             type="button"
             className={styles.secondaryBtn}
-            style={{ borderColor: 'rgba(192, 132, 252, 0.7)', color: '#e9d5ff' }}
+            style={{ borderColor: 'var(--ag-endless)', color: 'var(--ag-endless)' }}
             onClick={() => {
               setSelectedId('endlessCobalt');
               centerOnWorldPoint(0, -1040 * GRID_SCALE, Math.max(zoom, 0.78));
@@ -402,10 +402,10 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
               y2={edge.y2}
               stroke={
                 edge.state === 'bought'
-                  ? 'rgba(74, 222, 128, 0.72)'
+                  ? 'color-mix(in srgb, var(--success) 72%, transparent)'
                   : edge.state === 'unlocked'
-                    ? 'rgba(122, 162, 255, 0.62)'
-                    : 'rgba(255, 255, 255, 0.12)'
+                    ? 'color-mix(in srgb, var(--ag-accent) 62%, transparent)'
+                    : 'color-mix(in srgb, var(--foreground) 12%, transparent)'
               }
               strokeWidth={edge.state === 'locked' ? 1.5 : 2.5}
               strokeDasharray={edge.state === 'locked' ? '6 6' : undefined}
@@ -442,10 +442,10 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
                 left: `${nodePosition.sx}px`,
                 top: `${nodePosition.sy}px`,
                 borderColor: maxed
-                  ? '#4ade80'
+                  ? 'var(--success)'
                   : unlocked
                     ? oreColor
-                    : 'rgba(148, 163, 184, 0.25)',
+                    : 'color-mix(in srgb, var(--muted) 25%, transparent)',
               }}
               onMouseEnter={() => setHoveredId(node.id)}
               onMouseLeave={() => setHoveredId(null)}
@@ -512,7 +512,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
             </div>
           ) : !inspectedUnlocked ? (
             <div className={styles.skillCostRow}>
-              <span style={{ color: '#94a3b8' }}>
+              <span style={{ color: 'var(--muted)' }}>
                 Откройте сначала соседний узел дерева
               </span>
             </div>
@@ -533,7 +533,7 @@ export function SkillTreeView({ save, stats, onBuySkill }: SkillTreeViewProps) {
                   className={styles.primaryActionBtn}
                   disabled={!canAffordInspected}
                   onClick={() => onBuySkill(inspectedNode.id, false)}
-                  style={{ padding: '0.58rem 0.9rem', fontSize: '0.86rem' }}
+                  style={{ padding: '0.58rem 0.9rem', fontSize: 'var(--text-sm)' }}
                 >
                   Купить
                 </button>

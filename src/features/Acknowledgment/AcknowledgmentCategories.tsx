@@ -144,7 +144,7 @@ export default function AcknowledgmentCategories() {
         {categoriesLoading && categories.length === 0 ? (
           <div className="space-y-2" aria-hidden>
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-10 w-full rounded" />
+              <Skeleton key={index} className="h-10 w-full rounded-sm" />
             ))}
           </div>
         ) : null}

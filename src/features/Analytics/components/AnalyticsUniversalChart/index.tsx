@@ -284,7 +284,7 @@ export default function AnalyticsUniversalChart({
               </Card.Description>
             </Card.Header>
             <Card.Content className="flex flex-col gap-3">
-              <div className="flex w-full flex-wrap items-center gap-2 text-muted-foreground">
+              <div className="flex w-full flex-wrap items-center gap-2 text-muted">
                 <Switch
                   isSelected={showStacked}
                   size="lg"

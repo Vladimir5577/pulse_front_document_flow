@@ -59,16 +59,16 @@ export function SessionSummaryModal({
           <div
             className={styles.skillCostRow}
             style={{
-              borderColor: 'rgba(250, 204, 21, 0.7)',
-              background: 'rgba(245, 158, 11, 0.16)',
+              borderColor: 'color-mix(in srgb, var(--warning) 70%, transparent)',
+              background: 'var(--warning-soft)',
               gap: '0.75rem',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
               <GameSprite spriteKey={artifact.iconSprite} size={46} alt={artifact.ruName} />
               <div>
-                <div style={{ color: '#f3f5f8', fontWeight: 650 }}>Найден артефакт: {artifact.ruName}</div>
-                <div style={{ fontSize: '0.78rem', color: '#e2e8f0' }}>{artifact.ruDesc}</div>
+                <div style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-semibold)' }}>Найден артефакт: {artifact.ruName}</div>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ag-ink-secondary)' }}>{artifact.ruDesc}</div>
               </div>
             </div>
           </div>
@@ -78,15 +78,15 @@ export function SessionSummaryModal({
           <div
             className={styles.skillCostRow}
             style={{
-              borderColor: summary.d100Multiplied ? '#4ade80' : 'rgba(129, 140, 248, 0.45)',
-              background: summary.d100Multiplied ? 'rgba(34, 197, 94, 0.16)' : 'rgba(49, 46, 129, 0.25)',
+              borderColor: summary.d100Multiplied ? 'var(--success)' : 'color-mix(in srgb, var(--ag-accent) 45%, transparent)',
+              background: summary.d100Multiplied ? 'var(--success-soft)' : 'color-mix(in srgb, var(--ag-accent) 25%, transparent)',
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
               <GameSprite spriteKey="d100" size={28} alt="D100" />
               <span>Бросок D100: выпало <strong>{summary.d100Roll}</strong></span>
             </span>
-            <span style={{ fontWeight: 800, color: summary.d100Multiplied ? '#4ade80' : '#94a3b8' }}>
+            <span style={{ fontWeight: 'var(--font-weight-extrabold)', color: summary.d100Multiplied ? 'var(--success)' : 'var(--muted)' }}>
               {summary.d100Multiplied ? 'ВСЯ РУДА ×5!' : 'Нужно 1, 10 или 100'}
             </span>
           </div>
@@ -109,16 +109,16 @@ export function SessionSummaryModal({
               return (
                 <tr key={ore}>
                   <td>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem', fontWeight: 700, color: def.color }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem', fontWeight: 'var(--font-weight-bold)', color: def.color }}>
                       <GameSprite spriteKey={def.barSprite} size={22} alt={def.ruName} />
                       {def.ruName}
                     </span>
                   </td>
                   <td>{formatGameNumber(gathered)}</td>
-                  <td style={{ color: smelted > 0 ? '#4ade80' : '#94a3b8', fontWeight: 800 }}>
+                  <td style={{ color: smelted > 0 ? 'var(--success)' : 'var(--muted)', fontWeight: 'var(--font-weight-extrabold)' }}>
                     +{formatGameNumber(smelted)}
                   </td>
-                  <td style={{ fontWeight: 700 }}>{formatGameNumber(save.bars[ore])}</td>
+                  <td style={{ fontWeight: 'var(--font-weight-bold)' }}>{formatGameNumber(save.bars[ore])}</td>
                 </tr>
               );
             })}
@@ -130,12 +130,12 @@ export function SessionSummaryModal({
             Опыт: +{formatGameNumber(Math.round(summary.xpGathered * 100))} XP
           </span>
           {summary.levelsGained > 0 && (
-            <span className={styles.menuStatPill} style={{ borderColor: '#4ade80', color: '#86efac' }}>
+            <span className={styles.menuStatPill} style={{ borderColor: 'var(--success)', color: 'var(--success-soft-foreground)' }}>
               Новых уровней: +{summary.levelsGained}
             </span>
           )}
           {summary.talentPointsGained > 0 && (
-            <span className={styles.menuStatPill} style={{ borderColor: 'rgba(122, 162, 255, 0.38)', color: '#dbeafe' }}>
+            <span className={styles.menuStatPill} style={{ borderColor: 'color-mix(in srgb, var(--ag-accent) 38%, transparent)', color: 'var(--ag-accent)' }}>
               Очков талантов: +{summary.talentPointsGained}
             </span>
           )}

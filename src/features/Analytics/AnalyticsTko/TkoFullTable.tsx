@@ -24,7 +24,7 @@ export const TkoFullTable = memo(function TkoFullTable({ onValueClick }: TkoFull
 
   return (
     <>
-      <ButtonLink className="mb-2 text-md font-semibold underline-offset-4" onPress={() => setIsOpen((prev) => !prev)}>
+      <ButtonLink className="mb-2 font-semibold underline-offset-4" onPress={() => setIsOpen((prev) => !prev)}>
         <span className="inline-flex items-center gap-1">
           {isOpen ? 'Скрыть полные данные аналитики ТКО' : 'Полные данные аналитики ТКО'}
           {isOpen ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}

@@ -240,7 +240,7 @@ export function AcknowledgmentFiles({
                           onClick={() => handleOpenRow(file)}
                         >
                           <span
-                            className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.name)}`}
+                            className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold uppercase ${getExtensionBadgeClass(file.name)}`}
                           >
                             {ext.slice(0, 4)}
                           </span>

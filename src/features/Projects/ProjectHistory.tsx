@@ -139,7 +139,7 @@ export function ProjectHistoryPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-foreground text-md font-semibold">История</h2>
+          <h2 className="text-foreground text-base font-semibold">История</h2>
           <Button
             size="sm"
             variant="ghost"

@@ -112,7 +112,7 @@ export function SettingsModal({
           style={{
             marginTop: '0.35rem',
             paddingTop: '0.85rem',
-            borderTop: '1px solid rgba(148, 163, 184, 0.2)',
+            borderTop: '1px solid var(--border)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.55rem',
@@ -120,7 +120,7 @@ export function SettingsModal({
         >
           {confirmingReset ? (
             <>
-              <p className={styles.panelSubtext} style={{ color: '#fda4af' }}>
+              <p className={styles.panelSubtext} style={{ color: 'var(--danger-soft-foreground)' }}>
                 Все слитки, улучшения, кирки, таланты и артефакты будут удалены безвозвратно.
               </p>
               <div className={styles.summaryActions}>

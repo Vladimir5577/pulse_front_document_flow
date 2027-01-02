@@ -148,7 +148,7 @@ function SortablePolygonRow({
               </Chip.Label>
             </Chip>
           </div>
-          <span className="text-muted whitespace-nowrap font-mono text-[11px] tabular-nums">
+          <span className="text-muted whitespace-nowrap font-mono text-2xs tabular-nums">
             {p.weigh_gate_online
               ? `онлайн · ${formatDateTimeRu(p.weigh_gate_last_seen_at)}`
               : p.weigh_gate_last_seen_at
@@ -231,7 +231,7 @@ function SortablePolygonRow({
               </ButtonCopy>
             </div>
             {showFullUrls ? (
-              <div className="text-muted space-y-1 font-mono text-[11px] break-all">
+              <div className="text-muted space-y-1 font-mono text-2xs break-all">
                 <div>GET: {carsUrl}</div>
                 <div>POST: {postUrl}</div>
               </div>

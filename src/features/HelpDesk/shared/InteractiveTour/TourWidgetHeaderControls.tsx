@@ -24,7 +24,7 @@ export function TourWidgetHeaderControls({
   return (
     <div
       className={cn(
-        'bg-default/70 ring-border/50 flex shrink-0 items-center rounded-lg p-0.5 shadow-sm ring-1',
+        'bg-default/70 ring-border/50 flex shrink-0 items-center rounded-lg p-0.5 shadow-surface ring-1',
         className,
       )}
     >

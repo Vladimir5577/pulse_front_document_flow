@@ -42,7 +42,7 @@ function FileGlyph({ file }: { file: InventoryUpdFile }) {
     return <FileLetterW className="text-accent size-5 shrink-0" aria-hidden />;
   }
   if (extension === 'xls' || extension === 'xlsx') {
-    return <FileLetterX className="text-emerald-600 size-5 shrink-0" aria-hidden />;
+    return <FileLetterX className="text-success size-5 shrink-0" aria-hidden />;
   }
 
   return <File className="text-muted size-5 shrink-0" aria-hidden />;
@@ -135,7 +135,7 @@ export function InventoryUpdCard({
         {!isReady && updDetailLoading ? (
           <div className="space-y-2" aria-hidden>
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-5 w-full rounded" />
+              <Skeleton key={index} className="h-5 w-full rounded-sm" />
             ))}
           </div>
         ) : null}

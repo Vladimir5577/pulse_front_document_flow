@@ -161,7 +161,7 @@ export default function AnalyticsSummary() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           {periodLabel ? (
-            <p className="text-xl font-bold tabular-nums text-muted-foreground">{periodLabel}</p>
+            <p className="text-xl font-bold tabular-nums text-muted">{periodLabel}</p>
           ) : null}
         </div>
         <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export default function AnalyticsSummary() {
       <RatingDiffChart data={branchRatingSummary} />
 
       <ButtonLink
-        className="mb-2 text-md font-semibold underline-offset-4"
+        className="mb-2 font-semibold underline-offset-4"
         onPress={() => setIsDetailsOpen((prev) => !prev)}
       >
         <span className="inline-flex items-center gap-1">

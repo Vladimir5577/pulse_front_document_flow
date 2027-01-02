@@ -391,19 +391,21 @@ export function EditTime() {
                 ? `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}`
                 : `Запланировано: ${formatDuration(planned)}, Записано: ${formatDuration(logged)}`
             }
-            className="relative h-[18px] w-full overflow-hidden bg-orange-500"
+            className="relative flex h-[18px] w-full overflow-hidden bg-surface"
           >
             <div
-              className="absolute inset-y-0 left-0 bg-green-600"
+              className="bg-success/30"
               style={{ width: `${(spentWithin / totalMinutes) * 100}%` }}
             />
             {overMinutes > 0 ? (
               <div
-                className="absolute inset-y-0 right-0 bg-danger"
+                className="bg-danger/30"
                 style={{ width: `${(overMinutes / totalMinutes) * 100}%` }}
               />
-            ) : null}
-            <span className="relative z-10 flex h-full w-full items-center justify-between px-1.5 text-[11px] leading-none text-white">
+            ) : (
+              <div className="flex-1 bg-warning/30" />
+            )}
+            <span className="absolute inset-0 flex items-center justify-between px-1.5 text-2xs leading-none text-surface-foreground">
               <span>Записано: {formatDuration(logged)}</span>
               <span>
                 План: {formatDuration(planned)}

@@ -48,8 +48,7 @@ export default function AnalyticsHeader({ backLinkTitle }: AnalyticsHeaderProps)
   }
 
   return (
-    <div
-      className="flex flex-col gap-4 md:px-6">
+    <div className="flex flex-col gap-4 px-4 md:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 empty:hidden">
         <HeaderPeriodsRange />
       </div>

@@ -29,7 +29,7 @@ export function ColumnColorPalette({ activeColor, disabled = false, onSelect }: 
             } ${
               disabled
                 ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-sm'
+                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-surface'
             }`}
             style={{ backgroundColor: optionColor }}
             disabled={disabled}
@@ -39,7 +39,7 @@ export function ColumnColorPalette({ activeColor, disabled = false, onSelect }: 
               onSelect(option.id);
             }}
           >
-            {isActive ? <Check className="text-background size-3" /> : null}
+            {isActive ? <Check className="size-4 rounded-full bg-background p-0.5 text-foreground" /> : null}
           </button>
         );
       })}

@@ -307,7 +307,7 @@ export function FileGroupPickerDialog({
               <nav aria-label="Путь в каталоге" className="flex flex-wrap items-center gap-1 text-xs">
                 <button
                   className={cn(
-                    'rounded px-1.5 py-0.5 transition-colors',
+                    'rounded-sm px-1.5 py-0.5 transition-colors',
                     folderId === null
                       ? 'text-foreground font-medium'
                       : 'text-muted hover:text-foreground hover:bg-default/60',
@@ -325,7 +325,7 @@ export function FileGroupPickerDialog({
                       <ChevronRight className="text-muted size-3 shrink-0" />
                       <button
                         className={cn(
-                          'max-w-40 truncate rounded px-1.5 py-0.5 transition-colors',
+                          'max-w-40 truncate rounded-sm px-1.5 py-0.5 transition-colors',
                           isCurrent
                             ? 'text-foreground font-medium'
                             : 'text-muted hover:text-foreground hover:bg-default/60',

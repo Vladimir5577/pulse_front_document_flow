@@ -10,6 +10,24 @@ type FrogSavedState = {
   bestScore: number;
 };
 
+const frogThemeTokens = [
+  'foreground', 'muted', 'border', 'focus', 'backdrop', 'surface', 'surface-secondary',
+  'surface-tertiary', 'surface-shadow', 'overlay', 'overlay-foreground', 'overlay-shadow',
+  'accent', 'accent-hover', 'accent-foreground', 'warning', 'warning-foreground',
+  'success-soft-foreground', 'radius', 'field-radius', 'text-xs', 'text-sm', 'text-base',
+  'text-xl', 'text-2xl', 'font-weight-medium', 'font-weight-semibold', 'font-weight-bold',
+  'font-weight-extrabold',
+];
+
+function applyFrogTheme(frame: HTMLIFrameElement) {
+  const root = frame.contentDocument?.documentElement;
+  if (!root) return;
+  const theme = getComputedStyle(frame);
+  for (const token of frogThemeTokens) {
+    root.style.setProperty(`--${token}`, theme.getPropertyValue(`--${token}`));
+  }
+}
+
 function readFrogSavedState(accountId?: number | string | null): FrogSavedState {
   if (typeof window === 'undefined') {
     return { highestLevel: 1, bestScore: 0 };
@@ -85,6 +103,22 @@ export function FrogGameHost() {
   const isAuthenticated = useAppSelector((state) => Boolean(state.auth.accessToken));
   const accountId = useAppSelector((state) => state.auth.user?.id ?? null);
   const zumaBoard = useAppSelector((state) => state.restGames.leaders.zuma);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const syncTheme = () => applyFrogTheme(frame);
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+    document.head.addEventListener('load', syncTheme, true);
+    return () => {
+      observer.disconnect();
+      document.head.removeEventListener('load', syncTheme, true);
+    };
+  }, []);
 
   const postToFrogFrame = useCallback((payload: Record<string, unknown>) => {
     const targetWindow = iframeRef.current?.contentWindow;
@@ -216,6 +250,7 @@ export function FrogGameHost() {
     <iframe
       ref={iframeRef}
       src="/rest/index.html"
+      onLoad={(event) => applyFrogTheme(event.currentTarget)}
       title="Лягуш"
       allow="fullscreen"
       className="block h-full w-full border-0"

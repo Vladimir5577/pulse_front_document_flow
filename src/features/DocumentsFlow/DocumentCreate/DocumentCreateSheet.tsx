@@ -1,7 +1,6 @@
 'use client';
 
 import { Calendar, Xmark } from '@gravity-ui/icons';
-import { Sheet } from '@heroui-pro/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -13,6 +12,7 @@ import {
   Spinner,
   TextArea,
   TextField,
+  Sheet,
 } from '@heroui/react';
 
 import { toast } from '@/components/Toast';

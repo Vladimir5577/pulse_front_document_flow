@@ -27,7 +27,7 @@ export function InventoryOrgPathCell({ path, name, className }: InventoryOrgPath
   return (
     <span className={cn('flex min-w-0 flex-col', className)} title={path ?? name}>
       {ancestors ? (
-        <span className="text-muted truncate text-[11px] leading-tight">{ancestors}</span>
+        <span className="text-muted truncate text-2xs leading-tight">{ancestors}</span>
       ) : null}
       <span className="text-foreground truncate text-sm leading-snug">{leaf}</span>
     </span>

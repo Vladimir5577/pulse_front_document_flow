@@ -28,7 +28,7 @@ export function ReportDiffValue({
 
   return (
     <span className="inline-flex flex-col items-end leading-tight">
-      <span className="text-muted text-[11px] font-normal line-through">
+      <span className="text-muted text-2xs font-normal line-through">
         {oldText}
       </span>
       <span className={negativeClass ? `${negativeClass} font-semibold` : 'text-success font-semibold'}>

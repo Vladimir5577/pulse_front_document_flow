@@ -37,7 +37,7 @@ function formatMetricValueWithUnit(
   return (
     <>
       <span className="tabular-nums">{value}</span>
-      <span className="ml-1 text-muted-foreground">{metric.unit}</span>
+      <span className="ml-1 text-muted">{metric.unit}</span>
     </>
   );
 }

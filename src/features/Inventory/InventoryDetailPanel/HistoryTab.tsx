@@ -22,8 +22,8 @@ export function HistoryTab({ history, historyLoading }: HistoryTabProps) {
         <div className="space-y-2" aria-hidden>
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="space-y-1.5 py-2">
-              <Skeleton className="h-4 w-40 rounded" />
-              <Skeleton className="h-3 w-64 max-w-full rounded" />
+              <Skeleton className="h-4 w-40 rounded-sm" />
+              <Skeleton className="h-3 w-64 max-w-full rounded-sm" />
             </div>
           ))}
         </div>

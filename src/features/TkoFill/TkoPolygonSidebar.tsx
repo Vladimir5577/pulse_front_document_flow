@@ -59,7 +59,7 @@ export function TkoPolygonSidebar({
                     className={cn(
                       'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm no-underline transition-colors',
                       isSelected
-                        ? 'bg-accent text-accent-foreground font-semibold shadow-xs'
+                        ? 'bg-accent text-accent-foreground font-semibold shadow-surface'
                         : 'text-foreground hover:bg-default/50',
                     )}
                     href={getPolygonHref(polygon.id)}
@@ -97,7 +97,7 @@ export function TkoPolygonSidebar({
                       <span
                         aria-label={`Заполнено дней: ${filledDays} из 7`}
                         className={cn(
-                          'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums',
+                          'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-2xs leading-none tabular-nums',
                           isSelected
                             ? 'bg-accent-foreground/20 text-accent-foreground'
                             : 'bg-success/15 text-success',

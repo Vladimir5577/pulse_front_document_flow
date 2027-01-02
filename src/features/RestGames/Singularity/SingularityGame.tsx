@@ -1363,9 +1363,9 @@ export function SingularityGame() {
                     {lastSummary.breakthroughs.length > 0 && (
                       <div
                         style={{
-                          fontSize: '0.84rem',
+                          fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)',
                           color: 'var(--success)',
-                          fontWeight: 600,
+                          fontWeight: 'var(--font-weight-semibold)',
                         }}
                       >
                         Открыта новая эпоха: {lastSummary.breakthroughs.join(', ')}! Переходите на

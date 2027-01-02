@@ -97,7 +97,7 @@ export function GarbageTrucksChart({ title, volumeKeys, weightKey }: GarbageTruc
       {hasValidDensityData ? (
         <ContainersAndScrapChart chartData={chartData} unit={DENSITY_UNIT} curveType={lineType} maxHeight={300} />
       ) : (
-        <p className="text-sm text-muted-foreground">Недостаточно данных для расчета</p>
+        <p className="text-sm text-muted">Недостаточно данных для расчета</p>
       )}
     </div>
   );

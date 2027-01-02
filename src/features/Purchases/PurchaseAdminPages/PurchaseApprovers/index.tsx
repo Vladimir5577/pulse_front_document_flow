@@ -197,7 +197,7 @@ export default function PurchaseApprovers() {
               Список пуст — директор сможет только отправить заявку сразу в отдел закупок.
             </p>
           ) : (
-            <ol className="divide-default-200 divide-y">
+            <ol className="divide-separator divide-y">
               {approvers.map((approver, index) => (
                 <li key={approver.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="text-muted w-6 text-sm">{index + 1}</span>
@@ -213,7 +213,7 @@ export default function PurchaseApprovers() {
                         </span>
                       ) : (
                         approver.roles.map((role) => (
-                          <Chip key={role.code} size="sm" color="accent" variant="primary" className="text-white">
+                          <Chip key={role.code} size="sm" color="accent" variant="primary">
                             {role.name}
                           </Chip>
                         ))

@@ -83,12 +83,12 @@ export function TourHighlight() {
           left: `${holeLeft}px`,
           width: `${holeWidth}px`,
           height: `${holeHeight}px`,
-          boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 0 0 9999px var(--backdrop)',
         }}
       />
 
       <div
-        className="border-accent pointer-events-none fixed animate-pulse rounded-xl border-2 shadow-[0_0_15px_rgba(var(--accent-rgb,99,102,241),0.6)] transition-all duration-200"
+        className="border-accent pointer-events-none fixed animate-pulse rounded-xl border-2 shadow-[0_0_calc(var(--spacing)*4)] shadow-accent/60 transition-all duration-200"
         style={{
           zIndex: TOUR_Z_HIGHLIGHT_BORDER,
           top: `${borderTop}px`,

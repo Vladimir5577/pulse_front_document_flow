@@ -621,7 +621,7 @@ export function QuickPurchaseKiosk() {
           >
             <ListCheck className="size-4" />
             {cart.length > 0 ? (
-              <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+              <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 py-0.5 text-3xs font-semibold leading-none text-accent-foreground">
                 {cart.length >= 100 ? '99+' : cart.length}
               </span>
             ) : null}
@@ -759,7 +759,7 @@ function ProductTile({
             <div className="bg-default/40 relative aspect-[3/2] overflow-hidden rounded-xl">
               <CatalogArt src={product.imageUrl} />
               {quantity > 0 ? (
-                <span className="bg-accent text-accent-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold">
+                <span className="bg-accent text-accent-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-2xs font-semibold">
                   {quantity}
                 </span>
               ) : null}
@@ -773,7 +773,7 @@ function ProductTile({
           </Card.Title>
         </Card.Header>
       </button>
-      <div className="bg-background/90 pointer-events-none absolute top-2 left-2 z-10 flex flex-col rounded-lg opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100">
+      <div className="bg-overlay/90 pointer-events-none absolute top-2 left-2 z-10 flex flex-col rounded-lg opacity-0 shadow-overlay group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100">
         <Button
           isIconOnly
           size="sm"

@@ -96,7 +96,7 @@ function formatMetricValueWithUnit(
   return (
     <>
       <span className="tabular-nums">{value}</span>
-      <span className="ml-1 text-muted-foreground">{metric.unit}</span>
+      <span className="ml-1 text-muted">{metric.unit}</span>
     </>
   );
 }
@@ -319,13 +319,13 @@ export function TkoWeekModal({ isOpen, onOpenChange, valueProps }: TkoWeekModalP
                                 .filter(Boolean)
                                 .join(' ')}
                             >
-                              <Table.Cell className="pl-6 text-muted-foreground font-normal">
+                              <Table.Cell className="pl-6 text-muted font-normal">
                                 {vehicle.name} (ч)
                               </Table.Cell>
                               {weekData.days.map((day) => (
                                 <Table.Cell
                                   key={`machinery_${vehicle.id}-${day.date}`}
-                                  className="text-muted-foreground"
+                                  className="text-muted"
                                 >
                                   {formatMetricValueWithUnit(
                                     day.machineryValues?.[String(vehicle.id)] ?? '',
@@ -334,7 +334,7 @@ export function TkoWeekModal({ isOpen, onOpenChange, valueProps }: TkoWeekModalP
                                 </Table.Cell>
                               ))}
                               <Table.Cell>
-                                <span className="text-muted-foreground font-medium tabular-nums">
+                                <span className="text-muted font-medium tabular-nums">
                                   {formatMetricValueWithUnit(vehicleTotal, MACHINERY_METRIC)}
                                 </span>
                               </Table.Cell>

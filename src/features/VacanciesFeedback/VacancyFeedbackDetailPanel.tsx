@@ -34,11 +34,11 @@ import { VACANCY_FEEDBACK_STATUS_CHOICES } from './constants';
 import { getVacancyFeedbackStatusColor } from './utils';
 
 const ACTIVE_STATUS_BUTTON_CLASS = {
-  accent: 'bg-accent text-white hover:bg-accent/90',
-  warning: 'bg-warning text-white hover:bg-warning/90',
-  success: 'bg-success text-white hover:bg-success/90',
-  danger: 'bg-danger text-white hover:bg-danger/90',
-  default: 'bg-foreground text-white hover:bg-foreground/90',
+  accent: 'bg-accent text-accent-foreground hover:bg-accent/90',
+  warning: 'bg-warning text-warning-foreground hover:bg-warning/90',
+  success: 'bg-success text-success-foreground hover:bg-success/90',
+  danger: 'bg-danger text-danger-foreground hover:bg-danger/90',
+  default: 'bg-foreground text-background hover:bg-foreground/90',
 } as const;
 
 type VacancyFeedbackDetailPanelProps = {

@@ -98,7 +98,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
         {tab === 'stats' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#94a3b8', marginBottom: '0.45rem' }}>
+              <div style={{ fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)', fontWeight: 'var(--font-weight-extrabold)', color: 'var(--muted)', marginBottom: '0.45rem' }}>
                 Общий прогресс
               </div>
               <div className={styles.statsGrid}>
@@ -120,7 +120,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
             </div>
 
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#94a3b8', marginBottom: '0.45rem' }}>
+              <div style={{ fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)', fontWeight: 'var(--font-weight-extrabold)', color: 'var(--muted)', marginBottom: '0.45rem' }}>
                 Таланты и события
               </div>
               <div className={styles.statsGrid}>
@@ -134,7 +134,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
             </div>
 
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#94a3b8', marginBottom: '0.45rem' }}>
+              <div style={{ fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)', fontWeight: 'var(--font-weight-extrabold)', color: 'var(--muted)', marginBottom: '0.45rem' }}>
                 Добыто рудных камней (жилы / полные)
               </div>
               <div className={styles.statsGrid}>
@@ -167,14 +167,14 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
                   className={`${styles.achievementCard} ${unlocked ? '' : styles.achievementCardLocked}`}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <strong style={{ fontSize: '0.86rem', color: unlocked ? '#86efac' : '#cbd5e1' }}>
+                    <strong style={{ fontSize: 'var(--text-sm)', color: unlocked ? 'var(--success-soft-foreground)' : 'var(--ag-ink-secondary)' }}>
                       {achievement.ruTitle}
                     </strong>
-                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: unlocked ? '#4ade80' : '#64748b' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-extrabold)', color: unlocked ? 'var(--success)' : 'var(--muted)' }}>
                       {unlocked ? 'Открыто' : 'Закрыто'}
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>{achievement.ruDesc}</span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ag-ink-secondary)' }}>{achievement.ruDesc}</span>
                 </div>
               );
             })}
@@ -197,7 +197,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
                 {leaderboard.personal != null && (
                   <div className={styles.skillCostRow}>
                     <span>Ваш рекорд на портале</span>
-                    <strong style={{ color: '#f3f5f8' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
+                    <strong style={{ color: 'var(--foreground)' }}>{leaderboard.personal.toLocaleString('ru-RU')} камней</strong>
                   </div>
                 )}
                 {leaderboard.items.length > 0 ? (
@@ -214,7 +214,7 @@ export function StatsModal({ save, stats, onClose }: StatsModalProps) {
                         <tr key={`${entry.name}-${rowIndex}`}>
                           <td>{rowIndex + 1}</td>
                           <td>{entry.name}</td>
-                          <td style={{ fontWeight: 650, color: '#f3f5f8' }}>
+                          <td style={{ fontWeight: 'var(--font-weight-semibold)', color: 'var(--foreground)' }}>
                             {entry.score.toLocaleString('ru-RU')}
                           </td>
                         </tr>

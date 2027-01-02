@@ -5,18 +5,18 @@ import { cn } from '@/lib/utils';
 export type KpiColor = 'success' | 'danger' | 'muted' | 'accent' | 'foreground';
 
 const kpiColorClasses: Record<KpiColor, string> = {
-  success: 'text-success',
-  danger: 'text-danger',
-  muted: 'text-muted-foreground',
-  accent: 'text-accent',
+  success: 'text-success-soft-foreground',
+  danger: 'text-danger-soft-foreground',
+  muted: 'text-muted',
+  accent: 'text-accent-soft-foreground',
   foreground: 'text-foreground',
 };
 
 const kpiColorValues: Record<KpiColor, string> = {
   success: 'var(--success)',
-  danger: 'var(--color-danger)',
-  muted: 'var(--muted-foreground)',
-  accent: 'var(--color-accent)',
+  danger: 'var(--danger)',
+  muted: 'var(--muted)',
+  accent: 'var(--accent)',
   foreground: 'var(--foreground)',
 };
 
@@ -78,21 +78,11 @@ export const Delta = React.memo(function Delta({
   color?: KpiColor;
 }) {
   const sym = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '→';
+  const tone = color ?? (dir === 'up' ? 'success' : dir === 'down' ? 'danger' : 'muted');
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 text-xs font-semibold',
-        color
-          ? kpiColorClasses[color]
-          : {
-            'text-success': dir === 'up',
-            'text-danger': dir === 'down',
-            'text-muted-foreground': dir === 'flat',
-          },
-      )}
-    >
+    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', kpiColorClasses[tone])}>
       {sym}&nbsp;{value}
-      {suffix && <span className="ml-1 font-medium text-muted-foreground">{suffix}</span>}
+      {suffix && <span className="ml-1 font-medium text-muted">{suffix}</span>}
     </span>
   );
 });
@@ -134,17 +124,17 @@ export const KpiCard = React.memo(function KpiCard({
           'flex flex-col gap-2',
           isHoverEffect && [
             '[transform:translate3d(0,0,0)] will-change-transform',
-            'shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
-            'transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
-            'hover:[transform:translate3d(0,-2px,0)] hover:shadow-[0_4px_12px_-3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]',
+            'shadow-surface',
+            'transition-[transform,box-shadow] duration-500 ease-out-fluid motion-reduce:transition-none',
+            'hover:[transform:translate3d(0,-2px,0)] hover:shadow-overlay',
             'motion-reduce:hover:[transform:translate3d(0,0,0)]',
-            'motion-reduce:hover:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--foreground)_6%,transparent)]',
+            'motion-reduce:hover:shadow-surface',
           ],
         )}
       >
         <Card.Header className="pb-0">
           <div className="flex items-center gap-2">
-            <div className="text-sm font-medium text-muted-foreground">{title}</div>
+            <div className="text-sm font-medium text-muted">{title}</div>
             <div className="ml-auto">
               {status ? (
                 <Badge
@@ -162,7 +152,7 @@ export const KpiCard = React.memo(function KpiCard({
         <Card.Content className="flex-grow">
           <div className="text-3xl font-bold">
             {value}
-            {unit && <span className="ml-1 text-md font-semibold text-muted-foreground">{unit}</span>}
+            {unit && <span className="ml-1 text-base font-semibold text-muted">{unit}</span>}
           </div>
         </Card.Content>
         <Card.Footer className="flex items-center justify-between gap-2">
@@ -176,7 +166,7 @@ export const KpiCard = React.memo(function KpiCard({
       </Card>
       {dataNotActual ? (
         <div className="bg-background/60 pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl">
-          <span className="inline-flex shrink-0 rotate-340 items-center rounded-2xl bg-[color-mix(in_oklab,var(--color-danger)_15%,var(--background))] px-2 py-0 text-xs font-medium leading-5 text-danger">
+          <span className="inline-flex shrink-0 rotate-340 items-center rounded-2xl bg-danger-soft px-2 py-0 text-xs font-medium leading-5 text-danger-soft-foreground">
             Данные уточняются
           </span>
         </div>

@@ -64,7 +64,7 @@ export function CategoriesBlock() {
   return (
     <div
       id="tour-news-categories"
-      className="rounded-2xl border border-default-200 bg-surface p-3 shadow-sm"
+      className="rounded-2xl border border-border bg-surface p-3 shadow-surface"
     >
       <h4 className="px-3 py-1.5 text-xs font-bold text-muted uppercase tracking-wider">
         Категории
@@ -82,17 +82,17 @@ export function CategoriesBlock() {
               className={`cursor-pointer flex items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 text-left ${
                 isActive
                   ? 'bg-accent/10 text-accent font-semibold'
-                  : 'text-muted-foreground hover:bg-default-100 hover:text-foreground'
+                  : 'text-muted hover:bg-surface-secondary hover:text-foreground'
               }`}
             >
               <div className="flex items-center gap-2 truncate">
                 {isUnacknowledgedOption ? (
                   <Clock
-                    className={`size-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted-foreground'}`}
+                    className={`size-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`}
                   />
                 ) : (
                   <FileText
-                    className={`size-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted-foreground'}`}
+                    className={`size-4 shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`}
                   />
                 )}
                 <span className="truncate">{option.label.split(' (')[0]}</span>

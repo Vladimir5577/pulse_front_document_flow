@@ -63,7 +63,7 @@ export function StackedChartXAxis({ chartData, onChartClick }: Props) {
               y={ty}
               dy={16}
               textAnchor="middle"
-              className="cursor-pointer !fill-[var(--accent-foreground)]"
+              className="cursor-pointer !fill-accent-foreground"
               onClick={(event) => handleXAxisTickClick(event, label)}
             >
               {label.slice(0, 12)}

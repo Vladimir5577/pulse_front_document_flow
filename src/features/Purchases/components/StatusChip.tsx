@@ -14,12 +14,7 @@ export function StatusChip({ status, currentStage }: StatusChipProps) {
   const color = inExecution ? 'warning' : getPurchaseStatusColor(status.value);
 
   return (
-    <Chip
-      size="sm"
-      color={color}
-      variant="primary"
-      className={color !== 'default' ? 'text-white' : ''}
-    >
+    <Chip size="sm" color={color} variant="primary">
       {inExecution ? 'На исполнении' : status.label}
     </Chip>
   );

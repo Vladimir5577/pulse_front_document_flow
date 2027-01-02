@@ -3,10 +3,11 @@ html.balanced-light,
 html[data-theme='balanced-light'] {
   color-scheme: light;
   --balanced-chrome: #343434B8;
-  --board-toolbar-bg: #343434B8;
+  --balanced-gradient: linear-gradient(75deg, #b1d3e6, #7e93ae);
+  --board-toolbar-bg: var(--balanced-chrome);
   --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
-  --board-tab-radius: 4px;
+  --board-tab-radius: calc(var(--radius) / 2);
   --board-tab-active-bg: oklch(100% 0 0 / 0.11);
   --board-tab-hover-bg: oklch(100% 0 0 / 0.075);
   --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.14);
@@ -49,8 +50,7 @@ html[data-board-style='b'][data-theme='balanced-dark'] {
 html.balanced-light body,
 html[data-theme='balanced-light'] body {
   background-color: transparent;
-  background-image: url(/dashboard-background.svg),
-    linear-gradient(75deg, #b1d3e6, #7e93ae);
+  background-image: url(/dashboard-background.svg), var(--balanced-gradient);
   background-repeat: repeat;
   background-blend-mode: soft-light;
 }
@@ -85,8 +85,6 @@ html[data-theme='balanced-light'] .app-chrome-header {
   --muted: oklch(70.5% 0.015 286.067);
   --default: oklch(100% 0 0 / 0.16);
   --default-foreground: var(--snow);
-  --color-default: oklch(100% 0 0 / 0.16);
-  --color-default-foreground: var(--snow);
 }
 
 /* Chrome header: icon-кнопки в том же стиле, что board-toolbar / settings-panel */
@@ -130,7 +128,7 @@ html[data-theme='balanced-light'] .sidebar [data-slot='sidebar-group-label'] .si
 html.balanced-dark .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading,
 html[data-theme='balanced-dark'] .sidebar [data-slot='sidebar-group-label'] .sidebar-group-heading {
   color: var(--foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.01em;
   transition:
     color 140ms ease,
@@ -215,10 +213,11 @@ html[data-theme='balanced-dark'] {
   --field-shadow: 0 0 0 0 transparent inset;
 
   --balanced-chrome: lab(22.28% 0 0 / 0.4);
-  --board-toolbar-bg: lab(22.28% 0 0 / 0.4);
+  --balanced-gradient: linear-gradient(75deg, #1a3348, #0d1824);
+  --board-toolbar-bg: var(--balanced-chrome);
   --board-toolbar-border-top: oklch(100% 0 0 / 0.16);
   --board-toolbar-border-bottom: oklch(100% 0 0 / 0.2);
-  --board-tab-radius: 4px;
+  --board-tab-radius: calc(var(--radius) / 2);
   --board-tab-active-bg: oklch(100% 0 0 / 0.11);
   --board-tab-hover-bg: oklch(100% 0 0 / 0.075);
   --board-tab-mobile-active-bg: oklch(100% 0 0 / 0.14);
@@ -242,7 +241,7 @@ html[data-theme='balanced-dark'] body {
   position: relative;
   z-index: 0;
   background-color: transparent;
-  background-image: linear-gradient(75deg, #1a3348, #0d1824);
+  background-image: var(--balanced-gradient);
 }
 
 html.balanced-dark body::before,
@@ -293,8 +292,6 @@ html[data-theme='balanced-dark'] .settings-panel {
   --muted: oklch(70.5% 0.015 286.067);
   --default: oklch(100% 0 0 / 0.16);
   --default-foreground: var(--snow);
-  --color-default: oklch(100% 0 0 / 0.16);
-  --color-default-foreground: var(--snow);
 }
 
 html.balanced-light .analytics-layout,
@@ -310,7 +307,7 @@ html[data-theme='balanced-dark'] .documents-flow-detail-panel {
   background-color: var(--balanced-detail-surface);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border-left-color: oklch(100% 0 0 / 0.12);
+  border-left-color: color-mix(in oklab, var(--white) 12%, transparent);
   box-shadow: none;
 }
 
@@ -368,7 +365,7 @@ html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizon
   html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before,
   html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before,
   html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-hovered='true']::before {
-    background-color: color-mix(in oklab, var(--balanced-flow-chrome) 88%, white 12%);
+    background-color: color-mix(in oklab, var(--balanced-flow-chrome) 88%, var(--white) 12%);
   }
 }
 
@@ -380,14 +377,14 @@ html.balanced-light .projects-resizable .resizable__handle--horizontal[data-resi
 html[data-theme='balanced-light'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before,
 html.balanced-dark .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before,
 html[data-theme='balanced-dark'] .projects-resizable .resizable__handle--horizontal[data-resize-handle-state='drag']::before {
-  background-color: color-mix(in oklab, var(--balanced-flow-chrome) 82%, white 18%);
+  background-color: color-mix(in oklab, var(--balanced-flow-chrome) 82%, var(--white) 18%);
 }
 
 html.balanced-light .projects-resizable [data-slot='resizable-handle-indicator'],
 html[data-theme='balanced-light'] .projects-resizable [data-slot='resizable-handle-indicator'],
 html.balanced-dark .projects-resizable [data-slot='resizable-handle-indicator'],
 html[data-theme='balanced-dark'] .projects-resizable [data-slot='resizable-handle-indicator'] {
-  background-color: oklch(100% 0 0 / 0.08);
+  background-color: color-mix(in oklab, var(--white) 8%, transparent);
 }
 
 html.balanced-light .projects-detail-panel,
@@ -564,7 +561,7 @@ html.balanced-light .projects-board-toolbar .tabs--secondary .tabs__tab:not([dat
 html[data-theme='balanced-light'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
 html.balanced-dark .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']),
 html[data-theme='balanced-dark'] .projects-board-toolbar .tabs--secondary .tabs__tab:not([data-selected='true']) {
-  color: oklch(82% 0.01 286);
+  color: var(--board-control-text);
   opacity: 1;
   border-radius: var(--board-tab-radius);
   transition:
@@ -598,7 +595,7 @@ html.balanced-light .projects-board-toolbar .tabs__indicator,
 html[data-theme='balanced-light'] .projects-board-toolbar .tabs__indicator,
 html.balanced-dark .projects-board-toolbar .tabs__indicator,
 html[data-theme='balanced-dark'] .projects-board-toolbar .tabs__indicator {
-  border-radius: 999px;
+  border-radius: calc(infinity * 1px);
   width: auto !important;
   height: var(--board-tab-indicator-height) !important;
   min-height: var(--board-tab-indicator-height);
@@ -650,9 +647,9 @@ html.balanced-light .projects-board-toolbar kbd,
 html[data-theme='balanced-light'] .projects-board-toolbar kbd,
 html.balanced-dark .projects-board-toolbar kbd,
 html[data-theme='balanced-dark'] .projects-board-toolbar kbd {
-  background-color: oklch(100% 0 0 / 0.06);
+  background-color: color-mix(in oklab, var(--white) 6%, transparent);
   border-color: var(--board-control-border);
-  color: oklch(88% 0.006 286);
+  color: var(--board-control-text);
 }
 
 @media (hover: hover) {
@@ -813,7 +810,7 @@ html[data-theme='balanced-dark'] .projects-board-toolbar .board-move-buttons__bt
 /* Kanban: кнопка «Добавить колонку» (balanced-light) */
 html.balanced-light .kanban-add-column-btn,
 html[data-theme='balanced-light'] .kanban-add-column-btn {
-  background-color: oklch(100% 0 0 / 0.22);
+  background-color: color-mix(in oklab, var(--white) 22%, transparent);
   border-color: var(--board-control-border);
   color: var(--board-control-text);
 }
@@ -822,7 +819,7 @@ html[data-theme='balanced-light'] .kanban-add-column-btn {
 
   html.balanced-light .kanban-add-column-btn:hover,
   html[data-theme='balanced-light'] .kanban-add-column-btn:hover {
-    background-color: oklch(100% 0 0 / 0.28);
+    background-color: color-mix(in oklab, var(--white) 28%, transparent);
   }
 }
 
@@ -831,5 +828,5 @@ html.balanced-light .spinner.spinner-balanced,
 html[data-theme='balanced-light'] .spinner.spinner-balanced,
 html.balanced-dark .spinner.spinner-balanced,
 html[data-theme='balanced-dark'] .spinner.spinner-balanced {
-  color: #fff;
+  color: var(--white);
 }

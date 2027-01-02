@@ -31,14 +31,14 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
 
   if (stackSeries?.length) {
     return (
-      <div className="grid min-w-36 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
+      <div className="grid min-w-36 items-start gap-1.5 rounded-lg border border-border/50 bg-overlay text-overlay-foreground px-2.5 py-1.5 text-xs/relaxed shadow-overlay">
         <div className="font-medium text-foreground">{title}</div>
         {stackSeries.map((series) => {
           const raw = itemPayload[series.dataKey];
           const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
           return (
             <div key={series.dataKey} className="flex w-full items-center justify-between gap-3">
-              <span className="flex max-w-[200px] items-center gap-1.5 text-muted-foreground">
+              <span className="flex max-w-[200px] items-center gap-1.5 text-muted">
                 <span className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: series.color }} />
                 <span className="truncate">{series.name}</span>
               </span>
@@ -47,7 +47,7 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
           );
         })}
         <div className="mt-1 flex w-full items-center justify-between gap-2 border-t border-border/50 pt-1.5 font-medium">
-          <span className="text-muted-foreground">Всего</span>
+          <span className="text-muted">Всего</span>
           <span>{formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}</span>
         </div>
       </div>
@@ -55,9 +55,9 @@ export function StackedChartTooltip({ active, payload, stackSeries, unit }: Stac
   }
 
   return (
-    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
+    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-overlay text-overlay-foreground px-2.5 py-1.5 text-xs/relaxed shadow-overlay">
       <div className="flex w-full items-center justify-between gap-1">
-        <span className="text-muted-foreground">{`${title}:`}</span>
+        <span className="text-muted">{`${title}:`}</span>
         <span className="font-bold">
           {formatValueWithUnit(Number(itemPayload.value ?? 0), unit)}
         </span>

@@ -35,7 +35,7 @@ export function PurchaseDecisionInboxButton({
       size="lg"
       className={[
         'disabled:!opacity-100 aria-disabled:!opacity-100',
-        count > 0 && tone === 'success' ? '!bg-success !text-white hover:!bg-success/90' : '',
+        count > 0 && tone === 'success' ? '!bg-success !text-success-foreground hover:!bg-success/90' : '',
         className,
       ].filter(Boolean).join(' ')}
       isPending={!loaded}

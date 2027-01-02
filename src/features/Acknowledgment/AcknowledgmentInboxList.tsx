@@ -371,7 +371,7 @@ export function AcknowledgmentInboxList({
                 <Funnel className="text-accent size-4" />
               </ButtonIcon>
               {advancedCount > 0 ? (
-                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-semibold">
+                <span className="bg-accent text-accent-foreground pointer-events-none absolute -top-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full text-3xs font-semibold">
                   {advancedCount}
                 </span>
               ) : null}

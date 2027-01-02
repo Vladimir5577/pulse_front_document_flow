@@ -47,10 +47,10 @@ import {
 } from './fileGroupUtils';
 
 export const FILE_ICONS = {
-  diagram: { Icon: DiagramIcon, className: 'text-violet-600' },
-  word: { Icon: FileLetterW, className: 'text-blue-600' },
-  excel: { Icon: FileLetterX, className: 'text-emerald-600' },
-  slides: { Icon: FileLetterP, className: 'text-orange-500' },
+  diagram: { Icon: DiagramIcon, className: 'text-[color:var(--analytics-series-violet)]' },
+  word: { Icon: FileLetterW, className: 'text-accent' },
+  excel: { Icon: FileLetterX, className: 'text-success' },
+  slides: { Icon: FileLetterP, className: 'text-warning' },
   pdf: { Icon: FileText, className: 'text-danger' },
   image: { Icon: Picture, className: 'text-accent' },
   audio: { Icon: MusicNote, className: 'text-accent' },

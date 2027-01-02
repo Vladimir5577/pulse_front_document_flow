@@ -33,9 +33,9 @@ function ContainersAndScrapChartTooltip({ active, payload, unit }: ContainersAnd
   const valueLabel = unit ? `${formatted} ${unit}` : formatted;
 
   return (
-    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
+    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-overlay text-overlay-foreground px-2.5 py-1.5 text-xs/relaxed shadow-overlay">
       <div className="flex w-full items-center justify-between gap-1">
-        <span className="text-muted-foreground">{item.label ?? ''}</span>
+        <span className="text-muted">{item.label ?? ''}</span>
         <span className="font-bold tabular-nums">{valueLabel}</span>
       </div>
     </div>
@@ -66,7 +66,7 @@ export function ContainersAndScrapChart({
               axisLine={false}
               tickMargin={8}
               interval="preserveStartEnd"
-              tick={{ fill: 'currentColor', fontSize: 12 }}
+              tick={{ fill: 'currentColor', fontSize: 'var(--text-xs)' }}
             />
             <StackedChartYAxis
               chartData={chartData}
@@ -74,14 +74,14 @@ export function ContainersAndScrapChart({
               yDomainMinFromZero
             />
             <Tooltip
-              cursor={{ fill: 'var(--color-accent)', fillOpacity: 0.08 }}
+              cursor={{ fill: 'var(--analytics-series-blue)', fillOpacity: 0.08 }}
               isAnimationActive={false}
               content={<ContainersAndScrapChartTooltip unit={unit} />}
             />
             <Bar
               dataKey="value"
               isAnimationActive={false}
-              fill="var(--accent)"
+              fill="var(--analytics-series-blue)"
               fillOpacity={0.85}
               radius={[4, 4, 0, 0]}
             />

@@ -300,7 +300,7 @@ export function KanbanCardMenu({ task, triggerElement, onOpenChange }: KanbanCar
               </span>
               <div className="my-1 px-2 py-1.5">
                 <div className="flex flex-col">
-                  <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
+                  <span className="text-muted text-3xs font-semibold tracking-wider uppercase">
                     Цвет задачи
                   </span>
                   <CardColorPalette

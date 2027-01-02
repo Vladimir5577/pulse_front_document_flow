@@ -81,7 +81,7 @@ export function SelectColumn({
                 className="min-w-0 rounded-md"
               >
                 <span
-                  className="text-foreground inline-flex w-fit min-w-0 items-center rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm"
+                  className="text-foreground inline-flex w-fit min-w-0 items-center rounded-full px-3 py-1 text-sm"
                   style={{ backgroundColor: columnColorMix(color, 35) }}
                 >
                   {column.title}

@@ -105,7 +105,7 @@ export function DialogConfirmProvider({ children }: { children: ReactNode }) {
                   type="button"
                   variant="primary"
                   className={
-                    content?.danger ? '!bg-danger !text-white hover:!bg-danger/90' : undefined
+                    content?.danger ? '!bg-danger !text-danger-foreground hover:!bg-danger/90' : undefined
                   }
                   onPress={() => dismiss(true)}
                 >

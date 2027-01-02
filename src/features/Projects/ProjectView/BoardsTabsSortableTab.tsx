@@ -46,7 +46,7 @@ function BoardsTabsTabView({
       // @ts-expect-error RAC Tab → useTab
       shouldSelectOnPressUp
       className={cn(
-        'group relative inline-flex h-auto !w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible rounded-[var(--board-tab-radius)] px-2 hover:!opacity-100 before:absolute before:inset-x-0 before:top-1/2 before:-z-10 before:h-16 before:-translate-y-1/2 before:content-[""]',
+        'group relative inline-flex h-auto !w-fit min-w-[150px] max-w-[150px] shrink-0 items-center justify-between gap-1 overflow-visible rounded-[var(--board-tab-radius,calc(var(--radius)*0.5))] px-2 hover:!opacity-100 before:absolute before:inset-x-0 before:top-1/2 before:-z-10 before:h-16 before:-translate-y-1/2 before:content-[""]',
         canDrag && 'touch-none active:cursor-grabbing',
         isDragging && 'opacity-50',
       )}

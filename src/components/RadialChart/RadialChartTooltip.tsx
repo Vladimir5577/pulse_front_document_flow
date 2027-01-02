@@ -26,9 +26,9 @@ export function RadialChartTooltip({ active, payload, unit }: RadialChartTooltip
   }
   const swatch = String(row.fill ?? payload[0].color ?? 'currentColor');
   return (
-    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs/relaxed shadow-xl">
+    <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-overlay text-overlay-foreground px-2.5 py-1.5 text-xs/relaxed shadow-overlay">
       <div className="flex w-full items-center justify-between gap-1">
-        <span className="flex items-center gap-1 text-muted-foreground">
+        <span className="flex items-center gap-1 text-muted">
           <span className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: swatch }} />
           {`${row.label ?? ''}:`}
         </span>

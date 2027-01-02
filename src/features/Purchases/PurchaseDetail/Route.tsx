@@ -48,7 +48,6 @@ export function Route({ detail }: RouteProps) {
                         : 'default'
                   }
                   variant="primary"
-                  className={stage.status.value === 'COMPLETED' || stage.isActive ? 'text-white' : ''}
                 >
                   {stage.isActive ? 'Сейчас здесь' : stage.status.label}
                 </Chip>
@@ -63,7 +62,6 @@ export function Route({ detail }: RouteProps) {
               {stage.tasks.length > 0 ? (
                 <ul className="mt-2 space-y-1 border-t pt-2 pl-6">
                   {stage.tasks.map((task) => {
-                    const decided = task.decision.value !== 'PENDING';
                     const approved = task.decision.value === 'APPROVED';
 
                     return (
@@ -77,7 +75,6 @@ export function Route({ detail }: RouteProps) {
                           size="sm"
                           color={approved ? 'success' : task.decision.value === 'REJECTED' ? 'danger' : 'default'}
                           variant="primary"
-                          className={decided ? 'text-white' : ''}
                         >
                           {task.decision.label}
                         </Chip>

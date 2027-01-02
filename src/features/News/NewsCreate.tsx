@@ -129,7 +129,7 @@ export function NewsCreate() {
       <div className="mx-auto max-w-2xl px-2 py-8 text-center space-y-4">
         <CopyTransparent className="size-16 text-danger mx-auto" />
         <h2 className="text-xl font-bold text-foreground">Доступ ограничен</h2>
-        <p className="text-sm text-muted-foreground">Недостаточно прав для создания публикаций в ленте новостей.</p>
+        <p className="text-sm text-muted">Недостаточно прав для создания публикаций в ленте новостей.</p>
         <Button size="sm" variant="secondary" onPress={() => router.push('/')}>
           Вернуться назад
         </Button>
@@ -153,10 +153,10 @@ export function NewsCreate() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden rounded-3xl border border-default-200 bg-surface shadow-sm">
-        <div className="p-6 md:p-8 border-b border-default-100">
+      <Card className="overflow-hidden rounded-3xl border border-border bg-surface shadow-surface">
+        <div className="p-6 md:p-8 border-b border-separator">
           <h1 className="text-xl md:text-2xl font-extrabold text-foreground">Создание новой публикации</h1>
-          <p className="text-xs text-muted-foreground mt-1">Опубликуйте важную новость, приказ или распоряжение в ленте компании</p>
+          <p className="text-xs text-muted mt-1">Опубликуйте важную новость, приказ или распоряжение в ленте компании</p>
         </div>
 
         <div className="p-6 md:p-8 space-y-6">
@@ -278,20 +278,20 @@ export function NewsCreate() {
                 isDragOver 
                   ? 'border-accent bg-accent/5 scale-[0.99]' 
                   : coverPreviewUrl 
-                    ? 'border-default-200 bg-surface' 
-                    : 'border-default-200 hover:bg-default-100 hover:border-accent/40'
+                    ? 'border-border bg-surface'
+                    : 'border-border hover:bg-surface-secondary hover:border-accent/40'
               }`}
             >
               {coverPreviewUrl ? (
-                <div className="relative w-full group overflow-hidden rounded-xl border border-default-100">
+                <div className="relative w-full group overflow-hidden rounded-xl border border-separator">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={coverPreviewUrl}
                     alt="Превью обложки"
                     className="aspect-[21/9] w-full rounded-xl object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
-                    <span className="text-white text-xs font-bold bg-danger/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5" onClick={(e) => {
+                  <div className="absolute inset-0 bg-backdrop opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
+                    <span className="text-danger-foreground text-xs font-bold bg-danger px-3 py-1.5 rounded-lg flex items-center gap-1.5" onClick={(e) => {
                       e.stopPropagation();
                       clearCover();
                     }}>
@@ -304,7 +304,7 @@ export function NewsCreate() {
                 <div className="flex flex-col items-center py-2">
                   <Paperclip className="size-8 text-accent mb-2" />
                   <p className="font-bold text-foreground">Загрузите или перетащите изображение обложки</p>
-                  <p className="text-xs text-muted-foreground mt-1 font-medium">Рекомендуемый размер: 1200x500px (JPG, PNG, WebP)</p>
+                  <p className="text-xs text-muted mt-1 font-medium">Рекомендуемый размер: 1200x500px (JPG, PNG, WebP)</p>
                 </div>
               )}
             </div>
@@ -333,7 +333,7 @@ export function NewsCreate() {
                 Выбрать файлы
               </Button>
               {files.length > 0 && (
-                <span className="text-xs text-muted-foreground font-semibold">
+                <span className="text-xs text-muted font-semibold">
                   Выбрано файлов: {files.length}
                 </span>
               )}
@@ -345,16 +345,16 @@ export function NewsCreate() {
                 {files.map((file, index) => (
                   <div
                     key={`${file.name}-${index}`}
-                    className="flex items-center gap-3 rounded-xl border border-default-100 bg-default-50/40 p-2.5"
+                    className="flex items-center gap-3 rounded-xl border border-separator bg-surface-secondary/40 p-2.5"
                   >
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-default-200 text-default-600">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-tertiary text-surface-tertiary-foreground">
                       <File className="size-4" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-foreground truncate" title={file.name}>
                         {file.name}
                       </p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5 font-medium">
+                      <p className="text-3xs text-muted mt-0.5 font-medium">
                         {(file.size / 1024 / 1024).toFixed(2)} MB
                       </p>
                     </div>
@@ -373,7 +373,7 @@ export function NewsCreate() {
           </div>
 
           {/* Form Actions footer */}
-          <div id="tour-news-create-submit" className="flex gap-3 justify-end border-t border-default-100 pt-5">
+          <div id="tour-news-create-submit" className="flex gap-3 justify-end border-t border-separator pt-5">
             <Button
               variant="secondary"
               className="font-semibold rounded-xl h-10 px-5"

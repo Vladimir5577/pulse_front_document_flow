@@ -15,7 +15,7 @@ import {
 } from '@/redux/taskView/thunks/labels';
 import type { BoardCardLabel } from '@/types/features/projects';
 import { ColumnColorPalette } from '../KanbanColumn/ColumnColorPalette';
-import { resolveColor } from '../../../utils/columnColor';
+import { getKanbanLabelStyle } from '../../../utils/columnColor';
 
 export interface CardLabelsPickerPanelProps {
   projectId: number;
@@ -139,7 +139,7 @@ export function KanbanStickerMenuLabelsPanel({
           <div aria-busy="true" aria-label="Загрузка меток" className="space-y-1">
             {Array.from({ length: 2 }, (_, index) => (
               <div key={index} className="flex items-center gap-1 px-1 py-0.5">
-                <Skeleton className="h-5 flex-1 rounded-[calc(var(--radius)*infinity)]" />
+                <Skeleton className="h-5 flex-1 rounded-full" />
                 <Skeleton className="size-8 shrink-0 rounded-md" />
               </div>
             ))}
@@ -160,8 +160,8 @@ export function KanbanStickerMenuLabelsPanel({
                   onClick={() => void handleToggleLabel(label)}
                 >
                   <span
-                    className="text-accent-foreground inline-flex max-w-full truncate rounded-[calc(var(--radius)*infinity)] px-2 py-0.5 text-xs font-medium"
-                    style={{ backgroundColor: resolveColor(label.color) }}
+                    className="text-surface-foreground inline-flex max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium"
+                    style={getKanbanLabelStyle(label.color)}
                   >
                     {label.name}
                   </span>

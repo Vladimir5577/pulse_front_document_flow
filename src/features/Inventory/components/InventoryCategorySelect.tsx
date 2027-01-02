@@ -165,8 +165,7 @@ export function InventoryCategorySelect({
           <button
             type="button"
             aria-labelledby={labelId}
-            style={{ borderColor: 'var(--field-border)' }}
-            className="rounded-field bg-field text-field-foreground shadow-field hover:bg-field-hover relative isolate flex min-h-9 w-full items-center justify-between gap-2 border px-3 py-2 text-sm outline-none transition-colors"
+            className="rounded-field border-field-border bg-field text-field-foreground shadow-field focus-visible:outline-2 focus-visible:outline-focus hover:bg-field-hover relative isolate flex min-h-9 w-full items-center justify-between gap-2 border px-3 py-2 text-sm outline-none transition-colors"
           >
             <span className="truncate">{triggerLabel}</span>
             <ChevronDown

@@ -47,7 +47,7 @@ export function EndingOverlay({
       <div className={styles.modalPanel} style={{ textAlign: 'center', alignItems: 'center' }}>
         {!isForged ? (
           <>
-            <h2 className={styles.menuTitle} style={{ fontSize: '1.75rem' }}>
+            <h2 className={styles.menuTitle} style={{ fontSize: 'calc(var(--text-2xl) + var(--spacing))' }}>
               Большой Камень разрушен!
             </h2>
             <p className={styles.panelSubtext}>
@@ -58,14 +58,14 @@ export function EndingOverlay({
               <GameSprite spriteKey="diamond" size={92} alt="Алмаз 2" />
               <GameSprite spriteKey="diamond" size={76} alt="Алмаз 3" />
             </div>
-            <button type="button" className={styles.diamondActionBtn} style={{ padding: '0.85rem 1.8rem', fontSize: '1rem' }} onClick={completeDiamondPickaxeForge}>
+            <button type="button" className={styles.diamondActionBtn} style={{ padding: '0.85rem 1.8rem', fontSize: 'var(--text-base)' }} onClick={completeDiamondPickaxeForge}>
               Выковать Алмазную Кирку!
             </button>
           </>
         ) : (
           <>
             <GameSprite spriteKey="pickaxe_14" size={118} alt="Алмазная Кирка" />
-            <h2 className={styles.menuTitle} style={{ fontSize: '1.85rem' }}>
+            <h2 className={styles.menuTitle} style={{ fontSize: 'var(--text-3xl)' }}>
               ГУП ДНР КОПАТЕЛЬ — Пройдено!
             </h2>
             <p className={styles.panelSubtext}>

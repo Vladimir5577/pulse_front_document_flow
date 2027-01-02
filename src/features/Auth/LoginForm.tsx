@@ -9,7 +9,7 @@ import { login } from '@/redux/auth/authThunk';
 import { i18n } from '@/localization';
 
 const inputClassName =
-  'flex h-10 items-center gap-2 rounded-xl border border-border bg-field px-3 text-muted shadow-field transition focus-within:border-accent focus-within:border-2';
+  'flex h-10 items-center gap-2 rounded-field border border-border bg-field px-3 text-muted shadow-field transition focus-within:border-focus focus-within:border-2';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -39,7 +39,7 @@ export default function LoginForm() {
       <div className="flex w-full flex-col justify-center rounded-3xl bg-surface px-6 py-8 text-foreground shadow-overlay">
         <div className="mb-6 flex flex-col gap-1.5 text-center">
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight">Корпоративный портал</h1>
-          <p className="text-[11px] leading-relaxed text-muted sm:text-xs">
+          <p className="text-2xs leading-relaxed text-muted sm:text-xs">
             Информационные системы и цифровые сервисы ГУП ДНР «Донснабкомплект»
           </p>
         </div>
@@ -63,7 +63,7 @@ export default function LoginForm() {
               autoFocus
               autoComplete="username"
               required
-              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-muted"
+              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-field-placeholder"
             />
           </label>
 
@@ -78,7 +78,7 @@ export default function LoginForm() {
               placeholder="Пароль"
               autoComplete="current-password"
               required
-              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-muted"
+              className="h-full w-full bg-transparent text-sm text-field-foreground outline-none placeholder:text-field-placeholder"
             />
             <button
               type="button"
@@ -111,7 +111,7 @@ export default function LoginForm() {
           </Button>
         </form>
 
-        <div className="mt-7 text-center text-[11px] text-muted sm:text-xs">
+        <div className="mt-7 text-center text-2xs text-muted sm:text-xs">
           Авторизованный доступ к ресурсам предприятия
         </div>
       </div>

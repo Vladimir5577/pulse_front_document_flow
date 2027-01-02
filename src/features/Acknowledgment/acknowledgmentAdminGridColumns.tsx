@@ -30,7 +30,7 @@ function CoverageCell({ document }: { document: AckDocument }) {
       <div className="bg-default mt-1 h-1.5 overflow-hidden rounded-full">
         <div className="bg-accent h-full rounded-full" style={{ width: `${percent}%` }} />
       </div>
-      <p className="text-muted mt-1 text-[11px]">
+      <p className="text-muted mt-1 text-2xs">
         {stats.disagreed > 0 ? `${stats.disagreed} не согласны · ` : ''}
         не отмечены {stats.pending}
       </p>

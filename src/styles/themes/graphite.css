@@ -14,7 +14,6 @@ html[data-theme^='graphite-'] {
   --surface-tertiary: light-dark(#e1e1df, #2d2d30);
   --overlay: light-dark(#ffffff, #28282b);
   --muted: light-dark(#606065, #a4a4a9);
-  --muted-foreground: var(--muted);
   --default: var(--surface-tertiary);
   --segment: var(--surface-tertiary);
   --field-background: light-dark(#fafaf9, #161617);
@@ -92,15 +91,11 @@ html[data-theme^='graphite-'] {
 
     & :is(.card:not(.card--transparent), .table-root--primary) {
       border: 1px solid var(--separator);
-      border-radius: 0.75rem;
+      border-radius: calc(var(--radius) * 2);
     }
 
     & :is(.button:not(.button--icon-only), .chip) {
       border-radius: var(--field-radius);
-    }
-
-    & .text-muted-foreground {
-      color: var(--muted);
     }
 
     & :is(.kpi__value, .table__cell, .analytics-kpi-group .card__content) {
@@ -123,7 +118,7 @@ html[data-theme^='graphite-'] {
 
     & :is(.document-status-chip, .document-status-segment) {
       --accent-soft: color-mix(in srgb, var(--chart-1) 16%, var(--surface));
-      --accent-soft-foreground: var(--chart-1);
+      --accent-soft-foreground: light-dark(color-mix(in srgb, var(--chart-1) 85%, var(--foreground)), var(--chart-1));
     }
   }
 }
@@ -136,7 +131,7 @@ html[data-theme^='graphite-'] {
     gap: 1px;
     overflow: clip;
     border: 1px solid var(--separator);
-    border-radius: 0.75rem;
+    border-radius: calc(var(--radius) * 2);
     background-color: var(--separator);
 
     & > a, & .card {
@@ -162,14 +157,4 @@ html[data-theme^='graphite-'] {
       }
     }
   }
-}
-
-/* У старых кнопок и счётчиков встречается явно заданный белый текст. */
-html[data-theme^='graphite-'] :is(.bg-foreground, .bg-accent, .bg-success, .bg-warning, .bg-danger, [class~='!bg-success']),
-html[data-theme^='graphite-'] .segment__item[data-selected='true'][class~='data-[selected=true]:text-white'] {
-  --color-white: var(--background);
-}
-
-html[data-theme^='graphite-'] .chip--primary.text-white {
-  --color-white: var(--chip-fg);
 }

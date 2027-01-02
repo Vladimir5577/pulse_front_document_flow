@@ -528,7 +528,7 @@ export function CallRecordingsModal({
                               <td className="px-3 py-2 text-right font-mono text-xs tabular-nums whitespace-nowrap">
                                 <div>{item.durationFormatted}</div>
                                 {item.billsec > 0 ? (
-                                  <div className="text-muted text-[11px]">
+                                  <div className="text-muted text-2xs">
                                     разг. {item.billsecFormatted}
                                   </div>
                                 ) : null}

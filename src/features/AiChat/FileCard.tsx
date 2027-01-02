@@ -80,7 +80,7 @@ function inlineNodes(text: string): ReactNode {
 function Paper({ body }: { body: string }) {
   const blocks = parseDocBlocks(body);
   return (
-    <div className="mx-auto min-h-full max-w-[794px] bg-white px-10 py-8 text-black shadow-sm">
+    <div className="mx-auto min-h-full max-w-[794px] bg-white px-10 py-8 text-black shadow-surface">
       {blocks.map((block, index) => {
         if (block.kind === 'h') {
           const Tag = block.level === 1 ? 'h1' : block.level === 2 ? 'h2' : 'h3';
@@ -215,7 +215,7 @@ function FileRow({
   const body = (
     <>
       <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase ${getExtensionBadgeClass(name)}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold uppercase ${getExtensionBadgeClass(name)}`}
       >
         {ext.slice(0, 4)}
       </span>
@@ -413,7 +413,7 @@ export function FilePreviewModal({
               </Button>
             </div>
           </Modal.Header>
-          <Modal.Body className="relative flex min-h-0 flex-1 flex-col !overflow-hidden bg-[#e8e8e8] p-0">
+          <Modal.Body className="relative flex min-h-0 flex-1 flex-col !overflow-hidden bg-surface-secondary p-0">
             {view.mode === 'loading' ? (
               <div className="absolute inset-0 z-10 flex items-center justify-center">
                 <Spinner color="accent" size="lg" />
@@ -426,8 +426,8 @@ export function FilePreviewModal({
               </div>
             ) : null}
             {view.mode === 'text' ? (
-              <div ref={printRef} className="min-h-0 flex-1 overflow-auto bg-white p-4">
-                <pre className="text-sm whitespace-pre-wrap text-black">{view.text}</pre>
+              <div ref={printRef} className="min-h-0 flex-1 overflow-auto bg-surface p-4">
+                <pre className="text-sm whitespace-pre-wrap text-surface-foreground">{view.text}</pre>
               </div>
             ) : null}
           </Modal.Body>

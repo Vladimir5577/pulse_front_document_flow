@@ -61,7 +61,7 @@ export function EditCompletion({ card, cardId }: EditCompletionProps) {
           isToggling && 'pointer-events-none',
           // У Button нет варианта success — повторяем danger на токенах success.
           isCompleted &&
-            '[--button-bg:var(--success)] [--button-bg-hover:var(--success-hover)] [--button-bg-pressed:var(--success-hover)] [--button-fg:var(--background)]',
+            '[--button-bg:var(--success)] [--button-bg-hover:var(--success-hover)] [--button-bg-pressed:var(--success-hover)] [--button-fg:var(--success-foreground)]',
         )}
         isDisabled={isArchived}
         size="sm"

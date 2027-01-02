@@ -241,7 +241,7 @@ function SlideCanvas({
     <>
       <div
         data-pptx-canvas=""
-        className="border-border relative w-full overflow-hidden rounded-xl border shadow-sm"
+        className="border-border relative w-full overflow-hidden rounded-xl border shadow-surface"
         style={{
           aspectRatio: `${widthPt} / ${heightPt}`,
           backgroundColor: slideBg,

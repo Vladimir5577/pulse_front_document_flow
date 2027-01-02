@@ -35,12 +35,7 @@ function KanbanColumnSkeleton({
     <div className="group relative h-full min-h-0 w-[300px] shrink-0 pt-2">
       <Kanban.Column
         id={columnId}
-        className={cn(
-          'flex h-full min-h-0 flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0',
-          isDark
-            ? 'shadow-[inset_0_0_0_1px_rgb(255_255_255/6%)]'
-            : 'shadow-[inset_0_0_0_1px_rgb(16_24_40/6%)]',
-        )}
+        className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border-r-0 border-b-0 border-l-0 rounded-t-xl rounded-b-2xl pt-0 inset-ring inset-ring-foreground/6"
         style={{
           backgroundColor: surface,
           borderTop: `${KANBAN_COLUMN_BORDER_WIDTH_PX}px solid ${accent}`,

@@ -18,7 +18,7 @@
 
 .ratingHint, .waitingStatus, .waitingPanel p, .turnPanel p {
   color: var(--game-secondary);
-  font-size: .83rem;
+  font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
 }
 
 .ratingHint { margin-top: .75rem; }
@@ -38,8 +38,8 @@
 
 .waitingPanel h2 {
   margin-bottom: .2rem;
-  font-size: 1rem;
-  font-weight: 720;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
 }
 
 .waitingStatus { padding-block: .45rem; }
@@ -58,17 +58,17 @@
   min-height: 2.5rem;
   padding: .45rem .7rem;
   border: 1px solid var(--border);
-  border-radius: .55rem;
-  background: var(--surface);
-  color: var(--foreground);
+  border-radius: calc(var(--radius) * 1.125);
+  background: var(--field-background);
+  color: var(--field-foreground);
   font: inherit;
-  font-size: .88rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.roomCode input::placeholder { color: var(--game-secondary); }
-.roomCode input[readonly] { font-weight: 700; letter-spacing: .08em; }
-.roomCode input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.roomCode input::placeholder { color: var(--field-placeholder); }
+.roomCode input[readonly] { font-weight: var(--font-weight-bold); letter-spacing: .08em; }
+.roomCode input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .frame {
   --brass: #f2c47d;
@@ -183,7 +183,7 @@ button.point[data-origin='true']:active { cursor: grabbing; }
 
 .point:focus-visible {
   z-index: 2;
-  outline: 2px solid #fff6e3;
+  outline: 2px solid color-mix(in srgb, var(--focus) 25%, var(--snow));
   outline-offset: -2px;
 }
 
@@ -196,7 +196,7 @@ button.point[data-origin='true']:active { cursor: grabbing; }
   color: #ebd9b8;
   font-size: clamp(.59rem, 1.5cqw, .76rem);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: calc((var(--font-weight-semibold) + var(--font-weight-bold)) / 2);
   line-height: 1;
 }
 
@@ -230,7 +230,7 @@ button.point[data-origin='true']:active { cursor: grabbing; }
   font-size: clamp(.6rem, 1.8cqw, .92rem);
   font-style: normal;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: var(--font-weight-extrabold);
   line-height: 1;
 }
 
@@ -328,7 +328,7 @@ button.point[data-origin='true']:active { cursor: grabbing; }
   gap: .65rem;
   min-height: 2.55rem;
   padding: .2rem .3rem;
-  font-size: .88rem;
+  font-size: var(--text-sm);
 }
 
 .playerLine strong { overflow-wrap: anywhere; }
@@ -351,12 +351,12 @@ button.point[data-origin='true']:active { cursor: grabbing; }
   margin-inline-start: auto;
   color: var(--game-secondary);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: calc((var(--font-weight-semibold) + var(--font-weight-bold)) / 2);
 }
 
 .bearOff { margin-inline-start: auto; }
 .bearOff + .offCount { margin-inline-start: 0; }
-.boardHint { color: var(--game-secondary); font-size: .8rem; }
+.boardHint { color: var(--game-secondary); font-size: calc((var(--text-xs) + var(--text-sm)) / 2); }
 
 .turnPanel {
   display: flex;
@@ -369,9 +369,9 @@ button.point[data-origin='true']:active { cursor: grabbing; }
 }
 
 .turnPanel p { margin-top: .2rem; }
-.turn { min-width: 0; font-size: .94rem; }
+.turn { min-width: 0; font-size: calc((var(--text-sm) + var(--text-base)) / 2); }
 .resign { margin-inline-start: auto; }
-.feedback { margin-top: .55rem; color: var(--danger); font-size: .85rem; }
+.feedback { margin-top: .55rem; color: var(--danger); font-size: var(--text-sm); }
 
 @keyframes narde-arrive {
   from { transform: translateY(-.14rem) scale(.9); opacity: .73; }
@@ -395,7 +395,7 @@ button.point[data-origin='true']:active { cursor: grabbing; }
   .lobbyModes button {
     min-height: 2.75rem;
     padding-inline: .45rem;
-    font-size: .8rem;
+    font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
     text-align: center;
     white-space: normal;
   }

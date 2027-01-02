@@ -112,7 +112,7 @@ export function AddCardForm({ columnId, onClose }: Props) {
   };
 
   return (
-    <div ref={containerRef} className="bg-surface mb-2 flex flex-col gap-2 rounded-lg p-2 shadow-sm">
+    <div ref={containerRef} className="bg-surface mb-2 flex flex-col gap-2 rounded-lg p-2 shadow-surface">
       <TextArea
         ref={inputRef}
         fullWidth

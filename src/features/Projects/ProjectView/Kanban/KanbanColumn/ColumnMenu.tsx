@@ -132,7 +132,7 @@ export function ColumnMenu({ column }: ColumnMenuProps) {
               className="min-h-0 p2 cursor-default bg-transparent hover:bg-transparent data-[hovered]:bg-transparent data-[pressed]:scale-100 active:scale-100"
             >
               <div className="flex flex-col">
-                <span className="text-muted text-[10px] font-semibold tracking-wider uppercase">
+                <span className="text-muted text-3xs font-semibold tracking-wider uppercase">
                   Цвет колонки
                 </span>
                 <ColumnColorPalette

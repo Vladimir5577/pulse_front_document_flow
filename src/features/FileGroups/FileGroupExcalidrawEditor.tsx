@@ -349,7 +349,7 @@ export function FileGroupExcalidrawEditor({
   if (failed) {
     return (
       <div className="flex h-dvh items-center justify-center p-4" data-fullscreen-detail="">
-        <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-sm">
+        <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-surface">
           <div className="bg-danger/10 text-danger grid size-12 place-items-center rounded-2xl">
             <TriangleExclamation className="size-6" />
           </div>
@@ -381,7 +381,7 @@ export function FileGroupExcalidrawEditor({
       data-fullscreen-detail=""
     >
       <div className="bg-background flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
-        <DiagramIcon aria-hidden className="size-4 shrink-0 text-violet-600" />
+        <DiagramIcon aria-hidden className="size-4 shrink-0 text-[color:var(--analytics-series-violet)]" />
         <span className="min-w-0 truncate text-sm" title={file.name}>
           {file.name}
         </span>
@@ -432,7 +432,7 @@ export function FileGroupExcalidrawEditor({
 
       {editorFailed ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-          <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-sm">
+          <div className="border-border bg-surface flex max-w-sm flex-col items-center gap-3 rounded-2xl border p-8 text-center shadow-surface">
             <div className="bg-warning/10 text-warning grid size-12 place-items-center rounded-2xl">
               <TriangleExclamation className="size-6" />
             </div>

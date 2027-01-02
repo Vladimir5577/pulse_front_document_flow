@@ -23,7 +23,7 @@
 }
 
 .field:focus-visible {
-  outline: 2px solid #8edcff;
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -42,10 +42,10 @@
 .shortcuts kbd {
   padding: .12rem .28rem;
   border: 1px solid var(--border);
-  border-radius: .25rem;
+  border-radius: calc(var(--radius) * 0.5);
   color: var(--foreground);
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--font-weight-semibold);
 }
 
 .mouseHint {
@@ -73,7 +73,7 @@
 
 .settingsGroup legend {
   margin-bottom: .35rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .settingRow {
@@ -82,7 +82,7 @@
   align-items: center;
   gap: .45rem;
   min-height: 2.15rem;
-  font-size: .85rem;
+  font-size: var(--text-sm);
 }
 
 .settingRow select {
@@ -90,7 +90,7 @@
   min-height: 2rem;
   padding: .15rem .35rem;
   border: 1px solid var(--border);
-  border-radius: .4rem;
+  border-radius: calc(var(--radius) * 0.75);
   background: var(--surface);
   color: var(--foreground);
   font: inherit;
@@ -99,10 +99,10 @@
 .binding {
   min-height: 2rem;
   padding: .15rem .45rem;
-  border-radius: .4rem;
+  border-radius: calc(var(--radius) * 0.75);
   background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
   color: var(--foreground);
-  font-weight: 650;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
@@ -120,7 +120,7 @@
   align-items: center;
   gap: .45rem;
   margin-top: .3rem;
-  font-size: .85rem;
+  font-size: var(--text-sm);
 }
 
 .pointerSetting input {
@@ -137,7 +137,7 @@
 .feedback {
   min-height: 1.2em;
   color: var(--muted);
-  font-size: .8rem;
+  font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
 }
 
 @container (max-width: 37rem) {

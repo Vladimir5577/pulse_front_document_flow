@@ -430,7 +430,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   if (!isInitialGroupsLoading && !groupsLoaded && groupsError && groups.length === 0 && initialGroupId == null) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
-        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-surface">
           <EmptyState className="py-12">
             <EmptyState.Header>
               <EmptyState.Media variant="icon">
@@ -456,7 +456,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
   if (groupsLoaded && !groupsLoading && groups.length === 0 && initialGroupId == null) {
     return (
       <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
-        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+        <div className="border-separator/60 bg-surface flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border shadow-surface">
           <EmptyState className="py-12">
             <EmptyState.Header>
               <EmptyState.Media variant="icon">
@@ -532,7 +532,7 @@ export function FileGroupsWorkspace({ initialGroupId }: FileGroupsWorkspaceProps
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden p-2 pb-3 md:p-4 lg:p-5">
-      <div className="border-separator/60 bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-lg shadow-black/5">
+      <div className="border-separator/60 bg-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-surface">
         {isLg ? (
           <Resizable
             autoSaveId={RESIZABLE_AUTO_SAVE_ID}

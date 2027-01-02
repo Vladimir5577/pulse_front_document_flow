@@ -115,14 +115,14 @@ export function canPreviewDocumentFile(file: FileKindInput): boolean {
 }
 
 const EXT_BADGE_COLORS = [
-  'bg-blue-500',
-  'bg-violet-500',
-  'bg-emerald-500',
-  'bg-amber-500',
-  'bg-rose-500',
-  'bg-cyan-500',
-  'bg-orange-500',
-  'bg-teal-500',
+  'bg-accent text-accent-foreground',
+  'bg-accent-soft text-accent-soft-foreground',
+  'bg-success text-success-foreground',
+  'bg-warning text-warning-foreground',
+  'bg-danger text-danger-foreground',
+  'bg-default text-default-foreground',
+  'bg-warning-soft text-warning-soft-foreground',
+  'bg-success-soft text-success-soft-foreground',
 ] as const;
 
 

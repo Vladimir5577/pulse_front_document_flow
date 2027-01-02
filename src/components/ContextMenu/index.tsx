@@ -203,7 +203,7 @@ export function ContextMenu({
                   <div className="flex min-w-0 flex-1 flex-col">
                     <Label className="truncate">{action.label}</Label>
                     {action.description ? (
-                      <span className="text-muted truncate text-[11px]">{action.description}</span>
+                      <span className="text-muted truncate text-2xs">{action.description}</span>
                     ) : null}
                   </div>
                 </Menu.Item>
@@ -228,12 +228,12 @@ export function ContextMenu({
     >
       <Surface
         variant="default"
-        className="border-border bg-surface/98 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
+        className="border-border bg-overlay text-overlay-foreground overflow-hidden rounded-2xl border shadow-overlay backdrop-blur-md"
       >
         {title ? (
           <div className="border-border border-b px-3 py-2">
             <p className="text-foreground truncate text-xs font-medium">{title}</p>
-            {subtitle ? <p className="text-muted mt-0.5 truncate text-[11px]">{subtitle}</p> : null}
+            {subtitle ? <p className="text-muted mt-0.5 truncate text-2xs">{subtitle}</p> : null}
           </div>
         ) : null}
 
@@ -244,7 +244,7 @@ export function ContextMenu({
             <>
               {topSections.length > 0 ? <Separator className="my-1" /> : null}
               <div className="px-2 py-1.5" role="group" aria-label={chipGroup.label}>
-                <p className="text-muted mb-1.5 text-[11px] font-medium">{chipGroup.label}</p>
+                <p className="text-muted mb-1.5 text-2xs font-medium">{chipGroup.label}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {chipGroup.items.map((chip) => {
                     const isInactiveDisabled = Boolean(chip.disabled && !chip.isActive);
@@ -255,7 +255,7 @@ export function ContextMenu({
                         disabled={chip.isActive || chip.disabled}
                         aria-pressed={chip.isActive}
                         className={cn(
-                          'inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent',
+                          'inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
                           chip.isActive
                             ? 'cursor-default'
                             : isInactiveDisabled

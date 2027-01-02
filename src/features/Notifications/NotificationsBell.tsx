@@ -191,14 +191,14 @@ export function NotificationsBell() {
       >
         <Bell className="size-4" />
         {badgeText ? (
-          <span className="absolute -right-1 -top-1 rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute -right-1 -top-1 rounded-full bg-danger px-1.5 py-0.5 text-3xs font-semibold leading-none text-danger-foreground">
             {badgeText}
           </span>
         ) : null}
       </ButtonIcon>
 
       <Dropdown.Popover className="
-        !min-w-0 w-[calc(100dvw-2rem)] max-w-none shadow-sm
+        !min-w-0 w-[calc(100dvw-2rem)] max-w-none shadow-overlay
         rounded-xl p-2 border-none outline-none ring-0 focus:outline-none focus-visible:outline-none
         sm:w-[400px] sm:min-w-[400px] sm:max-w-[400px]
         overflow-hidden

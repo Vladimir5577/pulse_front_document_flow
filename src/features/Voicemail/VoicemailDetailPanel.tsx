@@ -62,9 +62,9 @@ function formatPlayCount(count: number): string {
 
 const STATUS_SEGMENT_CLASS = {
   in_progress:
-    'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
+    'data-[selected=true]:text-warning-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-warning',
   spam: 'data-[selected=true]:text-background [&[data-selected=true]_[data-slot=segment-indicator]]:bg-foreground',
-  done: 'data-[selected=true]:text-white [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
+  done: 'data-[selected=true]:text-success-foreground [&[data-selected=true]_[data-slot=segment-indicator]]:bg-success',
 } as const;
 
 type VoicemailDetailPanelProps = {
@@ -182,7 +182,7 @@ export function VoicemailDetailPanel({
             sourceFilesPreview={
               row.hasAudio ? (
                 <div className="border-border bg-default flex items-center gap-3 rounded-xl border p-2">
-                  <span className="bg-violet-500 flex size-11 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold text-white uppercase">
+                  <span className="bg-accent flex size-11 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold text-accent-foreground uppercase">
                     mp3
                   </span>
                   <span className="text-foreground min-w-0 truncate text-sm font-medium">

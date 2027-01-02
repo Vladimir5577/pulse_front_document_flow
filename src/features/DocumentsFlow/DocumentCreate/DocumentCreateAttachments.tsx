@@ -172,15 +172,15 @@ export function DocumentCreateAttachments({
                 }}
               >
                 <Dropdown.Item id="docx" textValue="Документ Word">
-                  <FileLetterW className="size-4 shrink-0 text-blue-600" />
+                  <FileLetterW className="size-4 shrink-0 text-accent" />
                   <Label>Документ Word (.docx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="xlsx" textValue="Таблица Excel">
-                  <FileLetterX className="size-4 shrink-0 text-emerald-600" />
+                  <FileLetterX className="size-4 shrink-0 text-success" />
                   <Label>Таблица Excel (.xlsx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="pptx" textValue="Презентация PowerPoint">
-                  <FileLetterP className="size-4 shrink-0 text-orange-500" />
+                  <FileLetterP className="size-4 shrink-0 text-warning" />
                   <Label>Презентация PowerPoint (.pptx)</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="pdf" textValue="Документ PDF">

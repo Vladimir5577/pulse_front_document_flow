@@ -212,8 +212,8 @@ function HeaderPeriodsRangeContent({
         </div>
         <Skeleton className="h-5 w-full rounded-xl" />
         <div className="flex justify-between">
-          <Skeleton className="h-3 w-12 rounded" />
-          <Skeleton className="h-3 w-12 rounded" />
+          <Skeleton className="h-3 w-12 rounded-sm" />
+          <Skeleton className="h-3 w-12 rounded-sm" />
         </div>
       </div>
     );

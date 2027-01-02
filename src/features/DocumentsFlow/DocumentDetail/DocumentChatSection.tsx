@@ -328,7 +328,7 @@ export function DocumentChatSection({
                             </span>
                           </div>
                           <span
-                            className="text-muted block truncate pl-[22px] text-[11px]"
+                            className="text-muted block truncate pl-[22px] text-2xs"
                             title={sourcePath}
                           >
                             {sourcePath}
@@ -421,7 +421,7 @@ export function DocumentChatSection({
                   </ButtonIcon>
                 </div>
               </div>
-              <p className="text-muted px-1 text-[11px]">до 100 МБ на файл · Enter — отправить</p>
+              <p className="text-muted px-1 text-2xs">до 100 МБ на файл · Enter — отправить</p>
               <FileGroupPickerDialog
                 isOpen={portalPickerOpen}
                 onOpenChange={setPortalPickerOpen}

@@ -32,26 +32,10 @@ export function VacancyPublishedChip({
         iconOnly
           ? '!size-5 !min-w-5 !max-w-5 items-center justify-center gap-0 !rounded-full !p-0 leading-none'
           : 'max-w-full whitespace-nowrap',
-        isPublished && '[--chip-fg:white]',
       )}
     >
-      <StatusIcon
-        className={cn(
-          'shrink-0',
-          iconOnly ? 'size-3' : 'size-3.5',
-          isPublished && 'text-white',
-        )}
-      />
-      {iconOnly ? null : (
-        <Chip.Label
-          className={cn(
-            'whitespace-nowrap',
-            isPublished && 'text-white',
-          )}
-        >
-          {statusLabel}
-        </Chip.Label>
-      )}
+      <StatusIcon className={cn('shrink-0', iconOnly ? 'size-3' : 'size-3.5')} />
+      {iconOnly ? null : <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>}
     </Chip>
   );
 }

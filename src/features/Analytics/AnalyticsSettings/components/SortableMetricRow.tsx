@@ -68,14 +68,14 @@ export const SortableMetricRow = memo(function SortableMetricRow({
       className={cn(
         'border-border/70 bg-surface border-b py-2.5 text-sm last:border-b-0',
         METRIC_ROW_GRID_CLASS,
-        isDragging && 'bg-accent-soft/60 z-10 opacity-75 shadow-md',
+        isDragging && 'bg-accent-soft/60 z-10 opacity-75 shadow-overlay',
       )}
     >
       <div className="flex justify-center">
         <button
           ref={handleRef}
           aria-label={`Перетащить метрику ${row.name}`}
-          className="text-muted hover:text-foreground cursor-grab touch-none rounded p-1 active:cursor-grabbing"
+          className="text-muted hover:text-foreground cursor-grab touch-none rounded-sm p-1 active:cursor-grabbing"
           type="button"
         >
           <Grip className="size-4" />

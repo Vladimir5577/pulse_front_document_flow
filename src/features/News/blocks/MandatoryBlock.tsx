@@ -38,12 +38,12 @@ export function MandatoryBlock() {
   return (
     <div
       id="tour-news-mandatory"
-      className="rounded-2xl border border-default-200 bg-surface p-4 shadow-sm space-y-3"
+      className="rounded-2xl border border-border bg-surface p-4 shadow-surface space-y-3"
     >
-      <div className="flex items-center justify-between border-b border-default-100 pb-2">
+      <div className="flex items-center justify-between border-b border-separator pb-2">
         <h4 className="text-xs font-bold text-muted uppercase tracking-wider">К ознакомлению</h4>
         {unacknowledgedItems.length > 0 && (
-          <Chip size="sm" color="warning" className="font-bold text-white scale-90">
+          <Chip size="sm" color="warning" className="font-bold scale-90">
             {unacknowledgedItems.length}
           </Chip>
         )}
@@ -57,9 +57,9 @@ export function MandatoryBlock() {
             return (
               <div
                 key={item.id}
-                className="group rounded-xl border border-default-100 p-2.5 hover:border-warning/30 hover:bg-warning/5 transition-all duration-200"
+                className="group rounded-xl border border-separator p-2.5 hover:border-warning/30 hover:bg-warning/5 transition-all duration-200"
               >
-                <span className="text-[10px] font-bold text-muted uppercase">
+                <span className="text-3xs font-bold text-muted uppercase">
                   {item.type?.label ?? 'Публикация'}
                 </span>
                 <h5
@@ -69,13 +69,13 @@ export function MandatoryBlock() {
                   {item.title ?? 'Без заголовка'}
                 </h5>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] text-muted-foreground truncate max-w-[60%]">
+                  <span className="text-3xs text-muted truncate max-w-[60%]">
                     {item.author?.name || 'Автор'}
                   </span>
                   <Button
                     size="sm"
                     variant="primary"
-                    className="h-6 min-h-6 rounded-lg px-2 text-[10px] font-bold"
+                    className="h-6 min-h-6 rounded-lg px-2 text-3xs font-bold"
                     isDisabled={isAcknowledging}
                     onPress={() => handleQuickAcknowledge(item.id)}
                   >
@@ -90,7 +90,7 @@ export function MandatoryBlock() {
         <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
           <Check className="size-8 text-success" />
           <p className="text-xs font-medium text-foreground">Отличная работа!</p>
-          <p className="text-[10px] text-muted-foreground max-w-[180px]">
+          <p className="text-3xs text-muted max-w-[180px]">
             Вы ознакомились со всеми обязательными публикациями.
           </p>
         </div>

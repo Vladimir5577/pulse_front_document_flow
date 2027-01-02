@@ -135,7 +135,7 @@ export function TheMineView({
                 </div>
               </div>
               {isSpeedBoostActive && (
-                <span className={styles.menuStatPill} style={{ borderColor: '#4ade80', color: '#86efac' }}>
+                <span className={styles.menuStatPill} style={{ borderColor: 'var(--success)', color: 'var(--success-soft-foreground)' }}>
                   Ускорение цикла активно!
                 </span>
               )}
@@ -145,10 +145,10 @@ export function TheMineView({
               <div className={styles.mineProgressFill} style={{ width: `${progressPct}%` }} />
             </div>
 
-            <div className={styles.panelHeaderRow} style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>
+            <div className={styles.panelHeaderRow} style={{ fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)', color: 'var(--ag-ink-secondary)' }}>
               <span>Всего добыто Шахтой: {formatGameNumber(save.stats.barsMinedTheMine)} слитков</span>
               {lastMineDrop && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#f3f5f8', fontWeight: 650 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--foreground)', fontWeight: 'var(--font-weight-semibold)' }}>
                   <GameSprite spriteKey={ORE_BY_KIND[lastMineDrop.ore].barSprite} size={18} />
                   +{formatGameNumber(lastMineDrop.amount)} {ORE_BY_KIND[lastMineDrop.ore].ruName}
                   {lastMineDrop.isDouble ? ' (2X!)' : ''}
@@ -174,8 +174,8 @@ export function TheMineView({
             <div className={styles.statCompareBox}>
               <div className={styles.panelHeaderRow}>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#f8fafc' }}>Ускорить добычу</div>
-                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                  <div style={{ fontWeight: 'var(--font-weight-extrabold)', color: 'var(--foreground)' }}>Ускорить добычу</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)' }}>
                     {isMineSpeedMaxed
                       ? 'Базовое время достигло предела: 0.50 с'
                       : `Базовое время: ${save.mine.miningTime.toFixed(2)} с → ${nextBaseMiningTime.toFixed(2)} с`}
@@ -184,7 +184,7 @@ export function TheMineView({
                 <button
                   type="button"
                   className={styles.primaryActionBtn}
-                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem' }}
+                  style={{ padding: '0.5rem 0.9rem', fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)' }}
                   disabled={!canUpgradeTime}
                   onClick={onUpgradeMineTime}
                 >
@@ -203,8 +203,8 @@ export function TheMineView({
             <div className={styles.statCompareBox}>
               <div className={styles.panelHeaderRow}>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#f8fafc' }}>Больше слитков</div>
-                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                  <div style={{ fontWeight: 'var(--font-weight-extrabold)', color: 'var(--foreground)' }}>Больше слитков</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)' }}>
                     Базово за цикл: {formatGameNumber(save.mine.barsMined)} →{' '}
                     {formatGameNumber(nextBaseBarsPerCycle)} слитков
                     {nextEffectiveBarsPerCycle !== nextBaseBarsPerCycle
@@ -215,7 +215,7 @@ export function TheMineView({
                 <button
                   type="button"
                   className={styles.primaryActionBtn}
-                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem' }}
+                  style={{ padding: '0.5rem 0.9rem', fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)' }}
                   disabled={!canUpgradeBars}
                   onClick={onUpgradeMineBars}
                 >
@@ -228,13 +228,13 @@ export function TheMineView({
         </div>
 
         {hasSignTalent && activeSignBuff && (
-          <section className={styles.panelCard} style={{ borderColor: 'rgba(250, 204, 21, 0.45)' }}>
+          <section className={styles.panelCard} style={{ borderColor: 'color-mix(in srgb, var(--warning) 45%, transparent)' }}>
             <div className={styles.panelHeaderRow}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
                 <GameSprite spriteKey="sign3" size={54} alt="Знак усиления" />
                 <div>
                   <h3 className={styles.panelTitle}>Это Знак! — Активное усиление</h3>
-                  <p className={styles.panelSubtext} style={{ color: '#dbeafe', fontWeight: 600 }}>
+                  <p className={styles.panelSubtext} style={{ color: 'var(--ag-accent)', fontWeight: 'var(--font-weight-semibold)' }}>
                     {describeSignBuff(activeSignBuff)}
                   </p>
                 </div>

@@ -14,11 +14,11 @@ export function StackedChartArea({ selectedPeriodIndex, curveType = 'natural' }:
       dataKey="value"
       type={curveType}
       isAnimationActive={false}
-      stroke="var(--accent)"
-      fill="var(--accent)"
+      stroke="var(--analytics-series-blue)"
+      fill="var(--analytics-series-blue)"
       fillOpacity={0.2}
       strokeOpacity={1}
-      activeDot={{ r: 3, fill: 'var(--accent)', strokeWidth: 0 }}
+      activeDot={{ r: 3, fill: 'var(--analytics-series-blue)', strokeWidth: 0 }}
       dot={(props) => {
         const isSelected = props.index === selectedPeriodIndex;
         if (!isSelected) {
@@ -30,7 +30,7 @@ export function StackedChartArea({ selectedPeriodIndex, curveType = 'natural' }:
             cx={props.cx}
             cy={props.cy}
             r={7}
-            fill="var(--color-accent)"
+            fill="var(--analytics-series-blue)"
             strokeWidth={0}
           />
         );

@@ -1,8 +1,7 @@
 'use client';
 
 import { Xmark } from '@gravity-ui/icons';
-import { Button, Spinner } from '@heroui/react';
-import { Sheet } from '@heroui-pro/react';
+import { Button, Sheet, Spinner } from '@heroui/react';
 import type { ReactNode } from 'react';
 
 /** Узкая панель: в формах модуля четыре-пять полей, шире незачем. */

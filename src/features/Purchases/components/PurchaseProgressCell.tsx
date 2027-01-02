@@ -66,7 +66,7 @@ export function PurchaseProgressCell({
         </span>
       ) : null}
       {withCounter && route.length > 0 ? (
-        <span className="text-muted text-[11px] leading-tight tabular-nums">
+        <span className="text-muted text-2xs leading-tight tabular-nums">
           {reached} / {route.length}
         </span>
       ) : null}

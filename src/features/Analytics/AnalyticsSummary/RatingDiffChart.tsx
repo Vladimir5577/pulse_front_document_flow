@@ -19,14 +19,14 @@ interface RatingDiffChartProps {
 
 function ratingDiffBarColor(index: number, total: number): string {
   if (total <= 1 || index === total - 1) {
-    return 'var(--color-success)';
+    return 'var(--success)';
   }
 
   if (index === 0) {
-    return 'var(--color-danger)';
+    return 'var(--danger)';
   }
 
-  return 'var(--color-warning)';
+  return 'var(--warning)';
 }
 
 export function RatingDiffChart({ data }: RatingDiffChartProps) {
@@ -71,7 +71,7 @@ export function RatingDiffChart({ data }: RatingDiffChartProps) {
                   <ChartTooltip.Header>{label}</ChartTooltip.Header>
                   <ChartTooltip.Item>
                     <ChartTooltip.Indicator
-                      color={index >= 0 ? ratingDiffBarColor(index, chartData.length) : 'var(--color-accent)'}
+                      color={index >= 0 ? ratingDiffBarColor(index, chartData.length) : 'var(--analytics-series-blue)'}
                     />
                     <ChartTooltip.Label>Баллы</ChartTooltip.Label>
                     <ChartTooltip.Value>{value == null ? '—' : value.toFixed(2)}</ChartTooltip.Value>

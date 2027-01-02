@@ -8,8 +8,8 @@ import {
   Label,
   SearchField,
   Spinner,
+  Sheet,
 } from '@heroui/react';
-import { Sheet } from '@heroui-pro/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 import { toast } from '@/components/Toast';

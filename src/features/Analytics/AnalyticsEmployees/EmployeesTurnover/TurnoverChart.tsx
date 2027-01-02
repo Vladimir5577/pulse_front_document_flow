@@ -21,18 +21,18 @@ interface TurnoverChartProps {
 
 function colorByValue(value: number, min: number, max: number, index: number): string {
   if (max <= min) {
-    return 'var(--color-success)';
+    return 'var(--success)';
   }
 
   if (index === 0) {
-    return 'var(--color-danger)';
+    return 'var(--danger)';
   }
 
   const normalized = (value - min) / (max - min);
   if (normalized < 1 / 2) {
-    return 'var(--color-success)';
+    return 'var(--success)';
   } else {
-    return 'var(--color-warning)';
+    return 'var(--warning)';
   }
 }
 
@@ -71,7 +71,7 @@ export function TurnoverChart({ rows }: TurnoverChartProps) {
               const index = typeof label === 'string' ? data.findIndex((item) => item.branch === label) : -1;
               const totalFired = index >= 0 ? data[index].totalFired : null;
               const indicatorColor =
-                value == null ? 'var(--chart-3)' : colorByValue(value, minRatio, maxRatio, index);
+                value == null ? 'var(--analytics-series-violet)' : colorByValue(value, minRatio, maxRatio, index);
 
               return (
                 <ChartTooltip>

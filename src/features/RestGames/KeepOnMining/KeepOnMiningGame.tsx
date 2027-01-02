@@ -1131,22 +1131,22 @@ export function KeepOnMiningGame() {
                   );
                 })}
                 {hudSnapshot.isGoldenCursor && (
-                  <span className={styles.buffPill} style={{ borderColor: '#facc15', color: '#fef08a' }}>
+                  <span className={styles.buffPill} style={{ borderColor: 'var(--warning)', color: 'var(--warning-soft-foreground)' }}>
                     Мидас
                   </span>
                 )}
                 {hudSnapshot.flowersCount > 0 && (
-                  <span className={styles.buffPill} style={{ borderColor: '#4ade80', color: '#86efac' }}>
+                  <span className={styles.buffPill} style={{ borderColor: 'var(--success)', color: 'var(--success-soft-foreground)' }}>
                     Цветы +{(hudSnapshot.flowersCount * 1.5).toFixed(1)}% XP
                   </span>
                 )}
                 {hudSnapshot.isEnergyActive && (
-                  <span className={styles.buffPill} style={{ borderColor: '#22c55e', color: '#86efac' }}>
+                  <span className={styles.buffPill} style={{ borderColor: 'var(--success)', color: 'var(--success-soft-foreground)' }}>
                     Энергетик 2X
                   </span>
                 )}
                 {hudSnapshot.isInflateActive && (
-                  <span className={styles.buffPill} style={{ borderColor: '#38bdf8', color: '#bae6fd' }}>
+                  <span className={styles.buffPill} style={{ borderColor: 'var(--ag-accent)', color: 'var(--ag-accent)' }}>
                     Зона +40%
                   </span>
                 )}
@@ -1187,7 +1187,7 @@ export function KeepOnMiningGame() {
               <div className={styles.xpCard}>
                 <div className={styles.xpHeader}>
                   <span>Уровень {hudSnapshot.level}</span>
-                  <span style={{ color: '#9aa5b6' }}>Таланты: <strong style={{ color: '#f3f5f8' }}>{hudSnapshot.totalTalentPoints}</strong></span>
+                  <span style={{ color: 'var(--muted)' }}>Таланты: <strong style={{ color: 'var(--foreground)' }}>{hudSnapshot.totalTalentPoints}</strong></span>
                 </div>
                 <div className={styles.xpTrack}>
                   <div
@@ -1313,7 +1313,7 @@ export function KeepOnMiningGame() {
               <button
                 type="button"
                 className={styles.primaryActionBtn}
-                style={{ padding: '0.52rem 1.15rem', fontSize: '0.9rem' }}
+                style={{ padding: '0.52rem 1.15rem', fontSize: 'var(--text-sm)' }}
                 onClick={() => startMiningSession(false)}
               >
                 ДОБЫВАТЬ!

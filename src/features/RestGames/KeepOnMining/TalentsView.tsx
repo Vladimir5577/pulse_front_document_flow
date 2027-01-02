@@ -48,13 +48,13 @@ export function TalentsView({
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span className={styles.menuStatPill}>
-                Очки талантов: <strong style={{ color: '#4ade80' }}>{save.totalTalentPoints}</strong>
+                Очки талантов: <strong style={{ color: 'var(--success)' }}>{save.totalTalentPoints}</strong>
               </span>
               <span className={styles.menuStatPill}>
-                Уровень талантов: <strong style={{ color: '#f3f5f8' }}>{save.talentLevel}</strong>
+                Уровень талантов: <strong style={{ color: 'var(--foreground)' }}>{save.talentLevel}</strong>
               </span>
               <span className={styles.menuStatPill}>
-                Прочность камней: <strong style={{ color: '#fda4af' }}>{stats.rockHp.toFixed(1)} HP</strong>
+                Прочность камней: <strong style={{ color: 'var(--danger-soft-foreground)' }}>{stats.rockHp.toFixed(1)} HP</strong>
               </span>
             </div>
           </div>
@@ -66,7 +66,7 @@ export function TalentsView({
             </div>
           ) : hasPendingOffer ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: '#f3f5f8' }}>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--foreground)' }}>
                 {save.pendingTalentOffer.length === 1
                   ? 'Последняя доступная карта таланта:'
                   : `Выберите 1 из ${save.pendingTalentOffer.length} карт таланта:`}
@@ -86,15 +86,15 @@ export function TalentsView({
                       onClick={() => onChooseTalent(talent.id)}
                     >
                       <GameSprite spriteKey={talent.sprite} size={64} alt={talent.ruName} />
-                      <div style={{ fontSize: '1rem', fontWeight: 800, color: '#ffffff' }}>
+                      <div style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--font-weight-extrabold)' }}>
                         {talent.ruName}
                       </div>
-                      <p className={styles.panelSubtext} style={{ fontSize: '0.82rem' }}>
+                      <p className={styles.panelSubtext} style={{ fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)' }}>
                         {talent.ruDesc}
                       </p>
                       <span
                         className={styles.primaryActionBtn}
-                        style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem', marginTop: 'auto' }}
+                        style={{ padding: '0.45rem 0.9rem', fontSize: 'calc((var(--text-xs) + var(--text-sm)) / 2)', marginTop: 'auto' }}
                       >
                         Выбрать карту
                       </span>
@@ -157,10 +157,10 @@ export function TalentsView({
                   >
                     <GameSprite spriteKey={talent.sprite} size={44} alt={talent.ruName} />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.22rem' }}>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#f8fafc' }}>
+                      <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-extrabold)', color: 'var(--foreground)' }}>
                         {talent.ruName}
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.38 }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ag-ink-secondary)', lineHeight: 1.38 }}>
                         {talent.ruDesc}
                       </div>
                     </div>

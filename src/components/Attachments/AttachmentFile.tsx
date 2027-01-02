@@ -31,7 +31,7 @@ function TileActionButton({
       title={disabled ? undefined : label}
       disabled={disabled}
       className={`inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-50 ${
-        hovered ? 'bg-accent text-accent-foreground' : 'bg-black/40 text-white'
+        hovered ? 'bg-accent text-accent-foreground' : 'bg-overlay/95 text-overlay-foreground'
       }`}
       onClick={onClick}
     >
@@ -50,9 +50,9 @@ function TileActionButton({
 
 const FILE_ICONS = {
   pdf: { Icon: FileLetterP, className: 'text-danger' },
-  docx: { Icon: FileLetterW, className: 'text-blue-600' },
-  xlsx: { Icon: FileLetterX, className: 'text-emerald-600' },
-  pptx: { Icon: FileLetterP, className: 'text-orange-500' },
+  docx: { Icon: FileLetterW, className: 'text-accent' },
+  xlsx: { Icon: FileLetterX, className: 'text-success' },
+  pptx: { Icon: FileLetterP, className: 'text-warning' },
   audio: { Icon: MusicNote, className: 'text-accent' },
   file: { Icon: File, className: 'text-muted' },
 } as const;
@@ -275,7 +275,7 @@ export function AttachmentFile(props: AttachmentFileProps) {
         ) : null}
 
         <div
-          className={`bg-black/50 text-white absolute inset-x-0 bottom-0 z-10 flex w-full items-end justify-between gap-1 px-1 pt-1 pb-1 ${
+          className={`bg-overlay/95 text-overlay-foreground absolute inset-x-0 bottom-0 z-10 flex w-full items-end justify-between gap-1 px-1 pt-1 pb-1 ${
             canOpenPreview ? 'cursor-pointer' : 'cursor-default'
           }`}
           onPointerDown={(event) => {
@@ -287,14 +287,14 @@ export function AttachmentFile(props: AttachmentFileProps) {
         >
           <span
             title={filename}
-            className={`min-w-0 flex-1 truncate text-left text-[10px] leading-tight${
+            className={`min-w-0 flex-1 truncate text-left text-3xs leading-tight${
               !isImage && canOpenPreview ? ' underline underline-offset-[2px]' : ''
             }`}
           >
             {filename}
           </span>
           <span
-            className={`text-white/55 shrink-0 text-[10px] leading-tight${
+            className={`text-muted shrink-0 text-3xs leading-tight${
               !isImage && canOpenPreview ? ' underline underline-offset-[2px]' : ''
             }`}
           >

@@ -85,7 +85,7 @@ export function StackedChart({
       {selectedLabel ? (
         <ReferenceLine
           x={selectedLabel}
-          stroke="var(--color-accent)"
+          stroke="var(--analytics-series-blue)"
           strokeOpacity={1}
           strokeDasharray="4 4"
         />
@@ -99,7 +99,7 @@ export function StackedChart({
       />
       {!isMobile ? (
         <Tooltip
-          cursor={isBar ? { fill: 'var(--color-accent)', fillOpacity: 0.08 } : false}
+          cursor={isBar ? { fill: 'var(--analytics-series-blue)', fillOpacity: 0.08 } : false}
           isAnimationActive={false}
           wrapperStyle={{ zIndex: 20 }}
           content={<StackedChartTooltip stackSeries={stackSeries} unit={unit} />}
@@ -142,7 +142,7 @@ export function StackedChart({
               ) : (
                 <Bar
                   dataKey="value"
-                  fill="var(--color-accent)"
+                  fill="var(--analytics-series-blue)"
                   fillOpacity={0.85}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}

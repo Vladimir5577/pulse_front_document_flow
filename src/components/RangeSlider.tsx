@@ -83,7 +83,7 @@ function RangeSliderThumb({
       style={{ left: `${leftPercent}%` }}
       onPointerDown={onPointerDown}
     >
-      <span className="relative z-10 h-6 w-6 rounded-full bg-accent-foreground shadow-[var(--shadow-field,0_1px_2px_rgba(0,0,0,0.12))]" />
+      <span className="relative z-10 h-6 w-6 rounded-full bg-accent-foreground shadow-field" />
     </button>
   );
 }

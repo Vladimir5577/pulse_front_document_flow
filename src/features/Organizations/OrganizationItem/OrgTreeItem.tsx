@@ -46,7 +46,7 @@ export function OrgTreeItem({ org, currentId }: OrgTreeItemProps) {
           </button>
         ) : null}
 
-        <span className="text-accent group-hover:text-primary flex-1 text-left text-sm font-medium transition-colors">
+        <span className="text-accent group-hover:text-accent-hover flex-1 text-left text-sm font-medium transition-colors">
           {org.name}
         </span>
 

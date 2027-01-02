@@ -32,8 +32,8 @@ export function CitizenAppealStatusChip({
       aria-label={label}
       className="max-w-full shrink-0 flex-nowrap whitespace-nowrap"
     >
-      <StatusIcon className="size-3.5 shrink-0 text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]" />
-      <Chip.Label className="whitespace-nowrap text-[var(--snow)] [[data-theme=dark]_&]:text-[var(--eclipse)] [[data-theme$=-dark]_&]:text-[var(--eclipse)]">
+      <StatusIcon className="size-3.5 shrink-0" />
+      <Chip.Label className="whitespace-nowrap">
         {label}
       </Chip.Label>
     </Chip>

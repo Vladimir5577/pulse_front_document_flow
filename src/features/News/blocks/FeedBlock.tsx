@@ -57,7 +57,7 @@ export function FeedBlock() {
 
     if (!loading && items.length === 0) {
       return (
-        <EmptyState className="rounded-2xl border border-default-200 bg-surface p-6 py-12 shadow-sm">
+        <EmptyState className="rounded-2xl border border-border bg-surface p-6 py-12 shadow-surface">
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <CopyTransparent className="size-8 text-muted" />
@@ -121,7 +121,7 @@ export function FeedBlock() {
       <div id="tour-news-feed">{renderContent()}</div>
 
       {totalPages > 1 && (
-        <div className="rounded-2xl border border-default-200 bg-surface p-3 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-3 shadow-surface">
           <Pagination
             currentPage={page}
             totalPages={totalPages}

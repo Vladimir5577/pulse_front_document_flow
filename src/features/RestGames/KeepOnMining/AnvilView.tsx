@@ -30,13 +30,13 @@ function formatDelta(delta: number, lowerIsBetter: boolean, suffix = ''): {
   color: string;
 } {
   if (Math.abs(delta) < 0.0005) {
-    return { text: 'без изменений', color: '#94a3b8' };
+    return { text: 'без изменений', color: 'var(--muted)' };
   }
   const isBetter = lowerIsBetter ? delta < 0 : delta > 0;
   const sign = delta > 0 ? '+' : '';
   return {
     text: `${sign}${delta.toFixed(lowerIsBetter ? 3 : 2)}${suffix}`,
-    color: isBetter ? '#4ade80' : '#fb7185',
+    color: isBetter ? 'var(--success)' : 'var(--danger-soft-foreground)',
   };
 }
 
@@ -163,7 +163,7 @@ export function AnvilView({
               </p>
             </div>
             {hasBlacksmithDiscount && (
-              <span className={styles.menuStatPill} style={{ borderColor: 'rgba(74, 222, 128, 0.5)', color: '#86efac' }}>
+              <span className={styles.menuStatPill} style={{ borderColor: 'color-mix(in srgb, var(--success) 50%, transparent)', color: 'var(--success-soft-foreground)' }}>
                 Эффективный кузнец: −25% слитков
               </span>
             )}
@@ -199,7 +199,7 @@ export function AnvilView({
                     className={owned ? undefined : styles.artifactSilhouette}
                   />
                   <span>#{pickaxe.id}</span>
-                  <span style={{ fontSize: '0.64rem', color: isCurEquipped ? '#4ade80' : owned ? '#94a3b8' : '#64748b' }}>
+                  <span style={{ fontSize: 'calc(var(--text-xs) * 5 / 6)', color: isCurEquipped ? 'var(--success)' : owned ? 'var(--muted)' : 'var(--muted)' }}>
                     {isCurEquipped ? 'В руках' : owned ? 'Готово' : 'Ковка'}
                   </span>
                 </button>
@@ -252,28 +252,28 @@ export function AnvilView({
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Время удара</span>
                 <span className={styles.statCompareValue}>{selectedPickaxe.mineTime.toFixed(3)} с</span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: mineTimeDelta.color }}>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-bold)', color: mineTimeDelta.color }}>
                   {mineTimeDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Сила добычи</span>
                 <span className={styles.statCompareValue}>{selectedPickaxe.minePower.toFixed(1)}</span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: powerDelta.color }}>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-bold)', color: powerDelta.color }}>
                   {powerDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Шанс 2X силы</span>
                 <span className={styles.statCompareValue}>{selectedPickaxe.doubleChance.toFixed(1)}%</span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: doubleDelta.color }}>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-bold)', color: doubleDelta.color }}>
                   {doubleDelta.text}
                 </span>
               </div>
               <div className={styles.statCompareBox}>
                 <span className={styles.statCompareLabel}>Размер области</span>
                 <span className={styles.statCompareValue}>×{selectedPickaxe.miningAreaSize.toFixed(2)}</span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: areaDelta.color }}>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-bold)', color: areaDelta.color }}>
                   {areaDelta.text}
                 </span>
               </div>
@@ -290,7 +290,7 @@ export function AnvilView({
               </button>
             ) : selectedPickaxe.isDiamondReward ? (
               <div className={styles.skillCostRow}>
-                <span style={{ color: '#bae6fd' }}>
+                <span style={{ color: 'var(--ag-accent)' }}>
                   Откройте финальное улучшение в Древе навыков и разбейте Большой Камень.
                 </span>
               </div>

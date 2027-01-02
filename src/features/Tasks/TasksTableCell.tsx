@@ -27,22 +27,24 @@ function getDueDateClassName(iso: string | null, isClosed: boolean): string {
 function PriorityChip({ priority }: { priority: string }) {
   const priorityColor =
     priority === 'high' ? 'danger' : priority === 'medium' ? 'warning' : 'default';
-  const priorityBgColor =
-    priority === 'high' ? 'bg-danger' : priority === 'medium' ? 'bg-warning' : 'bg-default';
+  const priorityClassName =
+    priority === 'high'
+      ? 'bg-danger text-danger-foreground'
+      : priority === 'medium'
+        ? 'bg-warning text-warning-foreground'
+        : 'bg-default text-default-foreground';
 
   return (
     <Chip title="Приоритет" color={priorityColor} size="sm" variant="soft">
       <span
         className={cn(
           'mr-0.5 inline-flex size-3.5 shrink-0 items-center justify-center rounded-md',
-          priority === 'low' ? 'text-foreground' : priorityBgColor,
+          priority === 'low' ? 'text-foreground' : priorityClassName,
         )}
         aria-label="Приоритет"
         title={i18n(priority)}
       >
-        <BarsAscendingAlignLeft
-          className={cn('size-2', priority === 'low' ? 'text-current' : 'text-white')}
-        />
+        <BarsAscendingAlignLeft className="size-2" />
       </span>
       {i18n(priority)}
     </Chip>

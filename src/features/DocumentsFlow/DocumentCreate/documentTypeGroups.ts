@@ -21,13 +21,13 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
   {
     id: 'regulatory',
     title: 'Распорядительные',
-    color: 'var(--color-accent)',
+    color: 'var(--accent)',
     typeNames: ['Приказ', 'Протокол', 'Распоряжение', 'Решение'],
   },
   {
     id: 'contractual',
     title: 'Договорные',
-    color: 'var(--color-warning)',
+    color: 'var(--warning)',
     typeNames: ['Договор', 'Письмо'],
   },
   {
@@ -46,7 +46,7 @@ export const DOCUMENT_TYPE_GROUPS: readonly DocumentTypeGroupConfig[] = [
   {
     id: 'regulations',
     title: 'Регламенты',
-    color: 'var(--color-success)',
+    color: 'var(--success)',
     typeNames: ['Инструкция', 'План', 'Положение'],
   },
   {

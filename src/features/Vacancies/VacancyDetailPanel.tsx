@@ -132,7 +132,7 @@ export function VacancyDetailPanel({
               className={
                 detail.isPublished
                   ? undefined
-                  : 'bg-success text-white hover:bg-success/90'
+                  : 'bg-success text-success-foreground hover:bg-success/90'
               }
               isPending={publishLoading}
               onPress={() => void handlePublishToggle()}

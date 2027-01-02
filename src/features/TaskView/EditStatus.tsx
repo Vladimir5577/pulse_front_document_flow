@@ -34,7 +34,7 @@ function ColumnStatusBadge({
 
   return (
     <span
-      className={`inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm ${className ?? ''}`}
+      className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm ${className ?? ''}`}
       style={{ backgroundColor: columnColorMix(color, 35) }}
     >
       {title}
@@ -132,7 +132,7 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
 
   if (isArchived) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-[calc(var(--radius)*infinity)]">
+      <span className="inline-flex items-center gap-1.5 rounded-full">
         <span className="text-muted text-sm">Колонка:</span>
         <ColumnStatusBadge headerColor={columnHeaderColor ?? ''} title={columnTitle} />
       </span>
@@ -145,12 +145,12 @@ export function EditStatus({ card, cardId }: EditStatusProps) {
         <button
           type="button"
           aria-label="Изменить статус задачи"
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[calc(var(--radius)*infinity)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isMoving}
         >
           <span className="text-muted text-sm">Колонка:</span>
           {isMoving ? (
-            <span className="inline-flex w-fit items-center gap-2 rounded-[calc(var(--radius)*infinity)] px-3 py-1 text-sm">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm">
               <Spinner color="current" size="sm" />
               {columnTitle}
             </span>

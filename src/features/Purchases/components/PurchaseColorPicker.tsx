@@ -105,7 +105,7 @@ export function PurchaseColorPicker({ file, isDisabled, onPick }: {
             <div className="pointer-events-none absolute inset-0 rounded-md bg-linear-to-r from-white to-transparent" />
             <div className="pointer-events-none absolute inset-0 rounded-md bg-linear-to-t from-black to-transparent" />
             <span
-              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-field"
               style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%` }}
             />
           </div>

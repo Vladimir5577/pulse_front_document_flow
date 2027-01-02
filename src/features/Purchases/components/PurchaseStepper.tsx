@@ -72,15 +72,15 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
   return (
     <div className={`flex flex-wrap items-start justify-start gap-x-3 gap-y-2 ${isCancelled ? 'opacity-40' : ''}`}>
       {cells.map((cell) => {
-        let circleClass = 'border-default-300 bg-transparent';
+        let circleClass = 'border-border-secondary bg-transparent';
         if (cell.state === 'done') {
-          circleClass = 'border-success bg-success-50 text-success';
+          circleClass = 'border-success bg-success-soft text-success-soft-foreground';
         } else if (cell.state === 'rejected') {
-          circleClass = 'border-danger bg-danger-50 text-danger';
+          circleClass = 'border-danger bg-danger-soft text-danger-soft-foreground';
         } else if (cell.state === 'skipped') {
-          circleClass = 'border-default-200 bg-transparent text-muted';
+          circleClass = 'border-border bg-transparent text-muted';
         } else if (cell.state === 'current' && !isCancelled) {
-          circleClass = 'border-accent bg-accent text-white';
+          circleClass = 'border-accent bg-accent text-accent-foreground';
         }
 
         return (
@@ -94,7 +94,7 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
               {cell.state === 'skipped' ? <Minus className="size-3.5" /> : null}
             </div>
             <div
-              className={`mt-1.5 break-words text-[11px] leading-tight ${
+              className={`mt-1.5 break-words text-2xs leading-tight ${
                 cell.state === 'current' || cell.state === 'rejected'
                   ? 'font-medium text-foreground'
                   : 'text-muted'
@@ -103,7 +103,7 @@ export function PurchaseStepper({ status, stages }: PurchaseStepperProps) {
               {cell.label}
             </div>
             {cell.hint ? (
-              <div className="break-words text-[10px] leading-tight text-muted">{cell.hint}</div>
+              <div className="break-words text-3xs leading-tight text-muted">{cell.hint}</div>
             ) : null}
           </div>
         );

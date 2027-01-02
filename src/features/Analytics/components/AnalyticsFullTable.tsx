@@ -40,7 +40,7 @@ export function AnalyticsFullTable({
 
   return (
     <>
-      <ButtonLink className="mb-2 text-md font-semibold underline-offset-4" onPress={handleToggle}>
+      <ButtonLink className="mb-2 font-semibold underline-offset-4" onPress={handleToggle}>
         <span className="inline-flex items-center gap-1">
           {isOpen ? resolvedHideTitle : title}
           {isOpen ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}

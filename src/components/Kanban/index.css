@@ -11,9 +11,9 @@
    Height как у HeroUI DropIndicator: 90ms ease-out, соседи едут за ним. */
 [data-kanban-placeholder] {
     flex-shrink: 0;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px dashed rgba(152, 152, 152, 0.9);
+    border-radius: calc(var(--radius) * 1.5);
+    background: color-mix(in oklab, var(--surface) 50%, transparent);
+    border: 1px dashed var(--muted);
     opacity: 0.7;
     pointer-events: none;
     transition: height 90ms ease-out;
@@ -29,10 +29,8 @@
 .kanban-task[data-dnd-dragging] {
     cursor: grabbing;
     opacity: 0.5;
-    box-shadow:
-            0 12px 30px rgba(15, 23, 42, 0.05),
-            0 2px 6px rgba(15, 23, 42, 0.08);
-    border-color: rgba(101, 101, 101, 0.7);
+    box-shadow: var(--overlay-shadow);
+    border-color: var(--focus);
 }
 
 /* Во время drag поверх пустой колонки placeholder уже в списке —

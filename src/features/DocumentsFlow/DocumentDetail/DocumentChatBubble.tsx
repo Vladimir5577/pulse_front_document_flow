@@ -105,10 +105,10 @@ export function DocumentChatBubble({
         ref={containerRef}
         className={
           isEditing
-            ? 'min-w-0 w-full rounded-2xl border-s-2 px-3.5 py-2.5 shadow-sm'
+            ? 'min-w-0 w-full rounded-2xl border-s-2 px-3.5 py-2.5 shadow-surface'
             : isOwn
-              ? 'min-w-0 rounded-2xl rounded-br-md border-s-2 px-3.5 py-2.5 shadow-sm'
-              : 'min-w-0 rounded-2xl rounded-bl-md border-s-2 px-3.5 py-2.5 shadow-sm'
+              ? 'min-w-0 rounded-2xl rounded-br-md border-s-2 px-3.5 py-2.5 shadow-surface'
+              : 'min-w-0 rounded-2xl rounded-bl-md border-s-2 px-3.5 py-2.5 shadow-surface'
         }
         style={{
           borderLeftColor: authorColor,
@@ -118,7 +118,7 @@ export function DocumentChatBubble({
       >
         <span
           className="mb-1 block text-xs font-semibold"
-          style={{ color: `color-mix(in srgb, ${authorColor} 45%, black)` }}
+          style={{ color: `color-mix(in srgb, ${authorColor} 30%, var(--foreground))` }}
         >
           {authorName}
         </span>

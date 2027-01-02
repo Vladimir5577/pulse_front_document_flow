@@ -15,7 +15,7 @@
   }
 
   .app-scrollbar::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
+    border-radius: calc(infinity * 1px);
     background: color-mix(in oklch, var(--foreground) 80%, transparent);
   }
 
@@ -43,7 +43,7 @@
   }
 
   .app-scrollbar-bold::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
+    border-radius: calc(infinity * 1px);
     background: var(--foreground);
   }
 

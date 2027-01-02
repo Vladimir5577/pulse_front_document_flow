@@ -106,7 +106,11 @@ export function Toaster({
         duration: Infinity,
         closeButton: true,
         classNames: {
-          closeButton: '!absolute !top-3 !right-0 !left-auto',
+          toast: '!bg-overlay !text-overlay-foreground !border-border !rounded-xl !shadow-overlay !font-sans !text-sm focus-visible:!ring-2 focus-visible:!ring-focus',
+          description: '!text-muted',
+          closeButton: '!absolute !top-3 !right-0 !left-auto !bg-overlay !text-overlay-foreground !border-border hover:!bg-default focus-visible:!ring-2 focus-visible:!ring-focus',
+          actionButton: '!bg-accent !text-accent-foreground !rounded-md',
+          cancelButton: '!bg-default !text-default-foreground !rounded-md',
           icon: 'text-muted',
           success: '[&_[data-icon]]:!text-success',
           error: '[&_[data-icon]]:!text-danger',

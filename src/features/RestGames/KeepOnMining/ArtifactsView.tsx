@@ -27,7 +27,7 @@ export function ArtifactsView({ save, stats }: ArtifactsViewProps) {
               </p>
             </div>
             {bonusPct > 0 && (
-              <span className={styles.menuStatPill} style={{ borderColor: 'rgba(122, 162, 255, 0.35)', color: '#dbeafe' }}>
+              <span className={styles.menuStatPill} style={{ borderColor: 'color-mix(in srgb, var(--ag-accent) 35%, transparent)', color: 'var(--ag-accent)' }}>
                 Усиление артефактов: +{bonusPct}%
               </span>
             )}
@@ -47,10 +47,10 @@ export function ArtifactsView({ save, stats }: ArtifactsViewProps) {
                     alt={found ? artifact.ruName : 'Неизвестный артефакт'}
                     className={found ? undefined : styles.artifactSilhouette}
                   />
-                  <div style={{ fontSize: '0.92rem', fontWeight: 650, color: found ? '#f3f5f8' : '#687488' }}>
+                  <div style={{ fontSize: 'calc((var(--text-sm) + var(--text-base)) / 2)', fontWeight: 'var(--font-weight-semibold)', color: found ? 'var(--foreground)' : 'var(--muted)' }}>
                     {found ? artifact.ruName : '???'}
                   </div>
-                  <p className={styles.panelSubtext} style={{ fontSize: '0.78rem' }}>
+                  <p className={styles.panelSubtext} style={{ fontSize: 'var(--text-xs)' }}>
                     {found ? artifact.ruDesc : 'Скрыт в недрах камней'}
                   </p>
                 </article>

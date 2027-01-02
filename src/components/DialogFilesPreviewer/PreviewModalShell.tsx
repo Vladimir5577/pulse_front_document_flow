@@ -58,7 +58,7 @@ type PreviewModalShellProps = {
 };
 
 const DESKTOP_NAV_BUTTON_CLASS =
-  'size-11 rounded-full border border-border/60 bg-surface/90 text-foreground shadow-lg backdrop-blur-md hover:bg-surface disabled:opacity-35';
+  'size-11 rounded-full border border-border/60 bg-overlay/95 text-overlay-foreground shadow-overlay backdrop-blur-md hover:bg-overlay disabled:opacity-35';
 
 export function PreviewModalShell({
   isOpen,

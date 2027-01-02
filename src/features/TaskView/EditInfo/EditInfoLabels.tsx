@@ -6,7 +6,7 @@ import { ButtonIcon } from '@/components/ButtonIcon';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { toggleCardLabel } from '@/redux/taskView/thunks/labels';
 import type { BoardCardLabel } from '@/types/features/projects';
-import { resolveColor } from '@/features/Projects/utils/columnColor';
+import { getKanbanLabelStyle } from '@/features/Projects/utils/columnColor';
 import { InfoFieldLabel } from './components/InfoFieldLabel';
 import { InfoFieldRow } from './components/InfoFieldRow';
 import { PopoverAddCardLabel } from './PopoverAddCardLabel';
@@ -40,10 +40,10 @@ export function EditInfoLabels() {
             {labels.map((label) => (
               <span
                 key={label.id}
-                className={`text-background leading-[22px] inline-flex items-center gap-0.5 pl-3 rounded-[calc(var(--radius)*infinity)] text-sm font-medium ${
+                className={`text-surface-foreground leading-[22px] inline-flex items-center gap-0.5 pl-3 rounded-full text-sm font-medium ${
                   isArchived ? 'pr-3' : ''
                 }`}
-                style={{ backgroundColor: resolveColor(label.color) }}
+                style={getKanbanLabelStyle(label.color)}
               >
                 <span className="truncate">{label.name}</span>
                 {!isArchived ? (

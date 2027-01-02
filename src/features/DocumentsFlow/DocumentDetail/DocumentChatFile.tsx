@@ -173,7 +173,7 @@ export function DocumentChatFile({
     <>
       <div
         className={cn(
-          'group border-border/50 bg-background/55 hover:bg-background/80 flex items-center gap-2 rounded-xl border px-2 py-1.5 shadow-sm transition-colors',
+          'group border-border/50 bg-background/55 hover:bg-background/80 flex items-center gap-2 rounded-xl border px-2 py-1.5 shadow-surface transition-colors',
           isMenuOpen && 'bg-accent/10 ring-accent/50 ring-1 ring-inset',
         )}
         onContextMenu={handleContextMenu}
@@ -185,7 +185,7 @@ export function DocumentChatFile({
           onClick={openPreview}
         >
           <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold text-white uppercase ${getExtensionBadgeClass(file.filename)}`}
+            className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-3xs font-semibold uppercase ${getExtensionBadgeClass(file.filename)}`}
           >
             {ext.slice(0, 4)}
           </span>

@@ -3,11 +3,11 @@
 import { Check } from '@gravity-ui/icons';
 
 export const CARD_BORDER_COLOR_SWATCH: Record<string, string> = {
-  primary: 'var(--color-accent)',
-  success: 'var(--color-success)',
-  warning: 'var(--color-warning)',
-  danger: 'var(--color-danger)',
-  info: 'var(--chart-4)',
+  primary: 'var(--analytics-series-blue)',
+  success: 'var(--success)',
+  warning: 'var(--warning)',
+  danger: 'var(--danger)',
+  info: 'var(--analytics-series-cyan)',
   dark: 'var(--surface-foreground)',
 };
 
@@ -98,7 +98,7 @@ export function CardColorPalette({
             } ${
               disabled
                 ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-sm'
+                : 'cursor-pointer hover:scale-110 hover:opacity-90 hover:shadow-surface'
             }`}
             style={swatchColor ? { backgroundColor: swatchColor } : undefined}
             disabled={disabled}
@@ -110,7 +110,7 @@ export function CardColorPalette({
           >
             {isActive ? (
               option.id ? (
-                <Check className="text-background size-3" />
+                <Check className="size-4 rounded-full bg-background p-0.5 text-foreground" />
               ) : (
                 <span className="text-xs">✕</span>
               )

@@ -30,32 +30,32 @@ export function acceptCommentFiles(files: File[], existingCount: number): boolea
 }
 
 const AUTHOR_COLORS = [
-  '#e11d48',
-  '#ef4444',
-  '#ea580c',
-  '#f97316',
-  '#d97706',
-  '#ca8a04',
-  '#65a30d',
-  '#16a34a',
-  '#10b981',
-  '#0d9488',
-  '#0891b2',
-  '#0284c7',
-  '#2563eb',
-  '#4f46e5',
-  '#7c3aed',
-  '#9333ea',
-  '#c026d3',
-  '#db2777',
-  '#b45309',
-  '#be123c',
-  '#0f766e',
-  '#4338ca',
-  '#64748b',
+  'color-mix(in oklch, var(--analytics-series-rose) 75%, var(--analytics-series-violet))',
+  'var(--danger)',
+  'color-mix(in oklch, var(--danger) 65%, var(--warning))',
+  'color-mix(in oklch, var(--warning) 70%, var(--danger))',
+  'var(--warning)',
+  'var(--analytics-series-yellow)',
+  'color-mix(in oklch, var(--success) 55%, var(--analytics-series-yellow))',
+  'var(--success)',
+  'color-mix(in oklch, var(--success) 70%, var(--analytics-series-cyan))',
+  'color-mix(in oklch, var(--analytics-series-cyan) 65%, var(--success))',
+  'var(--analytics-series-cyan)',
+  'color-mix(in oklch, var(--analytics-series-blue) 50%, var(--analytics-series-cyan))',
+  'var(--analytics-series-blue)',
+  'color-mix(in oklch, var(--analytics-series-blue) 55%, var(--analytics-series-violet))',
+  'var(--analytics-series-violet)',
+  'color-mix(in oklch, var(--analytics-series-violet) 75%, var(--analytics-series-rose))',
+  'color-mix(in oklch, var(--analytics-series-violet) 50%, var(--analytics-series-rose))',
+  'color-mix(in oklch, var(--analytics-series-rose) 75%, var(--foreground))',
+  'color-mix(in oklch, var(--warning) 65%, var(--foreground))',
+  'color-mix(in oklch, var(--danger) 60%, var(--foreground))',
+  'color-mix(in oklch, var(--success) 60%, var(--foreground))',
+  'color-mix(in oklch, var(--accent) 50%, var(--analytics-series-gray))',
+  'var(--analytics-series-gray)',
 ] as const;
 
-export const commentButtonClassName = 'hover:bg-accent hover:text-white';
+export const commentButtonClassName = 'hover:bg-accent hover:text-accent-foreground';
 
 export function getAuthorColor(name: string): string {
   let hash = 0;

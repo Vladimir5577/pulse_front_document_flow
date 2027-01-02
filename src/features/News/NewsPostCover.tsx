@@ -20,7 +20,7 @@ export function NewsPostCover({
 }: NewsPostCoverProps) {
   return (
     <figure
-      className={`bg-default-100 w-full overflow-hidden${showDivider ? ' border-default-200 border-b' : ''}`}
+      className={`bg-surface-secondary w-full overflow-hidden${showDivider ? ' border-border border-b' : ''}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

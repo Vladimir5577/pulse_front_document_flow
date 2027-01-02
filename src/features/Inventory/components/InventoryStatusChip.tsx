@@ -20,11 +20,6 @@ type InventoryStatusChipProps = {
   className?: string;
 };
 
-/**
- * Все четыре статуса ложатся на заливку (accent/success/warning/danger), поэтому
- * текст и иконка белые явно, а не через переменные темы: `--snow` и `--eclipse`
- * объявлены лишь в двух темах, и в остальных подпись сливалась с фоном.
- */
 export function InventoryStatusChip({
   status,
   size = 'sm',
@@ -40,10 +35,10 @@ export function InventoryStatusChip({
       variant="primary"
       title={statusLabel}
       aria-label={statusLabel}
-      className={cn('max-w-full shrink-0 flex-nowrap whitespace-nowrap text-white', className)}
+      className={cn('max-w-full shrink-0 flex-nowrap whitespace-nowrap', className)}
     >
-      <StatusIcon className="size-3.5 shrink-0 text-white" />
-      <Chip.Label className="whitespace-nowrap text-white">{statusLabel}</Chip.Label>
+      <StatusIcon className="size-3.5 shrink-0" />
+      <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>
     </Chip>
   );
 }

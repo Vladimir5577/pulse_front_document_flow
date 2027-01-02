@@ -53,7 +53,7 @@ export function TerminalMetricCard({ data }: MetricCardProps) {
                     {formatValueWithUnit(value, '')}
                   </span>
                   {percent != null && (
-                    <span className="tabular-nums text-muted-foreground">
+                    <span className="tabular-nums text-muted">
                       ({percent.toFixed(1)}%)
                     </span>
                   )}

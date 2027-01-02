@@ -148,7 +148,7 @@ export function PurchaseDetail({ purchaseId, onBack, detailPanelToggle }: Purcha
       />
 
       {shown.status.value === 'REJECTED' ? (
-        <div className="rounded-lg border border-danger bg-danger-50 p-4 text-sm" role="alert">
+        <div className="rounded-lg border border-danger bg-danger-soft p-4 text-sm" role="alert">
           <div className="font-medium text-danger">Возвращено на доработку</div>
           {lastRejectComment ? (
             <div className="mt-1 whitespace-pre-wrap">{lastRejectComment}</div>

@@ -448,7 +448,7 @@ export default function ApprovedContracts() {
                                 <button
                                   key={file.id}
                                   type="button"
-                                  className="text-primary cursor-pointer truncate text-left underline-offset-2 hover:underline"
+                                  className="text-accent cursor-pointer truncate text-left underline-offset-2 hover:underline"
                                   title={file.name}
                                   onClick={() => openPreview(item.id, file.purchaseId, file.id, file.name)}
                                 >

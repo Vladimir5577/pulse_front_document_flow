@@ -58,7 +58,7 @@ function MetricCell({ metric }: { metric: CallsStatsMetricGroup }) {
         {formatValueMillionsFull(metric.count, 0)}
       </div>
       {metric.count > 0 ? (
-        <div className="text-muted mt-0.5 text-[11px] whitespace-nowrap">
+        <div className="text-muted mt-0.5 text-2xs whitespace-nowrap">
           макс. {formatValueMillionsFull(metric.maxPerDay, 0)}/д · {metric.durationFormatted}
         </div>
       ) : null}
@@ -504,7 +504,7 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
                                   </span>
                                 </div>
                                 {otherDisp ? (
-                                  <div className="text-muted mt-0.5 text-[11px]">
+                                  <div className="text-muted mt-0.5 text-2xs">
                                     Прочее: {otherDisp}
                                   </div>
                                 ) : null}
@@ -521,7 +521,7 @@ export function CallsStatsModal({ isOpen, onOpenChange }: CallsStatsModalProps) 
                           <td className="px-3 py-2.5 align-top">
                             <div>Итого</div>
                             {summaryOtherDispositions ? (
-                              <div className="text-muted mt-0.5 text-[11px] font-normal">
+                              <div className="text-muted mt-0.5 text-2xs font-normal">
                                 Прочее: {summaryOtherDispositions}
                               </div>
                             ) : null}

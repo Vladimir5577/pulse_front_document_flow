@@ -50,10 +50,10 @@ export const CREATABLE_FILE_SPECS: readonly {
   icon: ComponentType<{ className?: string }>;
   iconClass: string;
 }[] = [
-  { format: 'excalidraw', label: 'Схема (.excalidraw)', icon: DiagramIcon, iconClass: 'text-violet-600' },
-  { format: 'docx', label: 'Документ Word (.docx)', icon: FileLetterW, iconClass: 'text-blue-600' },
-  { format: 'xlsx', label: 'Таблица Excel (.xlsx)', icon: FileLetterX, iconClass: 'text-emerald-600' },
-  { format: 'pptx', label: 'Презентация PowerPoint (.pptx)', icon: FileLetterP, iconClass: 'text-orange-500' },
+  { format: 'excalidraw', label: 'Схема (.excalidraw)', icon: DiagramIcon, iconClass: 'text-[color:var(--analytics-series-violet)]' },
+  { format: 'docx', label: 'Документ Word (.docx)', icon: FileLetterW, iconClass: 'text-accent' },
+  { format: 'xlsx', label: 'Таблица Excel (.xlsx)', icon: FileLetterX, iconClass: 'text-success' },
+  { format: 'pptx', label: 'Презентация PowerPoint (.pptx)', icon: FileLetterP, iconClass: 'text-warning' },
   { format: 'pdf', label: 'Документ PDF (.pdf)', icon: FileText, iconClass: 'text-danger' },
 ];
 

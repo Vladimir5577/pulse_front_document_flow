@@ -25,13 +25,13 @@ export function getInventoryStatusColor(
 export function getInventoryStatusButtonClass(status: string): string {
   switch (status) {
     case 'in_use':
-      return 'bg-success text-white hover:bg-success';
+      return 'bg-success text-success-foreground hover:bg-success';
     case 'under_repair':
-      return 'bg-warning text-white hover:bg-warning';
+      return 'bg-warning text-warning-foreground hover:bg-warning';
     case 'written_off':
-      return 'bg-danger text-white hover:bg-danger';
+      return 'bg-danger text-danger-foreground hover:bg-danger';
     default:
-      return 'bg-accent text-white hover:bg-accent';
+      return 'bg-accent text-accent-foreground hover:bg-accent';
   }
 }
 

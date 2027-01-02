@@ -136,7 +136,7 @@ export function Items({
 
   return (
     <>
-      <ul className={`divide-default-200 grid divide-y gap-x-3 overflow-x-auto ${columns}`}>
+      <ul className={`divide-separator grid divide-y gap-x-3 overflow-x-auto ${columns}`}>
         {purchase.items.length > 0 ? (
           <li className="text-muted col-span-full grid grid-cols-subgrid items-center border-l-4 border-l-transparent pb-1 pl-2 text-xs">
             <span>Наименование</span>

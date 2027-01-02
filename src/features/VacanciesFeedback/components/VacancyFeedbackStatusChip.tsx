@@ -36,7 +36,6 @@ export function VacancyFeedbackStatusChip({
   iconOnly = false,
 }: VacancyFeedbackStatusChipProps) {
   const StatusIcon = STATUS_ICON[status] ?? CircleDashed;
-  const isArchived = status === 'archived';
 
   return (
     <Chip
@@ -50,26 +49,10 @@ export function VacancyFeedbackStatusChip({
         iconOnly
           ? '!size-5 !min-w-5 !max-w-5 items-center justify-center gap-0 !rounded-full !p-0 leading-none'
           : 'max-w-full whitespace-nowrap',
-        isArchived ? '[--chip-fg:black]' : '[--chip-fg:white]',
       )}
     >
-      <StatusIcon
-        className={cn(
-          'shrink-0',
-          iconOnly ? 'size-3' : 'size-3.5',
-          isArchived ? 'text-black' : 'text-white',
-        )}
-      />
-      {iconOnly ? null : (
-        <Chip.Label
-          className={cn(
-            'whitespace-nowrap',
-            isArchived ? 'text-black' : 'text-white',
-          )}
-        >
-          {statusLabel}
-        </Chip.Label>
-      )}
+      <StatusIcon className={cn('shrink-0', iconOnly ? 'size-3' : 'size-3.5')} />
+      {iconOnly ? null : <Chip.Label className="whitespace-nowrap">{statusLabel}</Chip.Label>}
     </Chip>
   );
 }

@@ -313,7 +313,7 @@ export default function PurchaseCategories() {
                                   className="size-8 shrink-0 rounded object-cover"
                                 />
                               ) : (
-                                <span className="bg-default-100 text-muted flex size-8 shrink-0 items-center justify-center rounded">
+                                <span className="bg-surface-secondary text-muted flex size-8 shrink-0 items-center justify-center rounded">
                                   <Camera className="size-4" />
                                 </span>
                               )}
@@ -386,7 +386,7 @@ export default function PurchaseCategories() {
                         </Table.Row>
                         {expandedId === category.id ? (
                           <Table.Row id={`${category.id}-items`}>
-                            <Table.Cell colSpan={4} className="bg-default-50">
+                            <Table.Cell colSpan={4} className="bg-surface-secondary">
                               <div className="space-y-2 py-1 pl-6">
                                 {category.items.length === 0 ? (
                                   <div className="text-muted text-sm">Номенклатура не заполнена.</div>
@@ -402,7 +402,7 @@ export default function PurchaseCategories() {
                                             className="size-7 shrink-0 rounded object-cover"
                                           />
                                         ) : (
-                                          <span className="bg-default-100 text-muted flex size-7 shrink-0 items-center justify-center rounded">
+                                          <span className="bg-surface-secondary text-muted flex size-7 shrink-0 items-center justify-center rounded">
                                             <Camera className="size-3.5" />
                                           </span>
                                         )}

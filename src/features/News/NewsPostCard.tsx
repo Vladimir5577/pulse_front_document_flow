@@ -145,7 +145,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
   return (
     <Card
       role="article"
-      className={`relative overflow-hidden border border-default-200 bg-surface p-4 shadow-sm transition-all duration-200 hover:shadow-md ${
+      className={`relative overflow-hidden border border-border bg-surface p-4 shadow-surface transition-all duration-200 hover:shadow-overlay ${
         needsAcknowledgment ? 'border-warning/35 bg-[color-mix(in_oklab,var(--warning)_8%,var(--surface))] ring-1 ring-warning/10' : ''
       }`}
     >
@@ -174,7 +174,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
 
         <p className="text-xs text-muted font-medium mb-5">
           {author}
-          <span className="mx-1.5 text-default-300">·</span>
+          <span className="mx-1.5 text-muted">·</span>
           {dateLabel}
         </p>
 
@@ -184,7 +184,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
             {isLongText && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline focus:outline-none"
+                className="mt-1 cursor-pointer text-xs font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
               >
                 {isExpanded ? 'Свернуть' : 'Читать полностью'}
               </button>
@@ -195,7 +195,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
 
       {/* 3. Cover image */}
       {coverUrl && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-default-100 bg-default-50">
+        <div className="mt-3 overflow-hidden rounded-xl border border-separator bg-surface-secondary">
           <Link href={detailHref} className="block cursor-pointer group">
             <NewsPostCover
               src={coverUrl}
@@ -208,7 +208,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
       )}
 
       {/* 4. Stats Counters Bar */}
-      <div className="mt-4 flex items-center justify-between border-t border-default-100/60 pt-3 text-xs text-muted-foreground font-medium">
+      <div className="mt-4 flex items-center justify-between border-t border-separator/60 pt-3 text-xs text-muted font-medium">
         <div className="flex items-center gap-3">
           {item.isRequiredAcknowledgment && (
             <div className="flex items-center gap-1 text-success font-semibold">
@@ -230,7 +230,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
       </div>
 
       {/* 5. Post Actions Bar */}
-      <div className="mt-2.5 flex items-center gap-2 border-t border-default-100/60 pt-2">
+      <div className="mt-2.5 flex items-center gap-2 border-t border-separator/60 pt-2">
         {item.isRequiredAcknowledgment && !isAcknowledged && (
           <Button
             size="sm"
@@ -244,7 +244,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         )}
 
         {item.isRequiredAcknowledgment && isAcknowledged && (
-          <div className="flex-1 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-success-200 bg-success/5 text-xs font-bold text-success select-none">
+          <div className="flex-1 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-success/30 bg-success-soft text-xs font-bold text-success-soft-foreground select-none">
             <Check className="size-4" />
             <span>Ознакомлен</span>
           </div>
@@ -263,7 +263,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
         <Button
           size="sm"
           variant="ghost"
-          className="font-semibold h-9 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
+          className="font-semibold h-9 rounded-xl text-muted hover:text-foreground shrink-0"
           onPress={handleShare}
         >
           <Copy className="size-4" />
@@ -272,7 +272,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
 
       {/* 6. Expandable Social Comment Section */}
       {showComments && (
-        <div className="mt-4 border-t border-default-100 pt-3.5 space-y-3.5">
+        <div className="mt-4 border-t border-separator pt-3.5 space-y-3.5">
           <h4 className="text-xs font-bold text-muted uppercase tracking-wider px-1">
             Обсуждение ({commentsCount})
           </h4>
@@ -282,7 +282,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
             <AvatarWithNameLetters
               name={currentUser?.respectname ?? 'Вы'}
               avatarUrl={currentUser?.avatarUrl}
-              className="size-8 shrink-0 border border-default-100"
+              className="size-8 shrink-0 border border-separator"
             />
             <div className="flex-1 space-y-2">
               <TextArea
@@ -320,14 +320,14 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                 <Spinner size="sm" color="accent" />
               </div>
             ) : localComments.length === 0 ? (
-              <p className="text-center py-4 text-xs text-muted-foreground">
+              <p className="text-center py-4 text-xs text-muted">
                 Комментариев пока нет. Будьте первыми!
               </p>
             ) : (
               localComments.map((comment) => (
                 <article
                   key={comment.id ?? `${comment.createdAt}-${comment.author?.name}`}
-                  className="flex items-start gap-2.5 rounded-xl bg-default-50/50 p-2.5 border border-default-100/60"
+                  className="flex items-start gap-2.5 rounded-xl bg-surface-secondary/50 p-2.5 border border-separator/60"
                 >
                   <AvatarWithNameLetters
                     name={comment.author?.name ?? 'Пользователь'}
@@ -344,7 +344,7 @@ export function NewsPostCard({ item }: NewsPostCardProps) {
                       <span className="text-xs font-bold text-foreground truncate">
                         {comment.author?.name ?? 'Пользователь'}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-medium shrink-0">
+                      <span className="text-3xs text-muted font-medium shrink-0">
                         {comment.createdAt ? formatDateTimeHumanized(comment.createdAt) : ''}
                       </span>
                     </div>

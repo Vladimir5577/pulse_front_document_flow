@@ -100,7 +100,7 @@ export function DocumentRowHoverPreview({
     >
       <Surface
         variant="default"
-        className="border-border bg-surface/98 flex max-h-[min(76vh,36rem)] flex-col overflow-hidden rounded-2xl border shadow-xl backdrop-blur-md"
+        className="border-border bg-overlay/98 text-overlay-foreground flex max-h-[min(76vh,36rem)] flex-col overflow-hidden rounded-2xl border shadow-overlay backdrop-blur-md"
       >
         <div className="flex flex-col gap-2.5 overflow-y-auto p-3.5">
           <div className="flex items-start gap-2.5">
@@ -125,7 +125,7 @@ export function DocumentRowHoverPreview({
 
           {data.description ? (
             <div className="flex flex-col gap-0.5">
-              <span className="text-muted text-[11px] font-medium">Описание</span>
+              <span className="text-muted text-2xs font-medium">Описание</span>
               <p className="text-foreground line-clamp-4 whitespace-pre-wrap break-words text-xs leading-relaxed">
                 {data.description}
               </p>
@@ -137,7 +137,7 @@ export function DocumentRowHoverPreview({
 
           {visibleFiles.length > 0 ? (
             <div className="flex flex-col gap-1">
-              <span className="text-muted text-[11px] font-medium">
+              <span className="text-muted text-2xs font-medium">
                 Вложения ({data.filesCount ?? data.files?.length ?? 0})
               </span>
               <ul className="flex flex-col gap-0.5 text-xs">
@@ -148,14 +148,14 @@ export function DocumentRowHoverPreview({
                   >
                     <span className="truncate">{file.name}</span>
                     {file.size != null ? (
-                      <span className="text-muted shrink-0 text-[11px] tabular-nums">
+                      <span className="text-muted shrink-0 text-2xs tabular-nums">
                         {formatFileSize(file.size)}
                       </span>
                     ) : null}
                   </li>
                 ))}
                 {hiddenFilesCount > 0 ? (
-                  <li className="text-muted text-[11px]">и ещё {hiddenFilesCount} файл.</li>
+                  <li className="text-muted text-2xs">и ещё {hiddenFilesCount} файл.</li>
                 ) : null}
               </ul>
             </div>
@@ -165,7 +165,7 @@ export function DocumentRowHoverPreview({
         <Separator />
 
         <div className="bg-default/20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
-          <span className="text-muted text-[11px]">ПКМ по строке — контекстное меню</span>
+          <span className="text-muted text-2xs">ПКМ по строке — контекстное меню</span>
         </div>
       </Surface>
     </div>,

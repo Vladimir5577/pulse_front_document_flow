@@ -15,7 +15,7 @@ import { groupDocumentTypes } from './documentTypeGroups';
 import { useDocumentCreateDraftIndicators } from './useDocumentCreateDraftIndicators';
 
 const pressableRow =
-  'relative h-auto w-full cursor-pointer overflow-hidden text-left transition-colors hover:bg-default/20 active:bg-default-hover/50 outline-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+  'relative h-auto w-full cursor-pointer overflow-hidden text-left transition-colors hover:bg-default/20 active:bg-default-hover/50 outline-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 function DocumentTypeRow({
   description,

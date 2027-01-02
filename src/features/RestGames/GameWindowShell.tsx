@@ -238,7 +238,6 @@ export function GameWindowShell({ children }: GameWindowShellProps) {
     }
   }, []);
 
-  const shellThemeClass = isFullBleed ? styles.shellStudioDark : styles.shellThemeAdaptive;
   const viewportClass = isFullBleed ? styles.viewportFullBleed : styles.viewportScrollable;
   const instanceHostClass = isFullBleed
     ? styles.instanceHostFullBleed
@@ -246,7 +245,7 @@ export function GameWindowShell({ children }: GameWindowShellProps) {
   const fullscreenButtonLabel = isFullscreen ? 'Обычный режим' : 'Полный экран';
 
   return (
-    <div className={`${styles.shell} ${shellThemeClass}`}>
+    <div className={styles.shell} data-theme={isFullBleed ? 'dark' : undefined}>
       <header className={styles.topBar}>
         <div className={styles.leftControls}>
           <Link

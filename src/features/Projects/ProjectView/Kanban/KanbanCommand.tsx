@@ -56,7 +56,7 @@ export function KanbanCommand() {
       >
         <Magnifier className="size-4" />
         <span className="hidden sm:inline">Поиск задач</span>
-        <kbd className="border-separator text-muted ml-2 hidden rounded border px-1.5 text-[10px] sm:inline-flex">
+        <kbd className="border-separator text-muted ml-2 hidden rounded border px-1.5 text-3xs sm:inline-flex">
           Ctrl+F
         </kbd>
       </Button>

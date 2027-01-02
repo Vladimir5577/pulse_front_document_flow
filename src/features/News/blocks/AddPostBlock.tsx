@@ -11,7 +11,7 @@ export function AddPostBlock() {
   const user = useAppSelector((state) => state.auth.user);
 
   return (
-    <div className="rounded-2xl border border-default-200 bg-surface p-4 shadow-sm space-y-3">
+    <div className="rounded-2xl border border-border bg-surface p-4 shadow-surface space-y-3">
       <div className="flex items-center gap-3">
         <AvatarWithNameLetters
           name={user?.respectname ?? 'Пользователь'}
@@ -20,22 +20,22 @@ export function AddPostBlock() {
         />
         <button
           onClick={() => router.push('/news/create')}
-          className="cursor-pointer flex-1 rounded-full bg-default-100 px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-default-200 transition-colors duration-200 outline-none"
+          className="cursor-pointer flex-1 rounded-full bg-surface-secondary px-4 py-2.5 text-left text-sm text-muted hover:bg-surface-tertiary transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-focus"
         >
           Что у вас нового, {user?.respectname || 'коллега'}?
         </button>
       </div>
-      <div className="flex items-center justify-between border-t border-default-100 pt-2 text-xs">
+      <div className="flex items-center justify-between border-t border-separator pt-2 text-xs">
         <button
           onClick={() => router.push('/news/create')}
-          className="cursor-pointer flex items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-muted-foreground hover:bg-default-100 hover:text-foreground transition-all duration-200"
+          className="cursor-pointer flex items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-muted hover:bg-surface-secondary hover:text-foreground transition-all duration-200"
         >
           <Plus className="size-4 text-accent" />
           Новая запись
         </button>
         <button
           onClick={() => router.push('/news/create')}
-          className="cursor-pointer flex items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-muted-foreground hover:bg-default-100 hover:text-foreground transition-all duration-200"
+          className="cursor-pointer flex items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-muted hover:bg-surface-secondary hover:text-foreground transition-all duration-200"
         >
           <FileText className="size-4 text-success" />
           Приказ/Положение
